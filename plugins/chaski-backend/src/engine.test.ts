@@ -124,7 +124,7 @@ describe('durable engine with real SQL and isolated event fixtures', () => {
       ),
     );
     expect(await completeContractJob(db, job.id, job.lease_token)).toBe(
-      'CANCELLED',
+      'SUPERSEDED',
     );
     expect(
       (await db('pull_request_snapshot').first()).current_job_id,

@@ -2,6 +2,20 @@
 
 ## Formato de entrada
 
+### S010 · 2026-11-30 · H04.1 escritura PR/status
+
+- Clon distinto al de S009: sin `chaski/evidence` (ignorado), sin `node_modules`, Node global 22.18 y Docker detenido. `publication.json` reconstruido desde GET públicos (descripción del repo = operationId, HEAD main = SHA publicado).
+- `node chaski/scripts/github-capabilities-demo.mjs` código 0: PR borrador #1 (`chaski/capability-probe`, head `e268b69f`) y status `chaski/capability-probe` success leído por GET. pullRequests/commitStatuses VERIFIED, qualityGate PENDING_H06, merged=false. Evidencia `H04-free/capabilities.json`.
+- Permisos mínimos por operación documentados en `chaski/docs/publicacion-github.md`. Hallazgo: el token local es PAT clásico con scopes amplios (admin:org, admin:enterprise, delete_repo…); se recomienda fine-grained mínimo. No bloquea.
+- Observado: `8f81d93` ya contiene código H05 (engine, poller, webhook, EnginePanel) y RepositoriesPanel para H04.3 sin registro de verificación en ESTADO.
+- Entorno preparado con autorización del usuario: Node portátil 24.22.0 (SHA-256 oficial OK), `yarn install --immutable` (cpu-features opcional y better-sqlite3 YN0009; este último resuelto con prebuilt oficial), Docker Desktop recuperado renombrando carpetas de sockets AF_UNIX huérfanos, secreto OIDC regenerado contra el Keycloak local. Detalle en `chaski/docs/arranque-local.md`.
+- H04.3: scripts demo parametrizados (`--name/--key/--evidence`, valores por defecto S009). Demo pública nueva `chaski-demo-items-s010`, operación `dfdc7a70-45b0-4823-882b-126ddd4689b7`, SHA `35022d92`. `repositories-ui-smoke` código 0: PENDING antes y VERIFIED después de `protect-demo`, UI = API, qualityGate PENDING_H06; viewer sin tarjeta y 404. Replay con otra tarea Scaffolder: misma operación/SHA, un solo repo en la org. Catalog 200, owner/system correctos, location fijada al SHA. Código descargado: install/build código 0, 6/6 pruebas, 100% cobertura, sin token en el entorno.
+- Verificación: plugin backend 36/36, plugin frontend 3/3, backend 24/24, `yarn tsc` 0, lint frontend 0. Lint plugin backend código 1: 6 errores (no-nested-ternary, newline-after-import, consistent-return) en archivos H05; se corrigen en H05.1.
+- H04 HECHO. Fallo real de Catalog no inducido; su reanudación se cubre con fixtures (H04.2). Siguiente: H05.1.
+- H05 (código de `8f81d93`): lint corregido (no-nested-ternary, consistent-return, newline-after-import), job obsoleto CANCELLED→SUPERSEDED según contrato, claim ordenado por next_attempt_at. Nueva `engine.pg.test.ts` contra PostgreSQL local (base temporal creada y eliminada): T05 y concurrencia de 8 workers pasan.
+- PR real #1 en `chaski-demo-items-s010` (rama `chaski/engine-probe`, borrador, no fusionado): opened → job SUCCEEDED; push → synchronized y segundo job; backend detenido, PR cerrado, reinicio → un `pr.closed`, 3 eventos/3 entregas DONE/2 jobs. `engine-ui-smoke` código 0 (developer ve eventos con correlationId, sin lease tokens, sin reintento; viewer 0 eventos).
+- Verificación: plugin backend 38/38 con PG (36 + 2 omitidas sin PG), lint plugin backend 0 errores, tsc 0. H05 HECHO; merge real no probado por regla de no fusionar la demo. Siguiente: H06.1.
+
 ### S009 · 2026-11-30 · Política Free Tier y demo pública
 
 - D016/AGENTS.md persistentes para todos los hitos: prioridad gratuita, sin simulaciones de producto, documentación junto con código y visibilidad principal conservada.

@@ -1,11 +1,14 @@
 import { withLocalIdentity } from './local-identity.mjs';
+import { demoTarget } from './common.mjs';
+
+const target = demoTarget();
 await withLocalIdentity('developer', async (_token, { page }) => {
   await page.goto(
     `http://localhost:${process.env.CHASKI_FRONTEND_PORT}/create/templates/default/chaski-microservice`,
   );
   await page
     .getByLabel('Nombre', { exact: false })
-    .fill('chaski-demo-items-free');
+    .fill(target.name);
   await page
     .getByLabel('Descripción', { exact: false })
     .fill('Microservicio demo H04');
@@ -16,12 +19,12 @@ await withLocalIdentity('developer', async (_token, { page }) => {
       exact: false,
     })
     .check();
-  await page.getByLabel(/Clave de operación/).fill('h04-free-bootstrap-v1');
+  await page.getByLabel(/Clave de operación/).fill(target.key);
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page
     .getByText(
-      /Repositorio: https:\/\/github.com\/mscgh-poc\/chaski-demo-items-free/,
+      new RegExp(`Repositorio: https://github.com/mscgh-poc/${target.name}(?![a-z0-9-])`),
     )
     .waitFor({ timeout: 120000 });
   console.log(

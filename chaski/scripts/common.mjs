@@ -143,3 +143,25 @@ export function nodeSatisfiesEngine(version, engine) {
   });
 }
 
+
+/**
+ * Target of the GitHub demo scripts. Defaults keep the historical S009 demo;
+ * `--name=chaski-demo-x --key=clave --evidence=Carpeta` select another public demo.
+ */
+export function demoTarget(argv = process.argv.slice(2)) {
+  const option = name =>
+    argv.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+  const target = {
+    name: option('name') ?? 'chaski-demo-items-free',
+    key: option('key') ?? 'h04-free-bootstrap-v1',
+    evidence: option('evidence') ?? 'H04-free',
+  };
+  if (!/^chaski-demo-[a-z0-9-]{1,50}$/.test(target.name))
+    throw new Error('--name debe comenzar por chaski-demo- (minúsculas, números, guiones).');
+  if (!/^[A-Za-z0-9_-]{8,128}$/.test(target.key))
+    throw new Error('--key debe tener 8–128 letras, números, guiones o guiones bajos.');
+  if (!/^[A-Za-z0-9_.-]{1,64}$/.test(target.evidence))
+    throw new Error('--evidence debe ser un nombre de carpeta simple.');
+  target.evidenceDir = path.join(rootDir, 'chaski/evidence/dev-sessions', target.evidence);
+  return target;
+}

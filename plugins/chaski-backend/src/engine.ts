@@ -11,6 +11,17 @@ export type ObservedPullRequest = {
   state: 'open' | 'closed' | 'merged';
   updatedAt: string;
 };
+function pullRequestEventType(
+  pr: ObservedPullRequest,
+  previous: { state: string } | undefined,
+) {
+  if (pr.state === 'merged') return 'pr.merged';
+  if (pr.state === 'closed') return 'pr.closed';
+  if (!previous || previous.state !== 'open') return 'pr.opened';
+  return 'pr.synchronized';
+}
+const exhaustedState = (table: QueueTable) =>
+  table === 'outbox_delivery' ? 'DLQ' : 'ERROR';
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex');
 export function lockRow(
@@ -33,7 +44,7 @@ export async function ingestPullRequest(
   baseline: boolean,
   source = 'github-poller',
   now = Date.now(),
-) {
+): Promise<string | undefined> {
   if (
     !Number.isSafeInteger(pr.number) ||
     pr.number < 1 ||
@@ -51,7 +62,7 @@ export async function ingestPullRequest(
   const previous = await trx('pull_request_snapshot')
     .where({ repository_id: repositoryId, number: pr.number })
     .first();
-  if (previous && previous.updated_at > pr.updatedAt) return;
+  if (previous && previous.updated_at > pr.updatedAt) return undefined;
   if (
     previous &&
     previous.head_sha === pr.headSha &&
@@ -59,7 +70,7 @@ export async function ingestPullRequest(
     previous.base_sha === pr.baseSha &&
     previous.merge_sha === pr.mergeSha
   )
-    return;
+    return undefined;
   await trx('pull_request_snapshot')
     .insert({
       repository_id: repositoryId,
@@ -74,15 +85,8 @@ export async function ingestPullRequest(
     .onConflict(['repository_id', 'number'])
     .merge();
   // Baseline records historical closed PRs without replaying their effects.
-  if (baseline && !previous && pr.state !== 'open') return;
-  const type =
-    pr.state === 'merged'
-      ? 'pr.merged'
-      : pr.state === 'closed'
-      ? 'pr.closed'
-      : !previous || previous.state !== 'open'
-      ? 'pr.opened'
-      : 'pr.synchronized';
+  if (baseline && !previous && pr.state !== 'open') return undefined;
+  const type = pullRequestEventType(pr, previous);
   const subjectSha = pr.state === 'merged' ? pr.mergeSha : pr.headSha;
   if (!subjectSha)
     throw new BootstrapError(400, 'INVALID_MERGE', 'Falta SHA de merge.');
@@ -132,6 +136,7 @@ export async function claimWork(
             q.where({ state: 'RUNNING' }).where('lease_until', '<=', now),
           ),
       )
+      .orderBy('next_attempt_at')
       .orderBy('id')
       .limit(1);
     const row = await lockRow(eligible, database, true).first();
@@ -144,7 +149,7 @@ export async function claimWork(
       await trx(table)
         .where({ id: row.id })
         .update({
-          state: table === 'outbox_delivery' ? 'DLQ' : 'ERROR',
+          state: exhaustedState(table),
           last_error: 'ATTEMPTS_EXHAUSTED',
           lease_token: null,
           lease_until: null,
@@ -214,11 +219,7 @@ export async function failWork(
       .where({ id })
       .update({
         state:
-          row.attempts >= row.max_attempts
-            ? table === 'outbox_delivery'
-              ? 'DLQ'
-              : 'ERROR'
-            : 'QUEUED',
+          row.attempts >= row.max_attempts ? exhaustedState(table) : 'QUEUED',
         lease_token: null,
         lease_until: null,
         last_error: 'HANDLER_FAILED',
@@ -301,7 +302,8 @@ export async function completeContractJob(
       (job.type === 'contract.merge'
         ? snapshot.state === 'merged' && snapshot.merge_sha === job.head_sha
         : snapshot.state === 'open' && snapshot.head_sha === job.head_sha);
-    const state = current ? 'SUCCEEDED' : 'CANCELLED';
+    // T06: a result for an older head is kept as history but never becomes current.
+    const state = current ? 'SUCCEEDED' : 'SUPERSEDED';
     await trx('engine_job')
       .where({ id })
       .update({

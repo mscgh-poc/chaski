@@ -67,7 +67,8 @@ que pueda crear repositorios o proteger ramas. En `mscgh-poc` se comprobó creac
 privada, escritura del servicio, registro en catálogo y replay con igual SHA.
 La demo histórica privada devolvió 403 para protección. La política vigente usa
 demos nuevas públicas y protección gratuita, comprobada con `chaski:github:protect-demo`.
-La escritura de PR y commit statuses sigue pendiente de prueba real.
+La escritura de PR y commit statuses se probó realmente en S010 (ver la tabla de
+permisos mínimos en [publicacion-github.md](publicacion-github.md)).
 Para el flujo completo se necesitan permisos de creación en
 el owner, Contents y Pull requests de escritura y Commit statuses de escritura;
 Administration solo si se pretende configurar protección. No se requieren
@@ -77,4 +78,4 @@ según PAT clásico/fine-grained o GitHub App y políticas de la organización.
 Sin owner/prefijo/token no se crea ningún repositorio. El bootstrap idempotente y
 registro remoto están implementados; sus comandos y límites están en
 [publicacion-github.md](publicacion-github.md). La protección se describe en
-[el bloqueo 02](../../bloqueante/02_PROTECCION_RAMA.md). H05–H14 siguen pendientes.
+[el bloqueo 02](../../bloqueante/02_PROTECCION_RAMA.md). H04–H05 están cerrados; H06–H14 siguen pendientes.

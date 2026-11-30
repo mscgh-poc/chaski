@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { readEnvFile } from './common.mjs';
+import { demoTarget, readEnvFile } from './common.mjs';
 
 // Exercises the backend's own credential against the authorized public sandbox.
 const env = readEnvFile();
+const target = demoTarget();
 const publication = JSON.parse(
   await fs.readFile(
-    'chaski/evidence/dev-sessions/H04-free/publication.json',
+    `${target.evidenceDir}/publication.json`,
     'utf8',
   ),
 );
 assert.equal(publication.owner, 'mscgh-poc');
-assert.equal(publication.name, 'chaski-demo-items-free');
-const base = 'https://api.github.com/repos/mscgh-poc/chaski-demo-items-free';
+assert.equal(publication.name, target.name);
+const base = `https://api.github.com/repos/mscgh-poc/${target.name}`;
 async function call(method, route, body, missing = false) {
   const response = await fetch(`${base}${route}`, {
     method,
@@ -104,7 +105,7 @@ const result = {
   merged: pr.merged_at !== null,
 };
 await fs.writeFile(
-  'chaski/evidence/dev-sessions/H04-free/capabilities.json',
+  `${target.evidenceDir}/capabilities.json`,
   JSON.stringify(result, null, 2),
 );
 console.log(JSON.stringify(result, null, 2));

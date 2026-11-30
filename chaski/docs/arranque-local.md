@@ -74,3 +74,23 @@ En Bash/WSL2 usa el mismo comando. La base queda en el volumen Compose `chaski-l
 `chaski:doctor` no instala ni inicia servicios. Comprueba Node/Yarn, dependencias, Docker/Compose, configuración, variables requeridas (sin mostrar valores) y puertos. Reconoce el PostgreSQL saludable del proyecto como puerto ocupado de forma esperada. Devuelve código distinto de cero si falta un requisito del perfil. `--profile=infra` limita la revisión al perfil PostgreSQL. `kind` y Helm se informan como opcionales hasta H08.
 
 Si falta `.env`, copia `.env.example`; el marcador de contraseña del ejemplo se rechaza para iniciar infraestructura. Ejecuta `chaski:identity:up` antes del portal para preparar OIDC. No sobrescribas un `.env` existente con la plantilla.
+
+## Problemas comprobados en otro equipo (S010, Windows 11)
+
+- **Docker Desktop 4.49 se cierra al iniciar** con `remove ...\Docker\run\dockerInference: The file cannot be accessed by the system`
+  (o lo mismo con `docker-secrets-engine\engine.sock`). Son sockets AF_UNIX huérfanos que Windows no deja borrar.
+  Cierra Docker Desktop y renombra la carpeta afectada (no borra datos ni volúmenes); Docker la recrea:
+
+  ```powershell
+  Rename-Item "$env:LOCALAPPDATA\Docker\run" "run.stale-$(Get-Date -Format yyyyMMddHHmm)"
+  ```
+
+  Repite con `$env:LOCALAPPDATA\docker-secrets-engine` si el error lo menciona. Cada arranque fallido puede dejar otro socket.
+- **`better-sqlite3` no compila** (YN0009) sin herramientas C++: el binario oficial existe, pero `prebuild-install` puede fallar
+  con `http 618`. Descarga el asset `better-sqlite3-v<versión>-node-v137-win32-x64.tar.gz` del release oficial de
+  WiseLibs a `%APPDATA%\npm-cache\_prebuilds\` (con el prefijo que muestra `prebuild-install --verbose`) y ejecuta
+  `prebuild-install` dentro de `node_modules/better-sqlite3`. `cpu-features` (YN0009) es opcional y no afecta al portal.
+- **`El secreto OIDC local no coincide con Keycloak`**: el `.env` viene de otro equipo con otro volumen Keycloak.
+  Quita solo la línea `AUTH_OIDC_CLIENT_SECRET` de `.env` y ejecuta `chaski:identity:up`, que escribe el del Keycloak local.
+- La carpeta `chaski/evidence/` está ignorada: las evidencias de otra máquina no viajan con Git. Los scripts de demo
+  GitHub aceptan `--name=chaski-demo-x --key=clave --evidence=Carpeta` para operar una demo propia.
