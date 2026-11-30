@@ -1,6 +1,15 @@
 ﻿# Bloqueos y requisitos pendientes
 
-No hay bloqueos externos que impidan continuar. B002 quedó resuelto en H01.2 al preparar Node compatible e instalar las dependencias del checkout. El primer snapshot aún no está bajo Git, según confirmó el usuario; no se requieren consultas de commits ahora.
+B004 impide verificar H04 contra GitHub: faltan owner, prefijo y token. H02/H03 quedaron verificados localmente. B002 sigue resuelto con Node portátil compatible. Ahora existe Git local (HEAD observado `77bf78c`); las notas de checkout sin Git son históricas.
+
+## B004 · Configuración GitHub ausente — ABIERTO
+
+- Fecha: 2026-11-30, H04.1.
+- Comprobación: presencia de variables en entorno y `.env`, sin imprimir valores; owner/token/prefijo ausentes. El perfil tiene `chaski.github.enabled: false`.
+- Intento: `node chaski/scripts/github-preflight.mjs` con login OIDC real de operator; API devuelve DISABLED, CLI código 1 esperado y todas las capacidades de escritura PENDING.
+- Trabajo independiente: adapter backend con validación de owner/prefijo, timeout, redacción, autorización operador y pruebas FIXTURE_TEST positivas/negativas.
+- Efecto: no se ha publicado repo, comprobado permisos remotos ni configurado protección. H04 PARCIAL; H04.2/H04.3 pendientes.
+- Resolución: completar en `.env` los campos `APP_CONFIG_chaski_github_*` documentados en `.env.example`, con owner/prefijo autorizados. No enviar el token por chat. Validar preflight real y luego implementar bootstrap idempotente antes de publicar.
 
 ## Datos que podrían requerirse en su momento
 

@@ -9,11 +9,11 @@ export const LogoIcon = () => (
     <path
       d="M24 8a12 12 0 1 0 0 16"
       fill="none"
-      stroke="#7df3e1"
+      stroke="#fff5e8"
       strokeWidth="5"
       strokeLinecap="round"
     />
-    <circle cx="24" cy="8" r="3" fill="#7df3e1" />
-    <circle cx="24" cy="24" r="3" fill="#7df3e1" />
+    <circle cx="24" cy="8" r="3" fill="#ff916a" />
+    <circle cx="24" cy="24" r="3" fill="#65dac0" />
   </svg>
 );

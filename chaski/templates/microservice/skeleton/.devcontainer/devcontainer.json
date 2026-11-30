@@ -1,0 +1,6 @@
+{
+  "name": "Chaski microservice",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-24-bookworm",
+  "forwardPorts": [8080],
+  "remoteUser": "node"
+}

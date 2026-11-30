@@ -1,0 +1,245 @@
+/* Chaski: warm earth, deep ink and fresh jade. Shared across both UI systems. */
+:root,
+[data-theme-mode='light'] {
+  --bui-bg-app: #faf7f2;
+  --bui-bg-neutral-1: #fff;
+  --bui-bg-neutral-2: #f5f0e9;
+  --bui-bg-neutral-3: #fff;
+  --bui-bg-neutral-4: #f5f0e9;
+  --bui-fg-primary: #1b3040;
+  --bui-fg-secondary: #586774;
+  --bui-bg-solid: #b94325;
+  --bui-bg-solid-hover: #99361e;
+  --bui-bg-solid-pressed: #7f2e1a;
+  --bui-border-1: #e8e1d7;
+  --chaski-card: #fff;
+  --chaski-border: #e8e1d7;
+  --chaski-text: #1b3040;
+  --chaski-muted: #586774;
+  --chaski-accent: #087a66;
+}
+[data-theme-mode='dark'] {
+  --bui-bg-app: #111e29;
+  --bui-bg-neutral-1: #1a2b38;
+  --bui-bg-neutral-2: #213542;
+  --bui-bg-neutral-3: #1a2b38;
+  --bui-bg-neutral-4: #213542;
+  --bui-fg-primary: #f5f0e8;
+  --bui-fg-secondary: #b6c7cf;
+  --bui-bg-solid: #b94325;
+  --bui-bg-solid-hover: #99361e;
+  --bui-border-1: #314553;
+  --chaski-card: #1a2b38;
+  --chaski-border: #314553;
+  --chaski-text: #f5f0e8;
+  --chaski-muted: #b6c7cf;
+  --chaski-accent: #65dac0;
+}
+body {
+  font-family: 'Manrope', 'Segoe UI', sans-serif;
+}
+.chaski-home {
+  color: var(--chaski-text);
+  padding-bottom: 32px;
+}
+.chaski-welcome {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  margin: 24px 0 36px;
+  padding: clamp(24px, 4vw, 56px);
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 95% 10%, #236c65 0, transparent 60%),
+    #173b46;
+  color: #fff5e8;
+  animation: chaski-enter 550ms ease-out both;
+}
+.chaski-welcome-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+.chaski-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.chaski-welcome .chaski-eyebrow {
+  color: #a6e4d6;
+}
+.chaski-welcome h1 {
+  font-size: clamp(32px, 3.7vw, 54px);
+  letter-spacing: -1.7px;
+  line-height: 1.12;
+  margin: 20px 0;
+  font-weight: 800;
+}
+.chaski-welcome h1 span {
+  color: #ffb18a;
+}
+.chaski-welcome p {
+  color: #c7dddf;
+  font-size: 16px;
+  line-height: 1.7;
+  max-width: 410px;
+}
+.chaski-primary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 12px;
+  background: #ffb18a;
+  color: #25313a;
+  border-radius: 10px;
+  padding: 13px 20px;
+  text-decoration: none;
+  font-weight: 750;
+  transition: transform 180ms ease, background 180ms ease;
+}
+.chaski-primary-link:hover {
+  background: #ffc6a9;
+  color: #25313a;
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+.chaski-primary-link:focus-visible {
+  outline: 3px solid #fff5e8;
+  outline-offset: 4px;
+}
+.chaski-trail {
+  flex: 0 1 350px;
+  text-align: center;
+  color: #a6d3cd;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.chaski-trail svg {
+  width: 100%;
+  overflow: visible;
+}
+.chaski-trail-grid {
+  stroke: #b3e9dc;
+  stroke-opacity: 0.1;
+}
+.chaski-trail-line {
+  stroke: #ffb18a;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-dasharray: 620;
+  animation: chaski-route 1.8s ease-out both;
+}
+.chaski-trail-beacon {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chaski-pulse 3s ease-in-out 3;
+}
+.chaski-section-label {
+  color: var(--chaski-accent);
+}
+.chaski-home h2 {
+  margin-top: 8px;
+  font-size: 23px;
+  letter-spacing: -0.5px;
+}
+.chaski-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 22px 0;
+}
+.chaski-status-card {
+  padding: 24px;
+  background: var(--chaski-card);
+  border: 1px solid var(--chaski-border);
+  border-radius: 16px;
+  border-top: 3px solid var(--chaski-accent);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+  animation: chaski-enter 550ms ease-out both;
+}
+.chaski-status-card:nth-child(2) {
+  animation-delay: 80ms;
+}
+.chaski-status-card:nth-child(3) {
+  animation-delay: 160ms;
+}
+.chaski-status-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 28px #132b3710;
+}
+.chaski-status-card dt {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--chaski-muted);
+  font-size: 13px;
+}
+.chaski-status-card dt span {
+  color: var(--chaski-accent);
+  font-size: 21px;
+}
+.chaski-status-card dd {
+  margin: 20px 0 8px;
+  font-weight: 750;
+  font-size: 26px;
+  letter-spacing: -0.6px;
+}
+.chaski-status-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--chaski-muted);
+}
+@keyframes chaski-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes chaski-route {
+  from {
+    stroke-dashoffset: 620;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes chaski-pulse {
+  50% {
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+}
+@media (max-width: 800px) {
+  .chaski-trail {
+    display: none;
+  }
+  .chaski-welcome {
+    margin-top: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .chaski-status-grid {
+    grid-template-columns: 1fr;
+  }
+  .chaski-welcome h1 {
+    letter-spacing: -1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chaski-home *,
+  .chaski-home *::before,
+  .chaski-home *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .chaski-status-card:hover,
+  .chaski-primary-link:hover {
+    transform: none;
+  }
+}

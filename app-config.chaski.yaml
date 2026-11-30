@@ -19,16 +19,32 @@ backend:
       user: ${POSTGRES_USER}
       password: ${POSTGRES_PASSWORD}
 
+auth:
+  environment: development
+  session:
+    secret: ${AUTH_SESSION_SECRET}
+  providers:
+    oidc:
+      development:
+        metadataUrl: ${AUTH_OIDC_METADATA_URL}
+        clientId: ${AUTH_OIDC_CLIENT_ID}
+        clientSecret: ${AUTH_OIDC_CLIENT_SECRET}
+        prompt: login
+
 catalog:
   rules:
     - allow: [Component, System, API, Resource, User, Group]
   locations:
     - type: file
+      target: ../../chaski/templates/microservice/template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
       target: ../../chaski/catalog/catalog-info.yaml
       rules:
         - allow: [Component, System, API, Resource, User, Group]
 
-# GitHub writes and identity providers are configured by later milestones.
+# GitHub stays disabled until H04 preflight and explicit owner configuration.
 integrations:
   github: []
 

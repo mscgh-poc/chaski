@@ -1,0 +1,16 @@
+replicaCount: 1
+image:
+  repository: chaski-service
+  tag: local
+credentialsSecret: chaski-demo-credentials
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+ingress:
+  enabled: false
+  className: nginx
+  host: chaski.localhost

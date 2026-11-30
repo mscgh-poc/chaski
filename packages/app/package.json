@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@backstage/cli": "^0.36.8",
+    "@backstage/core-app-api": "^1.20.8",
     "@backstage/core-components": "^0.18.16",
     "@backstage/core-plugin-api": "^1.13.0",
     "@backstage/frontend-defaults": "^0.5.8",
@@ -39,6 +40,7 @@
     "@backstage/plugin-techdocs": "^1.20.0",
     "@backstage/plugin-techdocs-module-addons-contrib": "^1.2.0",
     "@backstage/plugin-user-settings": "^0.9.9",
+    "@backstage/theme": "^0.7.4",
     "@backstage/ui": "^0.20.0",
     "@internal/backstage-plugin-chaski": "workspace:^",
     "@material-ui/core": "^4.12.2",

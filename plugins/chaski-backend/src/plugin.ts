@@ -18,8 +18,10 @@ export const chaskiPlugin = createBackendPlugin({
         config: coreServices.rootConfig,
         database: coreServices.database,
         httpRouter: coreServices.httpRouter,
+        httpAuth: coreServices.httpAuth,
+        userInfo: coreServices.userInfo,
       },
-      async init({ config, database, httpRouter }) {
+      async init({ config, database, httpRouter, httpAuth, userInfo }) {
         const client = await database.getClient();
         if (!database.migrations?.skip) {
           await client.migrate.latest({
@@ -47,6 +49,22 @@ export const chaskiPlugin = createBackendPlugin({
           await createRouter({
             database: client,
             mode: config.getOptionalString('chaski.mode') ?? 'local',
+            github: {
+              enabled:
+                config.getOptionalBoolean('chaski.github.enabled') ?? false,
+              owner: config.getOptionalString('chaski.github.owner'),
+              repoPrefix: config.getOptionalString('chaski.github.repoPrefix'),
+              token: config.getOptionalString('chaski.github.token'),
+            },
+            authorizeGithub: async req => {
+              const credentials = await httpAuth.credentials(req, {
+                allow: ['user'],
+              });
+              const identity = await userInfo.getUserInfo(credentials);
+              return identity.ownershipEntityRefs.includes(
+                'group:default/chaski-operations',
+              );
+            },
           }),
         );
       },

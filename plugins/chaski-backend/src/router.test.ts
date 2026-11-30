@@ -4,6 +4,22 @@ import type { Knex } from 'knex';
 import { createRouter } from './router';
 
 describe('Chaski health and capabilities routes', () => {
+  it('protects GitHub preflight and reports disabled without credentials', async () => {
+    const database = {} as Knex;
+    const denied = express();
+    denied.use(await createRouter({ database, mode: 'local' }));
+    await request(denied).get('/github/preflight').expect(403);
+    const allowed = express();
+    allowed.use(
+      await createRouter({
+        database,
+        mode: 'local',
+        authorizeGithub: async () => true,
+      }),
+    );
+    const result = await request(allowed).get('/github/preflight').expect(200);
+    expect(result.body.status).toBe('DISABLED');
+  });
   it('reports the real database check and local capabilities', async () => {
     const database = {
       raw: jest.fn().mockResolvedValue({ rows: [{ '?column?': 1 }] }),

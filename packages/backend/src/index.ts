@@ -7,21 +7,23 @@
  */
 
 import { createBackend } from '@backstage/backend-defaults';
-import { chaskiReadOnlyPolicy } from './modules/chaski-read-only-policy';
+import { chaskiOidcProvider } from './modules/chaski-oidc-provider';
+import { chaskiPolicyModule } from './modules/chaski-policy';
+import { chaskiGenerateModule } from './modules/chaski-generate';
 
 const backend = createBackend();
 
 backend.add(import('@backstage/plugin-app-backend'));
 backend.add(import('@backstage/plugin-proxy-backend'));
+backend.add(import('@backstage/plugin-scaffolder-backend'));
+backend.add(chaskiGenerateModule);
 
 // techdocs plugin
 backend.add(import('@backstage/plugin-techdocs-backend'));
 
 // auth plugin
 backend.add(import('@backstage/plugin-auth-backend'));
-// See https://backstage.io/docs/backend-system/building-backends/migrating#the-auth-plugin
-backend.add(import('@backstage/plugin-auth-backend-module-guest-provider'));
-// See https://backstage.io/docs/auth/guest/provider
+backend.add(chaskiOidcProvider);
 
 // catalog plugin
 backend.add(import('@backstage/plugin-catalog-backend'));
@@ -34,7 +36,7 @@ backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 
 // permission plugin
 backend.add(import('@backstage/plugin-permission-backend'));
-backend.add(chaskiReadOnlyPolicy);
+backend.add(chaskiPolicyModule);
 
 // search plugin
 backend.add(import('@backstage/plugin-search-backend'));

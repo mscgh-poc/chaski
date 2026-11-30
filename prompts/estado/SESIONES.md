@@ -47,3 +47,25 @@ Mantener una entrada breve y útil para retomar; no copiar logs completos ni tod
 - No ejecutado: OIDC/RBAC real, contenido de catálogo y Scaffolder funcional; pertenecen a H02/H03. No se hicieron cambios remotos ni se inicializó Git.
 - Decisiones/bloqueos: D013 deny-all temporal reemplaza la política allow-all del scaffold; B002 cerrado. No hay bloqueos externos actuales para H02.
 - Siguiente subtarea y contexto mínimo: H02.1; leer `prompts/hitos/H02_CATALOGO_Y_ROLES.md` y referencias que indique.
+
+### S004 · 2026-11-30 · H02.1
+
+- Objetivo: incorporar entidades locales navegables y documentación TechDocs de Chaski.
+- Cambios concretos: System, grupos, usuarios, Resource, API y Component; catálogo limitado a archivo local; TechDocs construido/publicado localmente; smoke ampliado a relaciones y permisos de lectura.
+- Archivos relevantes: `chaski/catalog/`, `app-config.chaski.yaml`, `packages/app/src/App.tsx`, `chaski/scripts/techdocs-build.mjs`, `chaski/scripts/smoke.mjs`.
+- Comandos/verificaciones y resultado: config check backend 0; build/lint app 0; `chaski:techdocs:build` 0 y publisher local responde 200; `chaski:smoke` 0 con catálogo, relaciones y DENY para crear.
+- Evidencia: `chaski/evidence/dev-sessions/H02.1/verification.md`.
+- No ejecutado: login OIDC y prueba de dos sujetos (H02.2); RBAC (H02.3).
+- Decisiones/bloqueos: se corrigió D013 para reflejar que la política de invitado permite lecturas y deniega mutaciones; no hay bloqueo externo.
+- Siguiente subtarea y contexto mínimo: H02.2.a; Keycloak local con realm exportable, import sin contraseñas y provisionamiento local. Después H02.2.b integra OIDC en Backstage.
+
+### S005 · 2026-11-30 · H02.2–H03.3 y preflight H04.1
+
+- Alcance: el usuario pidió continuar sin limitarse a una subtarea. Se retomaron los cambios OIDC existentes y se preservó el árbol sucio; sin commit/push.
+- H02: Keycloak aprovisionado repetidamente; corregidos ApiRef y extensión SignIn que dejaban UI vacía; cuatro logins/logouts reales; RBAC por nombres, permisos desconocidos DENY, acciones Scaffolder limitadas al generador y tareas visibles solo al creador. Logs de decisiones sin tokens.
+- H03: skeleton Fastify/TypeScript, OpenAPI, lockfile, pruebas y cobertura, Dockerfile no root, chart Helm con opciones; template registrado y acción con validación server-side/ownership/checkpoint, salida persistente local. UI completa comprobada; viewer sin enlace de creación y POST 403.
+- H04: preflight backend solo operador y CLI con OIDC, pruebas FIXTURE_TEST, redacción y capacidades pendientes. No hay owner/prefijo/token: B004, H04 PARCIAL, ninguna escritura remota.
+- Verificación: backend 24/24; plugin backend 10/10; app 1/1; plugin frontend 3/3; workload generado 6/6 y 100% líneas/branches de lógica HTTP. TypeScript, lint app/backend/plugin backend, build app/backend, config strict e instalación immutable código 0. Smoke real OIDC/template/UI, generación repetible, aislamiento de tareas, TechDocs, Docker HTTP/UID1000 y Helm lint/template pasan.
+- Evidencia: `chaski/evidence/dev-sessions/H02-H04/verification.md`; guía `chaski/docs/identidad-y-plantillas.md`.
+- Límites: cobertura no incluye launcher (probado por Docker); items en memoria; auditoría durable H07 pendiente; no runner/gate/deploy/Fix. Preflight GitHub DISABLED devuelve código 1 esperado.
+- Siguiente: H04.1 real tras configurar `.env`; H04.2 bootstrap idempotente y H04.3 protección. No iniciar H05 sin sus dependencias.

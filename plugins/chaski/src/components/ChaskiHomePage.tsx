@@ -20,9 +20,61 @@ export const ChaskiHomePage = () => {
   }, [discoveryApi]);
 
   return (
-    <>
-      <Header title="Chaski" subtitle="Plataforma local de desarrollo" />
+    <div className="chaski-home">
+      <Header title="Chaski" />
       <Container>
+        <section
+          className="chaski-welcome"
+          aria-labelledby="chaski-welcome-title"
+        >
+          <div className="chaski-welcome-copy">
+            <span className="chaski-eyebrow">TU PUNTO DE PARTIDA</span>
+            <h1 id="chaski-welcome-title">
+              Dale vida a tu
+              <br />
+              <span>próxima idea.</span>
+            </h1>
+            <p>
+              Tus servicios, tu equipo y todo lo que necesitas para avanzar. En
+              un solo lugar.
+            </p>
+            <a className="chaski-primary-link" href="/catalog">
+              Explorar catálogo <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div className="chaski-trail" aria-hidden="true">
+            <svg viewBox="0 0 360 260" fill="none">
+              <path
+                className="chaski-trail-grid"
+                d="M0 65H360M0 130H360M0 195H360M90 0V260M180 0V260M270 0V260"
+              />
+              <path
+                className="chaski-trail-line"
+                d="M35 210H115V145H195V80H275V30H330"
+              />
+              <circle cx="35" cy="210" r="8" fill="#65dac0" />
+              <circle cx="195" cy="145" r="8" fill="#ffb18a" />
+              <circle
+                className="chaski-trail-beacon"
+                cx="275"
+                cy="80"
+                r="16"
+                fill="#65dac0"
+              />
+              <path
+                d="m320 20 10 10-10 10"
+                stroke="#ffb18a"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Conecta. Construye. Avanza.</span>
+          </div>
+        </section>
+        <div className="chaski-section-label">
+          <span className="chaski-eyebrow">AQUÍ Y AHORA</span>
+        </div>
         <h2>Estado de la plataforma</h2>
         {loading && <Progress />}
         {error && (
@@ -32,15 +84,30 @@ export const ChaskiHomePage = () => {
           </p>
         )}
         {value && (
-          <dl>
-            <dt>Modo</dt>
-            <dd>{value.mode}</dd>
-            <dt>Base de datos</dt>
-            <dd>
-              {value.database === 'ready' ? 'Disponible' : 'No disponible'}
-            </dd>
-            <dt>Servicio</dt>
-            <dd>{value.status === 'ready' ? 'Listo' : 'No disponible'}</dd>
+          <dl className="chaski-status-grid">
+            <div className="chaski-status-card">
+              <dt>
+                <span aria-hidden="true">◈</span> Entorno de trabajo
+              </dt>
+              <dd>{value.mode}</dd>
+              <p>Tu espacio de desarrollo</p>
+            </div>
+            <div className="chaski-status-card">
+              <dt>
+                <span aria-hidden="true">▤</span> Base de datos
+              </dt>
+              <dd>
+                {value.database === 'ready' ? 'Disponible' : 'No disponible'}
+              </dd>
+              <p>Conexión con la plataforma</p>
+            </div>
+            <div className="chaski-status-card">
+              <dt>
+                <span aria-hidden="true">↗</span> Servicio
+              </dt>
+              <dd>{value.status === 'ready' ? 'Listo' : 'No disponible'}</dd>
+              <p>Chaski está a tu alcance</p>
+            </div>
           </dl>
         )}
         <p>
@@ -48,6 +115,6 @@ export const ChaskiHomePage = () => {
           <a href="/catalog">catálogo</a>.
         </p>
       </Container>
-    </>
+    </div>
   );
 };

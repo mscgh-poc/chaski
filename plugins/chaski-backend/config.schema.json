@@ -13,7 +13,10 @@
         "github": {
           "type": "object",
           "properties": {
-            "enabled": { "type": "boolean" }
+            "enabled": { "type": "boolean" },
+            "owner": { "type": "string" },
+            "repoPrefix": { "type": "string" },
+            "token": { "type": "string", "visibility": "secret" }
           }
         },
         "runner": {

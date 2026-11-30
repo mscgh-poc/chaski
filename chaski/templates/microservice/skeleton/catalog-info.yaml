@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: chaski-service
+  description: Microservicio local de referencia; el generador reemplaza estos metadatos.
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/chaski-development
+  system: system:default/chaski-demo

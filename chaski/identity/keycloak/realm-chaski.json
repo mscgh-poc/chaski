@@ -1,0 +1,36 @@
+{
+  "realm": "chaski",
+  "displayName": "Chaski Local",
+  "enabled": true,
+  "registrationAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "groups": [
+    { "name": "chaski-development" },
+    { "name": "chaski-operations" },
+    { "name": "chaski-approvers" },
+    { "name": "chaski-viewers" }
+  ],
+  "clients": [
+    {
+      "clientId": "chaski-backstage",
+      "name": "Chaski Backstage local",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "redirectUris": ["http://localhost:7008/api/auth/oidc/handler/frame"],
+      "webOrigins": ["http://localhost:3000"],
+      "attributes": {
+        "post.logout.redirect.uris": "http://localhost:3000/*",
+        "pkce.code.challenge.method": "S256"
+      }
+    }
+  ]
+}

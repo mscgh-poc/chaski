@@ -1,6 +1,6 @@
 # Arranque local de Chaski
 
-Este perfil ejecuta PostgreSQL 16 en Docker, limitado a `127.0.0.1`; la aplicación y el backend se ejecutan desde los workspaces Backstage `app` y `backend`. No levanta Azure, GitHub, SonarQube ni Ollama. El perfil usa el catálogo vacío de Chaski y no necesita un token GitHub.
+Este perfil ejecuta PostgreSQL 16 en Docker, limitado a `127.0.0.1`; la aplicación y el backend se ejecutan desde los workspaces Backstage `app` y `backend`. No levanta Azure, GitHub, SonarQube ni Ollama. El catálogo y la identidad local se activan por separado cuando se necesitan.
 
 ## Requisitos
 
@@ -29,13 +29,16 @@ Reemplaza `POSTGRES_PASSWORD` por una contraseña local antes de continuar. No l
 ```powershell
 node .yarn/releases/yarn-4.13.0.cjs install --immutable
 node .yarn/releases/yarn-4.13.0.cjs run chaski:infra:up
+node .yarn/releases/yarn-4.13.0.cjs run chaski:identity:up
 node .yarn/releases/yarn-4.13.0.cjs run chaski:doctor
 node .yarn/releases/yarn-4.13.0.cjs run chaski:dev
 ```
 
+`chaski:identity:up` descarga la imagen fijada de Keycloak la primera vez, importa el realm local y genera en `.env` el administrador, las cuatro contraseñas demo, la sesión Backstage y el secreto del cliente OIDC. No muestra ni guarda esos valores en el repositorio, evidencia o frontend. Keycloak queda limitado a <http://localhost:8080>; el volumen `chaski-local_keycloak-data` conserva su estado. Ejecutar el comando de nuevo es idempotente y vuelve a aplicar las credenciales locales.
+
 Abre <http://localhost:3000>. La portada consulta el estado real de Chaski y el catálogo queda en <http://localhost:3000/catalog>. `chaski:dev` inicia los workspaces `backend` y `app` por separado, pasando sus archivos de configuración explícitos. Las variables con credenciales PostgreSQL/GitHub se excluyen del entorno del proceso frontend. En otra terminal ejecuta `node .yarn/releases/yarn-4.13.0.cjs run chaski:smoke` para revisar portada, APIs, entidades/relaciones, ausencia de secretos y denegación guest. `node .yarn/releases/yarn-4.13.0.cjs run chaski:techdocs:build` fuerza la generación local inicial y comprueba que el publicador sirva el documento. Pulsa `Ctrl+C` para detener ambos procesos.
 
-Durante H01, el proveedor guest sirve solo para el perfil local. La política de permisos deniega las operaciones mutables y Scaffolder no se registra en el backend. H02 reemplazará esa política temporal con roles locales; no expongas este perfil fuera de loopback.
+El perfil actual usa OIDC y RBAC: guest está deshabilitado. Scaffolder genera servicios locales para developer/operator y valida el grupo propietario en servidor. Consulta [identidad y plantillas](identidad-y-plantillas.md) para roles, pruebas y flujo de creación. No expongas este perfil fuera de loopback.
 
 Si `doctor` informa que un puerto está ocupado, cambia `CHASKI_FRONTEND_PORT`, `CHASKI_BACKEND_PORT` o `POSTGRES_PORT` en `.env`, vuelve a ejecutar el doctor y continúa. Los scripts no detienen los procesos que ya usan esos puertos.
 
@@ -49,6 +52,7 @@ cp .env.example .env
 ${EDITOR:-nano} .env
 node .yarn/releases/yarn-4.13.0.cjs install --immutable
 node .yarn/releases/yarn-4.13.0.cjs run chaski:infra:up
+node .yarn/releases/yarn-4.13.0.cjs run chaski:identity:up
 node .yarn/releases/yarn-4.13.0.cjs run chaski:doctor
 node .yarn/releases/yarn-4.13.0.cjs run chaski:dev
 ```
@@ -69,4 +73,4 @@ En Bash/WSL2 usa el mismo comando. La base queda en el volumen Compose `chaski-l
 
 `chaski:doctor` no instala ni inicia servicios. Comprueba Node/Yarn, dependencias, Docker/Compose, configuración, variables requeridas (sin mostrar valores) y puertos. Reconoce el PostgreSQL saludable del proyecto como puerto ocupado de forma esperada. Devuelve código distinto de cero si falta un requisito del perfil. `--profile=infra` limita la revisión al perfil PostgreSQL. `kind` y Helm se informan como opcionales hasta H08.
 
-Si falta `.env`, copia `.env.example`; el marcador de contraseña del ejemplo se rechaza para iniciar infraestructura. El perfil de H01 conserva autenticación guest del scaffold y aún no es adecuado para exposición fuera de loopback; H01.2/H02/H01.3 completan API, roles y semilla.
+Si falta `.env`, copia `.env.example`; el marcador de contraseña del ejemplo se rechaza para iniciar infraestructura. Ejecuta `chaski:identity:up` antes del portal para preparar OIDC. No sobrescribas un `.env` existente con la plantilla.

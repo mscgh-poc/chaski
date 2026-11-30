@@ -75,6 +75,8 @@ kind: User
 metadata:
   name: developer
   title: Developer Demo
+  annotations:
+    chaski.io/oidc-username: developer
 spec:
   profile:
     displayName: Chaski Developer
@@ -86,6 +88,8 @@ kind: User
 metadata:
   name: operator
   title: Operator Demo
+  annotations:
+    chaski.io/oidc-username: operator
 spec:
   profile:
     displayName: Chaski Operator
@@ -97,6 +101,8 @@ kind: User
 metadata:
   name: approver
   title: Approver Demo
+  annotations:
+    chaski.io/oidc-username: approver
 spec:
   profile:
     displayName: Chaski Approver
@@ -108,6 +114,8 @@ kind: User
 metadata:
   name: viewer
   title: Viewer Demo
+  annotations:
+    chaski.io/oidc-username: viewer
 spec:
   profile:
     displayName: Chaski Viewer

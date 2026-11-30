@@ -63,3 +63,13 @@ No completar esta plantilla con decisiones ficticias.
 - Consecuencias y riesgos reales: guest permite consultar el catálogo durante H01/H02.1, pero no crear ni ejecutar operaciones; se reemplazará en H02.2. El perfil sigue limitado a loopback.
 - Archivos/contratos afectados: `packages/backend/src/modules/chaski-read-only-policy.ts`, `packages/backend/src/index.ts`, `packages/app/src/App.tsx`.
 - Verificación: smoke obtiene identidad guest, lee las entidades esperadas y consulta `catalog.entity.create`; lectura ALLOW y creación DENY.
+
+### D014 · OIDC y RBAC efectivos, generación local previa a GitHub
+
+- Fecha: 2026-11-30, S005. Sustituye D013 en el arranque actual.
+- Política por nombres explícitos; atributos enviados por el cliente no otorgan permisos. Acciones Scaffolder restringidas al generador propio y tareas condicionadas al autor. El generador vuelve a comprobar membership y existencia de owner/sistema en catálogo.
+- Login resuelve únicamente Users existentes con annotation OIDC. `prompt: login` permite cambiar de cuenta al volver a entrar; logout revoca refresh OIDC y elimina cookie, sin prometer revocación instantánea de JWT emitidos.
+- Primera acción Chaski permanece como módulo pequeño en `packages/backend/src/modules/chaski-generate.ts`, registrado por extensión Scaffolder; podrá extraerse a su workspace al incorporar bootstrap H04. No se introduce otro backend.
+- Generados bajo `chaski/runtime/generated/<task-id>` con checkpoint Scaffolder y salida local explícita. La generación no es publicación, gate ni deploy. Lockfile independiente del workload por ser artefacto exportable, manteniendo Yarn 4.13.0.
+- Toolchain workload verificada: Node 24.22.0, Fastify 5.12.8, TypeScript 5.9.3, Vitest/coverage-v8 5.1.2, Vite 8.4.0; Helm 3.19.0 mediante contenedor. Imágenes con versión fijada, sin `latest`.
+- GitHub preflight solo lee API oficial; no infiere capacidad de crear/proteger repos de un login correcto. GitHub permanece deshabilitado hasta configurar B004 y validar H04 real.
