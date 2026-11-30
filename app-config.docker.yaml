@@ -1,0 +1,6 @@
+# Local Docker Compose only. The guest provider is intended for development
+# and must not be enabled in a publicly deployed instance.
+auth:
+  providers:
+    guest:
+      dangerouslyAllowOutsideDevelopment: true

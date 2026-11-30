@@ -1,0 +1,34 @@
+# H08 · Despliegue real en Kubernetes local y reconciliación
+
+**Dependencias:** H07.  
+**Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 02_ARQUITECTURA.md · 04_CONTRATOS_Y_DATOS.md · 05_SEGURIDAD_Y_GATES.md.
+
+## Objetivo y subtareas
+
+Pasar del pipeline a un servicio ejecutándose en kind, mediante estado deseado versionado en Git.
+
+### H08.1 · Clúster y artefactos
+
+Crear clúster kind con nombre exclusivo Chaski y namespaces `chaski-dev`, `chaski-qa`, `chaski-prod-local`. Validar kubecontext allowlisted, RBAC del reconciliador y ausencia de acceso a clústeres ajenos. Implementar mecanismo probado de imagen local por digest (carga kind o registry local); registrar diferencia entre digest de imagen y digest de índice multiarch si aplica. Configurar service discovery/port-forward reproducible.
+
+### H08.2 · Desired state y reconciliador
+
+Crear repositorio Git bare local y copia de trabajo de estado deseado. Un despliegue autorizado escribe un commit con release, digest, manifests y contexto del gate. El reconciliador observa cambios, aplica recursos, verifica readiness y registra commit observado. Detecta drift y reconcilia con política explícita. Aislar checkout de GitOps de los checkouts que ejecutan pruebas.
+
+### H08.3 · Merge a dev
+
+Al detectar PR merged, resolver SHA resultante, validarlo y obtener imagen/evidencia propias antes del deploy. En este hito solo dev. Mostrar estado REQUESTED/RECONCILING/VERIFYING/HEALTHY y URL real. Implementar timeout, cancelación acotada y limpieza de recurso parcial sin borrar otros servicios. Registrar anterior estable para uso futuro.
+
+Entregables: infraestructura kind, chart aplicado, repositorio desired-state, reconciliador, vista de despliegue y servicio HTTP real.
+
+## Criterios de aceptación del hito
+
+- Deployment y Service existen en kind; el servicio responde y muestra versión/SHA.
+- Digest desplegado coincide con el validado; no se reconstruye en promoción.
+- Gate ausente/fallido o contexto Kubernetes ajeno se rechaza antes de mutar.
+- Drift manual de un recurso demo se detecta y se corrige desde Git.
+- T13–14 pasan; no se usa Azure ni un registry cloud.
+
+## Cierre de cada sesión
+
+Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

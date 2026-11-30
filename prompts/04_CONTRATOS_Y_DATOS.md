@@ -1,0 +1,127 @@
+# Contratos, datos y consistencia
+
+## Convenciones
+
+HTTP JSON, fechas UTC ISO 8601, identificadores UUID, paginación por cursor, orden estable y versión de esquema. Las rutas siguientes son **API Chaski a implementar**, no endpoints que ya existan en Backstage. El prefijo del plugin será `/api/chaski`. Las APIs de Catalog y Scaffolder siguen siendo las de Backstage; no duplicarlas.
+
+Origen de ejecución: `REAL_LOCAL`, `REAL_GITHUB`, `SIMULADO_CLOUD`, `FIXTURE_TEST`. Los resultados incluyen este campo. El estado NO_EJECUTADO no es origen sino ausencia de ejecución.
+
+## Modelo mínimo
+
+| Entidad | Campos esenciales y restricciones |
+|---|---|
+| managed_repository | id, entityRef, owner, name, remoteUrl, defaultBranch, origin; único owner/name |
+| bootstrap_operation | idempotencyKey, requestHash, templateVersion, repoId, taskId, status, phase, lastError |
+| domain_event | id, type, version, aggregateId, occurredAt, receivedAt, source, actorRef, correlationId, causationId, payload |
+| outbox_delivery | eventId, handler, attempts, nextAttemptAt, leaseOwner, leaseUntil, lastError; único eventId/handler |
+| job | id, type, runId, state, attempt, leaseToken, heartbeatAt, inputDigest, capabilities |
+| pipeline_run | id, repoId, PR, headSha, baseSha, policyVersion, runKind, state, startedAt, completedAt, origin |
+| gate_result | runId, scope, decision, reasons, policyDigest, subjectSha, artifactDigest, evaluatedAt |
+| finding | id, runId, tool, toolVersion, ruleId, severity, originalSeverity, file, line, fingerprint, status |
+| evidence_bundle | id, runId, sha256, manifestPath, sealedAt, artifactDigest, origin |
+| deployment | id, entityRef, environment, desiredCommit, sourceSha, imageDigest, state, health, previousDeploymentId |
+| approval | id, requestId, actorRef, decision, subjectDigest, policyDigest, expiresAt, createdAt |
+| fix_attempt | id, runId, baseSha, branch, provider, model, diffStats, rationale, state, rerunId |
+| incident | id, deploymentId, detectedAt, restoredAt, cause, rollbackId |
+| campaign | id, selectorSnapshot, planDigest, actor, state, perRepositoryResults |
+| audit_record | id, sequence, actor, action, objectRef, correlationId, outcome, timestamp, previousHash, recordHash |
+| github_cursor | repoId, resource, cursor/etag, lastSeenIds, lastSuccessfulSyncAt |
+
+Las identidades User/Group viven en Catalog y el proveedor OIDC; no inventar otra tabla de contraseñas. Migraciones incrementales con rollback documentado; backups antes de migración destructiva. Hash chain de auditoría usa serialización canónica, secuencia transaccional y bloqueo de escritura para impedir bifurcaciones por concurrencia. Hashes locales detectan cambios, no protegen de un administrador que reescriba todo y recalcule hashes.
+
+## Sobre del evento
+
+```json
+{
+  "id": "uuid",
+  "type": "pr.synchronized",
+  "schemaVersion": 1,
+  "aggregateId": "repo-id:pr:12",
+  "occurredAt": "2026-11-29T22:00:00Z",
+  "receivedAt": "2026-11-29T22:00:05Z",
+  "source": "github-poller",
+  "origin": "REAL_GITHUB",
+  "actorRef": "user:default/developer",
+  "correlationId": "uuid",
+  "causationId": "previous-event-id-or-null",
+  "payload": {
+    "repositoryId": "repo-id",
+    "pullRequestNumber": 12,
+    "headSha": "full-git-sha",
+    "baseSha": "full-git-sha"
+  }
+}
+```
+
+El actor de un poller es una identidad de servicio; el payload conserva el autor GitHub como dato de origen cuando no existe un mapeo humano verificado. Nunca aceptar el actor ni roles de un body enviado por el navegador.
+
+## Matriz de eventos
+
+| Evento | Productor | Consumidor / efecto |
+|---|---|---|
+| `repo.bootstrap_requested` | Scaffolder/API | Orquestar creación y registro |
+| `repo.bootstrapped` | Template | Asociar entidad/repo y habilitar polling |
+| `pr.opened` | Poller / webhook | Encolar validación de SHA observado |
+| `pr.synchronized` | Poller / webhook | Invalidar gate anterior y validar nuevo SHA |
+| `gate.failed` | Guard | Guardar causa, notificar en portal y habilitar solicitud Fix |
+| `gate.passed` | Guard | Habilitar flujo posterior para ese sujeto exacto |
+| `fix.requested` | Usuario autorizado | Preparar contexto y generar propuesta |
+| `fix.applied` | Fix | Registrar commit/PR aislado |
+| `pipeline.retriggered` | Engine | Validar nuevo SHA; deduplicar con poller |
+| `pr.merged` | Poller | Validar SHA resultante del merge y preparar release |
+| `deploy.requested` | Usuario/Engine | Verificar gate y escribir desired state |
+| `dev.deployed` | Deploy | Lanzar DAST contra instancia concreta |
+| `dast.completed` | Guard | Habilitar/bloquear promoción de ese artefacto |
+| `release.promoted` | Deploy | Registrar promoción ya realizada y confirmada |
+| `health.degraded` | Sondas | Crear incidente y solicitar rollback según política |
+| `rollback.completed` | Deploy | Cerrar recuperación cuando salud sea estable |
+
+La matriz del informe agrupa algunos eventos; aquí se añaden eventos de cierre para que el contrato sea implementable. No usar `release.promoted` para solicitar una promoción antes de ejecutarla.
+
+## Idempotencia y orden
+
+- Peticiones mutantes llevan `Idempotency-Key`; repetir clave+cuerpo devuelve operación original, clave con otro hash devuelve 409.
+- PR: deduplicar por repositorio, número, headSha y tipo. Reanálisis por Fix usa la misma identidad de run lógico que el evento del poller.
+- Gate: resultado de SHA antiguo no puede sustituir el vigente. Actualizar con comparación de versión, no «último mensaje gana».
+- Aprovisionamiento: si se creó repo pero falló Catalog, reanudar registro; no borrar el repo ni crear sufijos aleatorios.
+- Reintentos iniciales: 3, backoff exponencial con jitter y máximo; después DLQ visible. GitHub rate limit respeta cabeceras y reprograma.
+- Polling no asume eventos ordenados: consulta estado actual y reconcilia PR cerrados/merged y commits faltantes. Persistir cursor solo después de transacción aceptada.
+- Trabajos cancelados o superseded pueden guardar evidencia histórica, pero no aprobar otro SHA.
+
+## Estados
+
+| Objeto | Estados mínimos |
+|---|---|
+| Job | QUEUED, RUNNING, SUCCEEDED, FAILED, ERROR, CANCELLED, TIMED_OUT |
+| Run | QUEUED, RUNNING, PASSED, FAILED, ERROR, CANCELLED, SUPERSEDED |
+| Gate | PENDING, PASS, FAIL, ERROR, NOT_APPLICABLE |
+| Deployment | REQUESTED, WAITING_APPROVAL, RECONCILING, VERIFYING, HEALTHY, FAILED, ROLLING_BACK, ROLLED_BACK |
+| Fix | REQUESTED, GENERATING, REJECTED_BY_GUARDRAILS, READY, APPLIED, REVALIDATING, VERIFIED, ESCALATED |
+| Bootstrap | REQUESTED, GENERATING, PUBLISHING, REGISTERING, COMPLETED, PARTIAL, FAILED |
+
+`NOT_APPLICABLE` exige justificación específica del arquetipo; no sustituye un scanner requerido. La salud es independiente del gate: un código aprobado puede fallar al arrancar.
+
+## API propia mínima
+
+| Método y ruta | Entrada/resultado | Permiso |
+|---|---|---|
+| GET `/capabilities` | Providers, versiones, disponibilidad, modo | read |
+| GET `/repositories`, `/runs`, `/runs/:id`, `/runs/:id/findings` | Paginado; filtrar por entidad/SHA | read con alcance |
+| POST `/runs` | repoId + headSha validado; 202 + operationId | run |
+| POST `/runs/:id/cancel` | Cancelación acotada | dueño u operador |
+| GET `/events`, `/jobs`, `/audit` | Trazabilidad y filtros | read; auditoría restringida |
+| POST `/fixes` | runId + findingIds; 202 | fix.request |
+| GET `/fixes/:id` | Diff redactado, explicación y reanálisis | read con alcance |
+| POST `/deployments` | entityRef, digest, target; 202 | deploy.dev / promote |
+| POST `/approvals/:id/decision` | approve/reject + comentario | approver; no solicitante |
+| POST `/deployments/:id/rollback` | Objetivo anterior elegible | rollback |
+| GET `/evidence/:id/manifest`, `/evidence/:id/download` | Metadatos/ZIP autorizado | evidence.read |
+| POST `/operations/campaigns`, `/operations/rotations` | Plan acotado; ejecución separada | operations.manage |
+| GET `/metrics` | Ventana, entorno, origen y muestra | read |
+| POST `/runner/jobs/claim`, `/runner/jobs/:id/heartbeat`, `/runner/jobs/:id/result` | Protocolo de lease y resultado | identidad runner específica |
+
+Error uniforme: `code`, `message`, `correlationId`, `details` redactados. 400 esquema inválido; 401 sin identidad; 403 sin permiso; 404 inaccesible/inexistente según política; 409 precondición/cambio concurrente; 429 rate limit; 503 capacidad indisponible. Endpoint runner no autoriza por token de usuario común. Ningún endpoint acepta paths arbitrarios, kubecontexts libres o URLs DAST proporcionadas sin validación.
+
+## Credenciales del runner y separación de capacidades
+
+El protocolo claim/heartbeat/result es de servicio a servicio y no puede ejecutar mutaciones administrativas arbitrarias. Capacidades separadas `scan`, `build` y `deploy` en el registro del runner; el backend asigna solo jobs compatibles. El subprocess de tests/escáner no hereda credenciales del controlador host. Rechazar resultados cuyo leaseToken o attempt ya haya vencido, aunque su exit code diga éxito.

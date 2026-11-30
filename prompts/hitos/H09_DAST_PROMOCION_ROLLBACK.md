@@ -1,0 +1,34 @@
+# H09 · DAST, promoción y recuperación operativa
+
+**Dependencias:** H08.  
+**Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 05_SEGURIDAD_Y_GATES.md · 06_EXPERIENCIA_PORTAL.md · 07_PRUEBAS_Y_EVIDENCIAS.md.
+
+## Objetivo y subtareas
+
+Cerrar la primera entrega vertical: verificación en ejecución, control de promoción y retorno a una versión estable.
+
+### H09.1 · DAST aislado
+
+Después de `dev.deployed`, ejecutar ZAP Baseline (pasivo) y API Scan (activo) contra instancia/namespace temporal controlado del mismo artefacto. Resolver ruta desde contenedor ZAP hasta servicio real. Cargar OpenAPI validado y contexto de autenticación de prueba cuando corresponda, sin credenciales productivas. Bloquear destinos/redirects fuera de allowlist y limpiar recursos efímeros al finalizar incluso con error. Probar cabecera insegura y un caso detectable controlado; Baseline solo no demuestra ausencia de inyecciones ni autorización correcta.
+
+### H09.2 · Promoción y aprobaciones
+
+Implementar dev→qa con gate+DAST válidos y qa→prod-local con aprobación de otra identidad. Vincular solicitud a digest, policyDigest, configuración objetivo y expiración. Rechazar aprobación vieja tras cambio del sujeto. Reutilizar artefacto por digest. DAST debe repetirse si cambios de configuración relevante invalidan la observación. Prod-local usa rollout Kubernetes monitorizado, sin afirmar que ya existe canary/blue-green avanzado.
+
+### H09.3 · Salud y rollback
+
+Sondas periódicas con umbral inicial de 3 fallos consecutivos cada 10 segundos, warmup y cooldown configurables. Emitir incidente una vez, revertir desired state mediante commit al último digest saludable validado y esperar recuperación. Auto-rollback como máximo una vez por incidente; si no hay versión anterior o vuelve a fallar, escalar. No hacer rollback de datos DB automáticamente. Medir detección, reconciliación y recuperación por separado.
+
+Entregables: reportes DAST, flujo de aprobación, políticas de salud, rollback manual y automático trazables.
+
+## Criterios de aceptación del hito
+
+- DAST inseguro impide QA; scanner no ejecutado tampoco habilita promoción.
+- Solicitud y aprobación proceden de identidades distintas y exacto digest.
+- Una versión fallida regresa a versión previa sana con evidencia HTTP real.
+- Sin versión previa, se muestra incidente escalado y no un bucle de rollback.
+- T15–18 pasan. El tiempo <2 min del informe se reporta como medido o no alcanzado.
+
+## Cierre de cada sesión
+
+Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

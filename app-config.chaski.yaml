@@ -1,0 +1,40 @@
+app:
+  title: Chaski
+  baseUrl: http://localhost:${CHASKI_FRONTEND_PORT}
+
+backend:
+  baseUrl: http://localhost:${CHASKI_BACKEND_PORT}
+  listen:
+    host: 127.0.0.1
+    port: ${CHASKI_BACKEND_PORT}
+  cors:
+    origin: http://localhost:${CHASKI_FRONTEND_PORT}
+  database:
+    client: pg
+    pluginDivisionMode: schema
+    connection:
+      host: ${POSTGRES_HOST}
+      port: ${POSTGRES_PORT}
+      database: ${POSTGRES_DB}
+      user: ${POSTGRES_USER}
+      password: ${POSTGRES_PASSWORD}
+
+catalog:
+  rules:
+    - allow: [Component, System, API, Resource, User, Group]
+  locations:
+    - type: file
+      target: ../../chaski/catalog/catalog-info.yaml
+      rules:
+        - allow: [Component, System, API, Resource, User, Group]
+
+# GitHub writes and identity providers are configured by later milestones.
+integrations:
+  github: []
+
+chaski:
+  mode: local
+  github:
+    enabled: false
+  runner:
+    enabled: false

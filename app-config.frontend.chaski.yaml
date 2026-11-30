@@ -1,0 +1,8 @@
+app:
+  title: Chaski
+  baseUrl: http://localhost:${CHASKI_FRONTEND_PORT}
+
+backend:
+  baseUrl: http://localhost:${CHASKI_BACKEND_PORT}
+  cors:
+    origin: http://localhost:${CHASKI_FRONTEND_PORT}

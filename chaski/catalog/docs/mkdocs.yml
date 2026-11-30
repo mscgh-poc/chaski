@@ -1,0 +1,7 @@
+site_name: Chaski
+site_description: Documentación técnica del portal Chaski local.
+docs_dir: content
+nav:
+  - Inicio: index.md
+plugins:
+  - techdocs-core

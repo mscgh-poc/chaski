@@ -1,0 +1,178 @@
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: chaski-demo
+  title: Chaski Demo
+  description: Sistema de referencia del portal Chaski local.
+spec:
+  owner: group:default/chaski-development
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: chaski-development
+  title: Desarrollo Chaski
+  description: Equipo que mantiene componentes y APIs del portal.
+spec:
+  type: team
+  profile:
+    displayName: Desarrollo Chaski
+  children: []
+  members: [developer]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: chaski-operations
+  title: Operaciones Chaski
+  description: Equipo responsable de operaciones locales.
+spec:
+  type: team
+  profile:
+    displayName: Operaciones Chaski
+  children: []
+  members: [operator]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: chaski-approvers
+  title: Aprobadores Chaski
+  description: Grupo de demostración para aprobaciones independientes.
+spec:
+  type: team
+  profile:
+    displayName: Aprobadores Chaski
+  children: []
+  members: [approver]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: chaski-viewers
+  title: Lectura Chaski
+  description: Grupo de solo lectura de la demostración.
+spec:
+  type: team
+  profile:
+    displayName: Lectura Chaski
+  children: []
+  members: [viewer]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  namespace: development
+  name: guest
+  title: Invitado local temporal
+spec:
+  profile:
+    displayName: Chaski Guest (solo lectura)
+  memberOf: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: developer
+  title: Developer Demo
+spec:
+  profile:
+    displayName: Chaski Developer
+    email: developer@chaski.invalid
+  memberOf: [chaski-development]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: operator
+  title: Operator Demo
+spec:
+  profile:
+    displayName: Chaski Operator
+    email: operator@chaski.invalid
+  memberOf: [chaski-operations]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: approver
+  title: Approver Demo
+spec:
+  profile:
+    displayName: Chaski Approver
+    email: approver@chaski.invalid
+  memberOf: [chaski-approvers]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: viewer
+  title: Viewer Demo
+spec:
+  profile:
+    displayName: Chaski Viewer
+    email: viewer@chaski.invalid
+  memberOf: [chaski-viewers]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: chaski-postgres
+  title: PostgreSQL Chaski
+  description: Persistencia local del perfil Chaski.
+spec:
+  type: database
+  owner: group:default/chaski-operations
+  system: system:default/chaski-demo
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: chaski-status-api
+  title: Chaski Status API
+  description: Endpoints de salud y capacidades del plugin Chaski.
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:default/chaski-development
+  system: system:default/chaski-demo
+  definition: |
+    openapi: 3.0.3
+    info:
+      title: Chaski Status API
+      version: 0.1.0
+    paths:
+      /health:
+        get:
+          summary: Estado real del backend y su base de datos
+          responses:
+            '200':
+              description: Backend y base de datos disponibles
+            '503':
+              description: Backend o base de datos no disponible
+      /capabilities:
+        get:
+          summary: Capacidades activas del perfil local
+          responses:
+            '200':
+              description: Capacidades consultadas del backend local
+            '503':
+              description: Dependencia local no disponible
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: chaski-portal
+  title: Chaski Portal
+  description: Portal local Backstage para el proyecto Chaski.
+  annotations:
+    backstage.io/techdocs-ref: dir:docs
+spec:
+  type: website
+  lifecycle: experimental
+  owner: group:default/chaski-development
+  system: system:default/chaski-demo
+  providesApis:
+    - api:default/chaski-status-api
+  dependsOn:
+    - resource:default/chaski-postgres
