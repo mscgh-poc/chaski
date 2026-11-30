@@ -15,7 +15,7 @@ await withLocalIdentity('developer', async (_token, { page }) => {
   await page.getByRole('button', { name: 'Review', exact: true }).click();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page
-    .getByText('Generado localmente; publicación pendiente H04', {
+    .getByText('Resultado de generación y publicación', {
       exact: true,
     })
     .waitFor({ timeout: 30000 });

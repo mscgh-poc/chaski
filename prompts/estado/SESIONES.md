@@ -2,6 +2,15 @@
 
 ## Formato de entrada
 
+### S007 · 2026-11-30 · H04.2.a
+
+- Usuario confirmó organización mscgh-poc y repositorio plataforma mscgh-poc/chaski; conector y origin coinciden. HEAD recibido e2d51e6 incluye cambios anteriores de frontend.
+- Configurados owner/prefijo, migración bootstrap_operation y API/CLI de reservas. Índices únicos, idempotencia/hash, propiedad por actor/grupo, replay y conflictos 409; resultado indica publicación pendiente.
+- Plugin backend 14/14 pruebas, TypeScript y lint pasan. Incluye reconexión SQLite persistente y concurrencia; no son pruebas de publicación real.
+- Credencial de runtime ausente; instrucciones en bloqueante/01_GITHUB_MSCGH.md. Sin commits ni escrituras remotas. H04 sigue PARCIAL.
+- Verificación real adicional: Docker Desktop recuperado, PostgreSQL/Keycloak healthy, backend iniciado. Dos ejecuciones CLI con OIDC real devolvieron operación d76cab76-eeac-4f59-8faf-aeee363e8296; primera replayed=false, segunda true. Reserva persistida en PostgreSQL, published=false. Evidencia S007 local. Reinicio de persistencia probado en SQLite, no se reinició PostgreSQL en esta sesión.
+
+
 ### Snnn · Fecha · Hxx.y
 
 - Objetivo de esta sesión:

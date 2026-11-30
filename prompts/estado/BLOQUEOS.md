@@ -1,6 +1,6 @@
 ﻿# Bloqueos y requisitos pendientes
 
-B004 impide verificar H04 contra GitHub: faltan owner, prefijo y token. H02/H03 quedaron verificados localmente. B002 sigue resuelto con Node portátil compatible. Ahora existe Git local (HEAD observado `77bf78c`); las notas de checkout sin Git son históricas.
+B004 actualizado: owner `mscgh-poc` y repo plataforma `mscgh-poc/chaski` confirmados; prefijo `chaski-demo-` configurado. Falta token del backend local. El conector reporta acceso administrativo al repo, pero no entrega su token al runtime. Instrucciones actuales en `bloqueante/01_GITHUB_MSCGH.md`; el registro inferior conserva evidencia histórica.
 
 ## B004 · Configuración GitHub ausente — ABIERTO
 

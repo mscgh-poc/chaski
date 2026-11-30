@@ -3,7 +3,7 @@ kind: Template
 metadata:
   name: chaski-microservice
   title: Microservicio local Chaski
-  description: Node 24, TypeScript y Fastify. Generación local; publicación GitHub pendiente H04.
+  description: Node 24, TypeScript y Fastify. Generación local o publicación privada en mscgh-poc.
 spec:
   owner: group:default/chaski-development
   type: service
@@ -26,6 +26,15 @@ spec:
         system: { type: string, enum: ['system:default/chaski-demo'], default: 'system:default/chaski-demo' }
         visibility: { type: string, enum: [private], default: private }
         runtime: { type: string, enum: [node24], default: node24 }
+        publish:
+          title: Publicar en GitHub y registrar en el catálogo
+          type: boolean
+          default: false
+          description: Repositorio privado en mscgh-poc. El nombre debe comenzar por chaski-demo-.
+        idempotencyKey:
+          title: Clave de operación (obligatoria al publicar)
+          type: string
+          pattern: '^[a-zA-Z0-9_-]{8,128}$'
   steps:
     - id: generateService
       name: Validar permisos y generar servicio local
@@ -37,10 +46,13 @@ spec:
         system: ${{ parameters.system }}
         visibility: ${{ parameters.visibility }}
         runtime: ${{ parameters.runtime }}
+        publish: ${{ parameters.publish or false }}
+        idempotencyKey: ${{ parameters.idempotencyKey or '' }}
   output:
     text:
-      - title: Generado localmente; publicación pendiente H04
+      - title: Resultado de generación y publicación
         content: |
           Servicio generado en el equipo del operador:
           `${{ steps.generateService.output.directory }}`
           Sigue el README de ese directorio para instalar, compilar y probar.
+          ${{ steps.generateService.output.publication }}

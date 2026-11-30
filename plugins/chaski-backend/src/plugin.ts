@@ -4,6 +4,8 @@ import {
   resolvePackagePath,
 } from '@backstage/backend-plugin-api';
 import { createRouter } from './router';
+import { catalogServiceRef } from '@backstage/plugin-catalog-node';
+import { publishBootstrap } from './publish';
 
 /**
  * chaskiPlugin backend plugin
@@ -20,8 +22,24 @@ export const chaskiPlugin = createBackendPlugin({
         httpRouter: coreServices.httpRouter,
         httpAuth: coreServices.httpAuth,
         userInfo: coreServices.userInfo,
+        auth: coreServices.auth,
+        catalog: catalogServiceRef,
       },
-      async init({ config, database, httpRouter, httpAuth, userInfo }) {
+      async init({
+        config,
+        database,
+        httpRouter,
+        httpAuth,
+        userInfo,
+        auth,
+        catalog,
+      }) {
+        const github = {
+          enabled: config.getOptionalBoolean('chaski.github.enabled') ?? false,
+          owner: config.getOptionalString('chaski.github.owner'),
+          repoPrefix: config.getOptionalString('chaski.github.repoPrefix'),
+          token: config.getOptionalString('chaski.github.token'),
+        };
         const client = await database.getClient();
         if (!database.migrations?.skip) {
           await client.migrate.latest({
@@ -49,6 +67,37 @@ export const chaskiPlugin = createBackendPlugin({
           await createRouter({
             database: client,
             mode: config.getOptionalString('chaski.mode') ?? 'local',
+            publish: (operationId, taskId, identity) =>
+              publishBootstrap({
+                database: client,
+                settings: github,
+                identity,
+                operationId,
+                taskId,
+                root: resolvePackagePath(import.meta.url, '../../chaski'),
+                register: async url => {
+                  const credentials = await auth.getOwnServiceCredentials();
+                  if (
+                    !(await catalog.getLocationByRef(`url:${url}`, {
+                      credentials,
+                    }))
+                  ) {
+                    try {
+                      await catalog.addLocation(
+                        { type: 'url', target: url },
+                        { credentials },
+                      );
+                    } catch (error) {
+                      if (
+                        !(await catalog.getLocationByRef(`url:${url}`, {
+                          credentials,
+                        }))
+                      )
+                        throw error;
+                    }
+                  }
+                },
+              }),
             github: {
               enabled:
                 config.getOptionalBoolean('chaski.github.enabled') ?? false,
@@ -65,6 +114,10 @@ export const chaskiPlugin = createBackendPlugin({
                 'group:default/chaski-operations',
               );
             },
+            identify: async req =>
+              userInfo.getUserInfo(
+                await httpAuth.credentials(req, { allow: ['user'] }),
+              ),
           }),
         );
       },

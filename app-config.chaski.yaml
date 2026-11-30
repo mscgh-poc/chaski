@@ -46,11 +46,15 @@ catalog:
 
 # GitHub stays disabled until H04 preflight and explicit owner configuration.
 integrations:
-  github: []
+  github:
+    - host: github.com
+      token: ${APP_CONFIG_chaski_github_token:-}
 
 chaski:
   mode: local
   github:
     enabled: false
+    owner: mscgh-poc
+    repoPrefix: chaski-demo-
   runner:
     enabled: false

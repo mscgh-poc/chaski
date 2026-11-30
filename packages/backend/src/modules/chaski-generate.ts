@@ -69,13 +69,15 @@ export const chaskiGenerateModule = createBackendModule({
         actions: scaffolderActionsExtensionPoint,
         userInfo: coreServices.userInfo,
         catalog: catalogServiceRef,
+        auth: coreServices.auth,
+        discovery: coreServices.discovery,
       },
-      async init({ actions, userInfo, catalog }) {
+      async init({ actions, userInfo, catalog, auth, discovery }) {
         actions.addActions(
           createTemplateAction({
             id: 'chaski:service:generate',
             description:
-              'Genera un microservicio local para un grupo propio; no publica en GitHub.',
+              'Genera un microservicio de un grupo propio y permite publicación privada recuperable.',
             schema: {
               input: {
                 name: z => z.string(),
@@ -84,8 +86,13 @@ export const chaskiGenerateModule = createBackendModule({
                 system: z => z.string(),
                 runtime: z => z.string(),
                 visibility: z => z.string(),
+                publish: z => z.boolean().optional(),
+                idempotencyKey: z => z.string().optional(),
               },
-              output: { directory: z => z.string() },
+              output: {
+                directory: z => z.string(),
+                publication: z => z.string(),
+              },
             },
             async handler(ctx) {
               const credentials = await ctx.getInitiatorCredentials();
@@ -178,8 +185,57 @@ export const chaskiGenerateModule = createBackendModule({
                 },
               });
               ctx.output('directory', destination);
+              if (ctx.input.publish) {
+                if (!ctx.input.idempotencyKey)
+                  throw new Error('Publicar requiere una clave idempotente.');
+                const { token } = await auth.getPluginRequestToken({
+                  onBehalfOf: credentials,
+                  targetPluginId: 'chaski',
+                });
+                const base = await discovery.getBaseUrl('chaski');
+                const headers = {
+                  authorization: `Bearer ${token}`,
+                  'content-type': 'application/json',
+                  'Idempotency-Key': ctx.input.idempotencyKey,
+                };
+                const reserve = await fetch(`${base}/bootstrap/reservations`, {
+                  method: 'POST',
+                  headers,
+                  body: JSON.stringify({
+                    name: ctx.input.name,
+                    groupOwner: ctx.input.owner,
+                  }),
+                });
+                if (!reserve.ok)
+                  throw new Error(
+                    `Reserva rechazada (HTTP ${reserve.status}). Revisa nombre, permisos y clave.`,
+                  );
+                const { operation } = await reserve.json();
+                const publication = await fetch(
+                  `${base}/bootstrap/reservations/${operation.id}/publish`,
+                  {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ taskId: ctx.task.id }),
+                  },
+                );
+                if (!publication.ok)
+                  throw new Error(
+                    `Publicación ${operation.id} interrumpida (HTTP ${publication.status}). Repite con la misma clave para recuperar.`,
+                  );
+                const result = await publication.json();
+                ctx.output(
+                  'publication',
+                  `Repositorio: ${result.remoteUrl}; SHA: ${result.commitSha}; operación: ${result.id}`,
+                );
+              } else {
+                ctx.output(
+                  'publication',
+                  'Generado localmente; sin publicación GitHub.',
+                );
+              }
               ctx.logger.info(
-                'Servicio generado localmente; publicación pendiente H04.',
+                'Generación completada. Consulta el resultado de publicación de la tarea.',
               );
             },
           }),
