@@ -1,8 +1,17 @@
 ﻿# Bloqueos y requisitos pendientes
 
-B004 actualizado: owner `mscgh-poc` y repo plataforma `mscgh-poc/chaski` confirmados; prefijo `chaski-demo-` configurado. Falta token del backend local. El conector reporta acceso administrativo al repo, pero no entrega su token al runtime. Instrucciones actuales en `bloqueante/01_GITHUB_MSCGH.md`; el registro inferior conserva evidencia histórica.
+B004 RESUELTO: identidad/publicación verificadas. B005 RESUELTO con alternativa gratuita: demo pública y protección VERIFIED por GET. La limitación del repo privado se conserva como historial; no bloquea el desarrollo ni requiere planes de pago o credenciales nuevas.
 
-## B004 · Configuración GitHub ausente — ABIERTO
+## B005 · Protección de rama privada no disponible — RESUELTO CON DEMO PÚBLICA
+
+- Fecha: 2026-11-30, H04.3.
+- Comprobación real: GET de protección de `main` en `mscgh-poc/chaski-demo-items-h04`, HTTP 403 por plan GitHub.
+- Efecto histórico: protección privada UNAVAILABLE. Escritura de PR/status sigue pendiente de validación; emisor de calidad pendiente H06.
+- Resolución D016/S009: demo pública `chaski-demo-items-free`, GET protección 200 y VERIFIED (1 aprobación, admins incluidos, stale reviews descartadas, force-push/borrado denegados). Sin cambios de visibilidad en repos anteriores. Evidencia H04-free/protection.json y `bloqueante/02_PROTECCION_RAMA.md`.
+
+## B004 · Configuración GitHub ausente — RESUELTO
+
+Resuelto en S008: token configurado, identidad verificada y publicación privada real completada. El registro siguiente conserva el diagnóstico inicial.
 
 - Fecha: 2026-11-30, H04.1.
 - Comprobación: presencia de variables en entorno y `.env`, sin imprimir valores; owner/token/prefijo ausentes. El perfil tiene `chaski.github.enabled: false`.

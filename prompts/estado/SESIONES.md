@@ -2,6 +2,25 @@
 
 ## Formato de entrada
 
+### S009 · 2026-11-30 · Política Free Tier y demo pública
+
+- D016/AGENTS.md persistentes para todos los hitos: prioridad gratuita, sin simulaciones de producto, documentación junto con código y visibilidad principal conservada.
+- Migración conserva private en reservas antiguas; nuevas reservas public. Template/validación/publicador/scripts sincronizados. Rechazo de credenciales detectadas antes de llamadas remotas. Pruebas de visibilidad histórica, conflictos remotos y secretos.
+- Demo pública real mscgh-poc/chaski-demo-items-free; operación e6e9f3e2-35cd-4396-8606-d6701e3f039d; SHA f0b23029a22a69019b18e5442b14e79da01b8398. Catalog 200 y replay desde formulario real con mismo SHA. Ningún repo existente cambió visibilidad; consulta del principal confirma public.
+- CLI protect-demo: regla gratuita creada y leída por GET, VERIFIED. Una aprobación, stale reviews descartadas, admins sujetos, force-push/borrado denegados. B005 resuelto mediante alternativa gratuita; calidad sigue PENDING_H06.
+- Backend 24/24, plugin 21/21, TypeScript y lint backend/plugin pasan. Fuentes públicas descargadas: install immutable/build, 6 pruebas y 100% cobertura de lógica HTTP; tres endpoints HTTP 200. Migración PostgreSQL comprobada: operación histórica conserva private/SHA. Evidencia H04-free. No se fusionan PR ni se publican aprobados ficticios.
+- Pendiente: H04.1 escritura PR/status; H04.3 conectar consulta de protección por operación al portal. H04 se mantiene PARCIAL, sin bloqueo de pago.
+
+### S008 · 2026-11-30 · H04 publicación real
+
+- Token del usuario aprobado y verificado: identidad/membresía admin activa; backend actualizado a IDENTITY_VERIFIED.
+- Publicador recuperable conectado a Scaffolder: migración, fases durables, lock PostgreSQL, fuentes acotadas, protección de repos ajenos, SHA/URL y registro Catalog. La acción estándar publish:github se sustituye explícitamente por adapter API Git recuperable (D015).
+- Repo privado real mscgh-poc/chaski-demo-items-h04; operación d6fe8ee3-6873-4ebf-b7ea-03909c1950bf; SHA b27d06f54ba951cf768140042213269b1a9f3426. Dos tareas Scaffolder retornaron mismo ID/SHA; Catalog 200 con owner/system correctos.
+- Formulario real con Playwright/OIDC verificado después de reiniciar infraestructura/backend: misma clave recupera publicación y muestra URL/SHA, sin crear otro repo. En la continuación se repitieron backend 24/24 y TypeScript, ambos código 0.
+- Plugin backend 18/18; backend 24/24; TypeScript y lint pasan. Fixtures prueban timeout tras crear repo, fallo de Catalog/reanudación, repo ajeno y cambio de fuentes. Fuentes descargadas de GitHub: install immutable/build y 6 pruebas pasan; 100% cobertura lógica HTTP; tres endpoints HTTP 200.
+- Protección privada consultada: 403 por plan GitHub. Estado UNAVAILABLE y alternativas en bloqueante/02_PROTECCION_RAMA.md. No se cambió visibilidad, no se fusionaron PR ni se publicó check de calidad. PR/status de escritura aún no probados.
+- Evidencia en chaski/evidence/dev-sessions/H04-real; manual chaski/docs/publicacion-github.md. H04 sigue PARCIAL por los límites registrados.
+
 ### S007 · 2026-11-30 · H04.2.a
 
 - Usuario confirmó organización mscgh-poc y repositorio plataforma mscgh-poc/chaski; conector y origin coinciden. HEAD recibido e2d51e6 incluye cambios anteriores de frontend.

@@ -24,7 +24,7 @@ Chaski debe sentirse como un portal integrado a Backstage. Reutilizar componente
 
 Loading, vacío, error, sin permiso, token ausente, integración deshabilitada, conexión caída, pendiente y éxito. No mostrar tarjetas con porcentajes constantes. Un botón no disponible explica su requisito: «Falta DAST del digest actual» o «Tu rol no puede aprobar». Ninguna acción depende solamente de ocultar el botón: el backend verifica otra vez.
 
-Etiquetas persistentes REAL LOCAL, GITHUB REAL, SIMULACIÓN CLOUD o FIXTURE DE PRUEBA. No usar un badge «verde» para un stub. Una simulación abre detalle con entradas, resultado predeterminado y qué capacidad cloud representa. Nunca mezclar esos registros en métricas reales.
+Etiquetas persistentes REAL LOCAL, GITHUB REAL o FIXTURE DE PRUEBA. Los fixtures solo aparecen en herramientas de pruebas aisladas, nunca como ejecución funcional. No implementar pantallas de simulación cloud ni usar un badge «verde» para un stub. Las capacidades pendientes muestran NO_EJECUTADO o bloqueo real y una alternativa gratuita cuando exista; no aportan métricas reales.
 
 ## Flujos de aceptación de interfaz
 

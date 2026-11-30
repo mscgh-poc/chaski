@@ -7,6 +7,8 @@
 
 Completar autoservicio: formulario → repositorio real → catálogo. Integración saliente; no requiere nube para alojar Chaski.
 
+Política vigente: nuevos repositorios `mscgh-poc/chaski-demo-*` públicos por defecto para usar GitHub Free. No cambiar la visibilidad de `mscgh-poc/chaski` ni convertir operaciones anteriores al reintentarlas. Buscar alternativas gratuitas ante limitaciones; no proponer planes de pago.
+
 ### H04.1 · Preflight y adapter
 
 Implementar comprobación backend de token/owner/prefijo, capacidad de crear repos, contenidos, PR y commit statuses según el tipo de credencial elegido. No asumir que cualquier PAT puede crear un repo de organización o escribir workflows. Documentar los permisos mínimos por operación y verificar respuesta real. No imprimir el token. Si faltan owner/token, mantener integración deshabilitada y validar solo adapter con fixtures claramente marcadas.

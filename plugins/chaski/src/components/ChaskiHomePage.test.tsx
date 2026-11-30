@@ -8,7 +8,20 @@ import {
 import { ChaskiHomePage } from './ChaskiHomePage';
 
 describe('ChaskiHomePage', () => {
-  const server = setupServer();
+  const server = setupServer(
+    http.get('*/api/chaski/repositories', () =>
+      HttpResponse.json({ items: [], nextCursor: null }),
+    ),
+    http.get('*/api/chaski/engine', () =>
+      HttpResponse.json({
+        events: [],
+        jobs: [],
+        cursors: [],
+        deliveries: [],
+        canRetry: false,
+      }),
+    ),
+  );
   registerMswTestHooks(server);
 
   it('shows capability data returned by the backend', async () => {

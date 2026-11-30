@@ -6,6 +6,8 @@ import {
 import { createRouter } from './router';
 import { catalogServiceRef } from '@backstage/plugin-catalog-node';
 import { publishBootstrap } from './publish';
+import { pollRepositories } from './poller';
+import { runEngine } from './engine';
 
 /**
  * chaskiPlugin backend plugin
@@ -24,6 +26,7 @@ export const chaskiPlugin = createBackendPlugin({
         userInfo: coreServices.userInfo,
         auth: coreServices.auth,
         catalog: catalogServiceRef,
+        scheduler: coreServices.scheduler,
       },
       async init({
         config,
@@ -33,12 +36,16 @@ export const chaskiPlugin = createBackendPlugin({
         userInfo,
         auth,
         catalog,
+        scheduler,
       }) {
         const github = {
           enabled: config.getOptionalBoolean('chaski.github.enabled') ?? false,
           owner: config.getOptionalString('chaski.github.owner'),
           repoPrefix: config.getOptionalString('chaski.github.repoPrefix'),
           token: config.getOptionalString('chaski.github.token'),
+          webhookSecret: config.getOptionalString(
+            'chaski.github.webhookSecret',
+          ),
         };
         const client = await database.getClient();
         if (!database.migrations?.skip) {
@@ -59,6 +66,22 @@ export const chaskiPlugin = createBackendPlugin({
           .ignore();
 
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
+        httpRouter.addAuthPolicy({
+          path: '/github/webhook',
+          allow: 'unauthenticated',
+        });
+        await scheduler.scheduleTask({
+          id: 'github-poller-v1',
+          frequency: { seconds: 45 },
+          timeout: { minutes: 3 },
+          fn: async () => pollRepositories(client, github),
+        });
+        await scheduler.scheduleTask({
+          id: 'engine-contract-v1',
+          frequency: { seconds: 5 },
+          timeout: { seconds: 30 },
+          fn: async () => runEngine(client),
+        });
         httpRouter.addAuthPolicy({
           path: '/capabilities',
           allow: 'unauthenticated',
@@ -98,13 +121,7 @@ export const chaskiPlugin = createBackendPlugin({
                   }
                 },
               }),
-            github: {
-              enabled:
-                config.getOptionalBoolean('chaski.github.enabled') ?? false,
-              owner: config.getOptionalString('chaski.github.owner'),
-              repoPrefix: config.getOptionalString('chaski.github.repoPrefix'),
-              token: config.getOptionalString('chaski.github.token'),
-            },
+            github,
             authorizeGithub: async req => {
               const credentials = await httpAuth.credentials(req, {
                 allow: ['user'],

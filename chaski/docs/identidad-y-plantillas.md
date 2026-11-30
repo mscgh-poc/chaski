@@ -21,11 +21,14 @@ Los permisos de promoción/Fix/rollback son contratos: esas operaciones aún no 
 1. Inicia infraestructura, identidad y portal según `arranque-local.md`.
 2. Entra como developer u operator y abre `/create`.
 3. Elige **Microservicio local Chaski**. Usa un nombre `chaski-...`, descripción,
-   grupo propio, sistema `chaski-demo`, visibilidad privada y runtime `node24`.
-4. Revisa y crea. La tarea muestra un directorio local bajo
-   `chaski/runtime/generated/<task-id>`. Los archivos permanecen al reiniciar.
-5. Sigue el README del directorio generado. El resultado no se publica en GitHub
-   ni se registra como servicio desplegado. No hay gate aprobado por generar código.
+   grupo propio, sistema `chaski-demo`, visibilidad pública y runtime `node24`.
+4. Para publicar, marca **Publicar en GitHub y registrar en el catálogo**, usa un
+   nombre `chaski-demo-...` y una clave estable. Consulta [publicación y recuperación](publicacion-github.md).
+   Sin marcar esa opción, la generación continúa siendo local.
+5. Revisa y crea. La tarea muestra un directorio local bajo
+   `chaski/runtime/generated/<task-id>` y, si publicaste, URL y SHA del repositorio.
+   Los archivos permanecen al reiniciar. Sigue el README del servicio para ejecutarlo.
+   Publicar y registrar en catálogo no despliega el servicio ni aprueba su calidad.
 
 La plantilla incluye Fastify 5.12.8, TypeScript 5.9.3, Vitest 5.1.2, Vite 8.4.0,
 Yarn 4.13.0 y Node 24.22.0 para Docker. El lockfile del workload es independiente
@@ -59,13 +62,19 @@ bloqueado. No realiza escrituras. La configuración opcional está comentada en
 `.env.example` como `APP_CONFIG_chaski_github_*`; agrega los valores solo a `.env`.
 El token es backend-only. El prefijo debe comenzar por `chaski-`.
 
-Un token válido prueba identidad y acceso al owner, pero no demuestra que pueda
-crear repositorios o proteger ramas. Esas capacidades siguen PENDING hasta la
-prueba real H04.2/H04.3. Para el flujo futuro se necesitan permisos de creación en
+Un token válido prueba identidad y acceso al owner, pero no demuestra por sí solo
+que pueda crear repositorios o proteger ramas. En `mscgh-poc` se comprobó creación
+privada, escritura del servicio, registro en catálogo y replay con igual SHA.
+La demo histórica privada devolvió 403 para protección. La política vigente usa
+demos nuevas públicas y protección gratuita, comprobada con `chaski:github:protect-demo`.
+La escritura de PR y commit statuses sigue pendiente de prueba real.
+Para el flujo completo se necesitan permisos de creación en
 el owner, Contents y Pull requests de escritura y Commit statuses de escritura;
 Administration solo si se pretende configurar protección. No se requieren
 workflows de GitHub Actions para el runner local. El alcance exacto debe revisarse
 según PAT clásico/fine-grained o GitHub App y políticas de la organización.
 
-Sin owner/prefijo/token no se crea ningún repositorio. El bootstrap idempotente,
-registro remoto y protección de rama permanecen pendientes, al igual que H05–H14.
+Sin owner/prefijo/token no se crea ningún repositorio. El bootstrap idempotente y
+registro remoto están implementados; sus comandos y límites están en
+[publicacion-github.md](publicacion-github.md). La protección se describe en
+[el bloqueo 02](../../bloqueante/02_PROTECCION_RAMA.md). H05–H14 siguen pendientes.

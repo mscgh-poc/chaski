@@ -4,7 +4,7 @@
 
 HTTP JSON, fechas UTC ISO 8601, identificadores UUID, paginación por cursor, orden estable y versión de esquema. Las rutas siguientes son **API Chaski a implementar**, no endpoints que ya existan en Backstage. El prefijo del plugin será `/api/chaski`. Las APIs de Catalog y Scaffolder siguen siendo las de Backstage; no duplicarlas.
 
-Origen de ejecución: `REAL_LOCAL`, `REAL_GITHUB`, `SIMULADO_CLOUD`, `FIXTURE_TEST`. Los resultados incluyen este campo. El estado NO_EJECUTADO no es origen sino ausencia de ejecución.
+Origen de ejecución: `REAL_LOCAL`, `REAL_GITHUB`, `FIXTURE_TEST`. Los resultados incluyen este campo. FIXTURE_TEST es exclusivo de pruebas aisladas; no implementar providers cloud simulados. El estado NO_EJECUTADO no es origen sino ausencia de ejecución. Las referencias conceptuales a cloud no generan ejecuciones ni resultados de producto.
 
 ## Modelo mínimo
 

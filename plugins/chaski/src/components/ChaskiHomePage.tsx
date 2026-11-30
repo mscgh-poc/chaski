@@ -2,6 +2,8 @@ import { Progress } from '@backstage/core-components';
 import { discoveryApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { Header, Container } from '@backstage/ui';
 import useAsync from 'react-use/esm/useAsync';
+import { RepositoriesPanel } from './RepositoriesPanel';
+import { EnginePanel } from './EnginePanel';
 
 type Capabilities = {
   service: 'chaski';
@@ -114,6 +116,8 @@ export const ChaskiHomePage = () => {
           Explora los componentes registrados en el{' '}
           <a href="/catalog">catálogo</a>.
         </p>
+        <RepositoriesPanel />
+        <EnginePanel />
       </Container>
     </div>
   );

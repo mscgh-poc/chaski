@@ -18,6 +18,8 @@
     "chaski:github:publish-demo": "node chaski/scripts/github-publish-demo.mjs",
     "chaski:github:verify-demo": "node chaski/scripts/github-verify-demo.mjs",
     "chaski:github:publish-ui": "node chaski/scripts/github-publish-ui.mjs",
+    "chaski:github:protect-demo": "node chaski/scripts/github-protect-demo.mjs",
+    "chaski:github:capabilities-demo": "node chaski/scripts/github-capabilities-demo.mjs",
     "chaski:smoke": "node chaski/scripts/smoke.mjs",
     "chaski:techdocs:build": "node chaski/scripts/techdocs-build.mjs",
     "chaski:dev": "node chaski/scripts/dev.mjs",

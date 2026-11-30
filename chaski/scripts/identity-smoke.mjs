@@ -112,7 +112,7 @@ try {
             owner: 'group:default/chaski-development',
             system: 'system:default/chaski-demo',
             runtime: 'node24',
-            visibility: 'private',
+            visibility: 'public',
           },
         };
         const createTask = async values =>

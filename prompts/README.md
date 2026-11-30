@@ -6,6 +6,8 @@
 
 ## Cómo usar este paquete
 
+Política vigente para todos los hitos: [AGENTS.md](../AGENTS.md), Free Tier primero, demos públicas por defecto, implementación real y documentación sincronizada con cada cambio. El progreso real está en [ESTADO.md](estado/ESTADO.md); las declaraciones iniciales de este plan no sustituyen ese registro.
+
 1. Descomprime el ZIP en la raíz de tu clon/fork de `backstage/backstage`. El ZIP contiene directamente `prompts/`; evita `prompts/prompts/`.
 2. Abre esa raíz en tu editor con IA. La ubicación de este archivo debe ser `<raiz-backstage>/prompts/README.md`.
 3. Copia el contenido de [PROMPT.MD](PROMPT.MD) y envíalo a la IA. También puedes decir: «Lee `prompts/PROMPT.MD` y ejecútalo».
@@ -54,5 +56,5 @@ Portal, backend, identidad, base de datos, runner, escáneres, evidencias, model
 - Un backend modular y un proceso runner. No seis microservicios independientes para seis nombres del informe.
 - Un único clúster kind con ambientes `dev`, `qa` y `prod-local`; este último es demostración local, no producción empresarial.
 - Primer servicio de referencia: Node.js + TypeScript + Fastify + pruebas. Sin imponer Java, Python y Node simultáneamente.
-- Azure administrado se documenta como simulación; Kubernetes, Functions HTTP/Storage Queue y gateway local tienen implementación real.
+- Azure administrado se documenta como referencia conceptual; implementar Kubernetes, Functions HTTP/Storage Queue y gateway local con herramientas gratuitas, sin simular capacidades cloud.
 - No prometer «inmutabilidad absoluta», «0 vulnerabilidades» ni mejoras de tiempo sin medirlas.

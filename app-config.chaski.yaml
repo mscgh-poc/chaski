@@ -44,7 +44,8 @@ catalog:
       rules:
         - allow: [Component, System, API, Resource, User, Group]
 
-# GitHub stays disabled until H04 preflight and explicit owner configuration.
+# GitHub defaults to disabled; local .env enables the authorized integration.
+# New demo reservations use public visibility for Free Tier; historical ones retain theirs.
 integrations:
   github:
     - host: github.com

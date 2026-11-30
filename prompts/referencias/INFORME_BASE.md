@@ -46,7 +46,7 @@ Las restricciones explícitas de Fix incluyen no tocar CI y no exceder 50 línea
 | Base del portal | Portal conceptual | Backstage es la base explícitamente elegida |
 | Eventos Git | Webhooks seguros | Polling real para no necesitar callback público; webhook local opcional |
 | CI | Workflows reutilizables | Runner local obligatorio y contrato reutilizable; workflows exportables opcionales |
-| Azure | AKS, Functions, Key Vault, identidades | Equivalentes locales cuando existen; simulación solo de capacidades administradas |
+| Azure | AKS, Functions, Key Vault, identidades | Equivalentes locales gratuitos reales; capacidades administradas solo como referencia conceptual según D016, sin simulaciones |
 | Fix aplica en rama activa | Cambio directo al PR | Rama de reparación aislada y PR revisable; evita pisar trabajo |
 | SCA | Tabla: críticas con parche; anexo: altas/críticas | Perfil estricto bloquea HIGH/CRITICAL; decisión visible |
 | Evidencia inmutable | Inmutabilidad conceptual | Sellado + hashes verificables; reconocer límite de administrador local |

@@ -2,6 +2,19 @@
 
 ## Qué quiero hacer
 
+**Política vigente D016:** demos nuevas públicas en GitHub Free, repositorio principal
+sin cambio de visibilidad. Las instrucciones privadas inferiores son historia del
+bloqueo ya resuelto; no requieren otro token ni se deben repetir. Para el flujo
+actual usa `chaski/docs/publicacion-github.md`.
+
+**ESTADO ACTUAL: RESUELTO para identidad y publicación (H04.1/H04.2).**
+El token local ya fue configurado y la organización lo aprobó. Se verificó login
+GitHub, creación privada, escritura de contenidos y lectura desde Catalog.
+Repo real: `mscgh-poc/chaski-demo-items-h04`, SHA
+`b27d06f54ba951cf768140042213269b1a9f3426`.
+No vuelvas a crear el token por las instrucciones históricas de abajo.
+El bloqueo vigente de protección de rama está en `02_PROTECCION_RAMA.md`.
+
 Publicar los microservicios generados en repositorios privados con prefijo
 `chaski-demo-` dentro de **mscgh-poc**, y registrar cada servicio en el catálogo.
 El repositorio **mscgh-poc/chaski** contiene la plataforma; no será sobrescrito

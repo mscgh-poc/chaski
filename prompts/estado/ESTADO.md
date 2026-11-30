@@ -1,9 +1,11 @@
 # Estado persistente de implementación
 
 **Fecha:** 2026-11-30.
-**Estado:** H00–H03 HECHO; H04 PARCIAL. Owner confirmado `mscgh-poc`, plataforma `mscgh-poc/chaski`, prefijo configurado `chaski-demo-`; falta credencial del backend local.
-**Siguiente subtarea:** H04.1 real y H04.2.b publicación/recuperación. Reserva durable H04.2.a implementada con pruebas; guía en `bloqueante/01_GITHUB_MSCGH.md`.
-**Checkout:** Backstage 1.57.0; Git ahora existe, rama `main`, HEAD observado `77bf78c`. Se preservaron cambios previos, sin commits ni push de esta sesión.
+**Política permanente:** D016 / AGENTS.md: Free Tier primero, nuevas demos públicas, funcionalidad real y Markdown sincronizado. Repositorio principal sin cambio de visibilidad.
+**Trabajo actual:** nuevas reservas públicas, recuperación histórica privada y demo pública real `chaski-demo-items-free`; protección VERIFIED por GET, sin costes.
+**Estado:** H00–H03 HECHO; H04 PARCIAL. Publicación pública, catálogo y replay funcionan. B005 resuelto con demo pública; quality gate pendiente H06.
+**Siguiente subtarea:** H04.1, validar escritura PR/status reales; H04.3 conectar consulta de protección por operación al portal. No volver a pedir el token: ya funciona.
+**Checkout:** Backstage 1.57.0; rama `main`, HEAD observado `7fe8435`. Se preservaron cambios previos, sin commits ni push de esta sesión.
 **Gestor:** Yarn 4.13.0 fijado; Node portátil 24.22.0 en `%LOCALAPPDATA%/Chaski/toolchain/node-v24.22.0/node-v24.22.0-win-x64`. El Node global 22.17 no satisface engines.
 **Perfil:** local, PostgreSQL 5433, Keycloak 8080, backend 7008, frontend 3000; secretos solo en `.env` ignorado.
 
@@ -15,7 +17,7 @@
 | H01 | HECHO | Arranque y persistencia, S002–S003 |
 | H02 | HECHO | Cuatro identidades OIDC, permisos y pruebas reales, S005 |
 | H03 | HECHO | Generación real Scaffolder, build/test/Docker/Helm y UI, S005 |
-| H04 | PARCIAL | Owner/prefijo configurados; reserva PostgreSQL con replay comprobada; falta token local y publicación remota, B004 |
+| H04 | PARCIAL | Repo público, SHA, catálogo/replay y protección real CLI; B004/B005 resueltos, PR/status pendientes |
 | H05 | PENDIENTE | Motor durable y adapter GitHub |
 | H06 | PENDIENTE | Runner, escáneres y gate por SHA |
 | H07 | PENDIENTE | Evidencia de producto y auditoría encadenada |
@@ -38,26 +40,30 @@
 | H03.1 | HECHO | Fastify/TypeScript, endpoints HTTP, OpenAPI, tests/cobertura, Dockerfile no root y lockfile |
 | H03.2 | HECHO | Template registrado; validación backend de slug, owner, sistema, runtime/visibilidad; generación real por developer/operator; formulario UI completo |
 | H03.3 | HECHO | Servicio generado instala con lockfile inmutable, compila y pasa 6 pruebas; 100% cobertura de lógica HTTP; Docker HTTP 200/UID1000/read-only; Helm lint/template; repetición equivalente |
-| H04.1 | PARCIAL | GET `/api/chaski/github/preflight` solo operador, timeout/redacción y fixtures; estado DISABLED real, no validación GitHub externa |
-| H04.2.a | PARCIAL | Reserva durable por API, índices únicos, hash de petición, rol/ownership, replay/409 y persistencia SQLite probados; publicación pendiente |
-| H04.2.b–H04.3 | PENDIENTE | Conectar reserva a Scaffolder/publicación, recuperar fallos remotos y verificar protección |
+| H04.1 | PARCIAL | IDENTITY_VERIFIED real; creación pública/privada, Contents y Administration para protección probados; PR/status de escritura no probados |
+| H04.2 | HECHO | Reserva/publicación durable conectada a Scaffolder, Catalog y replay reales; recuperación de fallos y conflictos con fixtures |
+| H04.3 | PARCIAL | Demo pública y revisión humana VERIFIED por GET vía CLI; pendiente consulta por operación en portal, emisor/check de calidad H06 |
 
 La cobertura del workload mide `src/app.ts`; el launcher se comprueba arrancando Docker. Los items son datos demo en memoria. Los permisos de Fix/promoción/rollback solo son contratos; sus endpoints todavía no existen. Los logs de permisos no sustituyen la auditoría durable de H07.
 
 ## Verificación y reproducción
 
-Guía vigente: `chaski/docs/identidad-y-plantillas.md` y `chaski/docs/arranque-local.md`.
-Evidencia local: `chaski/evidence/dev-sessions/H02-H04/verification.md`.
+Guías vigentes: `chaski/docs/identidad-y-plantillas.md`, `chaski/docs/arranque-local.md` y `chaski/docs/publicacion-github.md`.
+Evidencia local: `chaski/evidence/dev-sessions/H04-free/verification.md` (vigente), `H04-real/verification.md` (histórica) y `H02-H04/verification.md`, bajo el mismo directorio de sesiones.
 
 - `chaski:identity:smoke`: OIDC, roles, catálogo, POST manual 403, logout y guest deshabilitado.
 - `chaski:template:smoke`: generación, ownership ajeno rechazado, tareas privadas, repetición equivalente.
 - `chaski:template:ui`: recorrido visual real y ausencia de enlace de creación para viewer.
 - `chaski:techdocs:build`: documento generado/leído con OIDC.
 - TypeScript, build app/backend, lint backend/plugins y pruebas de autorización/preflight verificadas; detalles en evidencia.
-- `chaski:github:preflight`: código 1 esperado mientras esté DISABLED; ninguna capacidad de escritura se presenta como probada.
+- `chaski:github:preflight`: IDENTITY_VERIFIED, código 0 con la credencial local actual; el preflight solo comprueba identidad/acceso.
+- `chaski:github:publish-demo`: publicación pública real y replay de la misma operación/SHA.
+- `chaski:github:publish-ui`: formulario real con OIDC, recuperación de la misma operación y URL/SHA visibles; código 0 después de reiniciar servicios.
+- `chaski:github:verify-demo`: descarga y comprueba el SHA publicado; build, 6 pruebas y endpoints HTTP del código remoto verificados.
+- `chaski:github:protect-demo`: regla de main leída por GET, VERIFIED; una aprobación, stale reviews descartadas, administradores sujetos y force-push/borrado denegados. qualityGate PENDING_H06.
 
 ## Próxima continuación
 
-Leer H04, sesión S007 y `bloqueante/01_GITHUB_MSCGH.md`. Organización `mscgh-poc` y prefijo `chaski-demo-` ya configurados. Completar credencial backend-only en `.env`; el conector GitHub de Codex no la entrega al runtime. Conectar reservas a las acciones GitHub y recuperación por fases; después H04.3 protección. No saltar a H05 para ocultar dependencias pendientes.
+Leer H04, S009, D016, `chaski/docs/publicacion-github.md` y `bloqueante/02_PROTECCION_RAMA.md`. Credencial local operativa. Demo pública `mscgh-poc/chaski-demo-items-free`, operación `e6e9f3e2-35cd-4396-8606-d6701e3f039d`, SHA `f0b23029a22a69019b18e5442b14e79da01b8398`. Publicación con adapter API Git recuperable desde Scaffolder (D015). Revisión humana protegida, calidad aún no aprobada. La demo privada S008 y sus artefactos permanecen históricos.
 
 No recrear H02/H03 ni eliminar sus artefactos. Los servicios generados y tareas de prueba permanecen en runtime/PostgreSQL; el contenedor de prueba del workload se detuvo conservando la imagen. El estado histórico «sin Git» de S001–S004 corresponde al momento de esas sesiones.

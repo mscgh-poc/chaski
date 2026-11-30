@@ -56,7 +56,7 @@ Estas son convenciones de Chaski, no variables nativas que Backstage leerá auto
 | `GITHUB_TOKEN` | Crear repos/PR/status desde backend | Nunca frontend ni contenedor de tests |
 | `GITHUB_OWNER` | Cuenta/organización destino | Dato que debe aportar el usuario |
 | `CHASKI_REPO_PREFIX=chaski-demo-` | Limitar mutaciones | Validado en servidor |
-| `CHASKI_REPO_VISIBILITY=private` | Visibilidad de nuevos repos | Si se necesita público, decidir expresamente |
+| Visibilidad `public` | Política de nuevos repos demo, fijada en template/reserva; no variable de entorno | Free Tier; no cambia la visibilidad de `mscgh-poc/chaski` ni de operaciones anteriores |
 | `CHASKI_GITHUB_POLL_SECONDS=45` | Frecuencia de sincronización | Backoff ante rate limit |
 | `CHASKI_WEBHOOK_SECRET` | HMAC entrada opcional | No requerido para polling |
 | `AUTH_OIDC_CLIENT_ID`, `AUTH_OIDC_CLIENT_SECRET`, `AUTH_OIDC_METADATA_URL` | Keycloak local | Backend; resolver identidades de catálogo |
@@ -66,7 +66,7 @@ Estas son convenciones de Chaski, no variables nativas que Backstage leerá auto
 | `CHASKI_FIX_PROVIDER=disabled` | `disabled`, `ollama`, `fixture` | No fallback automático |
 | `CHASKI_OLLAMA_URL`, `CHASKI_OLLAMA_MODEL` | Modelo local | Registrar versión/digest |
 | `CHASKI_SONAR_ENABLED=false`, `SONAR_HOST_URL`, `SONAR_TOKEN` | Sonar local | Backend/runner de escaneo controlado |
-| `CHASKI_CLOUD_PROVIDER=simulated` | Proveedores Azure del informe | Nunca ejecutar aprovisionamiento real |
+| Proveedores Azure del informe | Referencia conceptual, sin provider simulado | Implementar alternativas gratuitas/locales; no aprovisionar cloud |
 
 `*.local.yaml`, `.env`, kubeconfigs, credenciales, archivos de sesión y runtime deben quedar ignorados. Evitar `printenv`, volcados de configuración completos y comandos con el token en la URL. La interfaz solo muestra «configurado / no configurado / permiso insuficiente», no su valor.
 

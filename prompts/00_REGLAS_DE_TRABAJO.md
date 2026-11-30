@@ -8,6 +8,9 @@ Una sesión resuelve una unidad comprobable. Usa los estados PENDIENTE, EN_CURSO
 
 ## Antes y después
 
+- Política permanente del usuario: priorizar Free Tier y herramientas libres/locales en todos los hitos. No proponer pago si existe alternativa gratuita funcional. Nuevos `mscgh-poc/chaski-demo-*` públicos por defecto; conservar la visibilidad de `mscgh-poc/chaski` y de operaciones históricas al reintentar.
+- Mantener código, configuración, pruebas y todos los Markdown relacionados sincronizados durante cada cambio, no al final. Las limitaciones se registran con evidencia real y alternativa gratuita; no simular funcionalidades ni depender de servicios de pago. Fixtures de pruebas no son funcionalidad ni evidencia real.
+
 - Inspecciona el estado Git sin modificar cambios del usuario. No uses `reset --hard`, limpiezas globales, reescrituras de historial ni borrado de volúmenes.
 - Crea una rama de trabajo propia si corresponde y el árbol lo permite, preservando cambios existentes. No hagas commits/push automáticos ajenos al alcance solicitado.
 - Identifica instrucciones `AGENTS.md` de las rutas que vas a tocar. Respeta los estándares existentes.

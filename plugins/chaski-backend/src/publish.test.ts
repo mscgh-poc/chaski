@@ -81,7 +81,7 @@ describe('bootstrap publication recovery (FIXTURE_TEST GitHub)', () => {
         repo = {
           id: 123,
           description: body.description,
-          private: true,
+          private: body.private,
           owner: { login: 'mscgh-poc' },
           html_url: `https://github.com/mscgh-poc/${name}`,
           default_branch: 'main',
@@ -121,6 +121,7 @@ describe('bootstrap publication recovery (FIXTURE_TEST GitHub)', () => {
       commit_sha: 'published-sha',
     });
     expect(await run()).toMatchObject({ status: 'COMPLETED', published: true });
+    expect(repo.private).toBe(false);
     expect(
       call.mock.calls.filter(
         ([method, route]) =>
@@ -164,5 +165,39 @@ describe('bootstrap publication recovery (FIXTURE_TEST GitHub)', () => {
       JSON.stringify({ name, changed: true }),
     );
     await expect(run()).rejects.toMatchObject({ code: 'SOURCE_CHANGED' });
+  });
+  it('preserves private visibility for historical reservations', async () => {
+    await database('bootstrap_operation')
+      .where({ id: operationId })
+      .update({ visibility: 'private' });
+    expect(await run()).toMatchObject({
+      status: 'COMPLETED',
+      visibility: 'private',
+    });
+    expect(repo.private).toBe(true);
+    expect(
+      call.mock.calls.some(
+        ([method, route]) =>
+          method === 'PATCH' && route === `/repos/mscgh-poc/${name}`,
+      ),
+    ).toBe(false);
+  });
+  it('rejects an unexpected remote visibility without changing it', async () => {
+    repo = {
+      id: 123,
+      description: `Chaski bootstrap ${operationId}`,
+      owner: { login: 'mscgh-poc' },
+      private: true,
+    };
+    await expect(run()).rejects.toMatchObject({ code: 'REMOTE_SCOPE' });
+    expect(call.mock.calls.every(([method]) => method === 'GET')).toBe(true);
+  });
+  it('rejects embedded credentials before any remote call', async () => {
+    await writeFile(
+      path.join(root, 'runtime/generated', taskId, 'package.json'),
+      JSON.stringify({ name, description: settings.token }),
+    );
+    await expect(run()).rejects.toMatchObject({ code: 'SENSITIVE_SOURCE' });
+    expect(call).not.toHaveBeenCalled();
   });
 });

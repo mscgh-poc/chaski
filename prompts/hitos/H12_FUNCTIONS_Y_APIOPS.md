@@ -9,7 +9,7 @@ Demostrar que Chaski es extensible y que los tres arquetipos del informe tienen 
 
 ### H12.1 · Function local
 
-Plantilla Azure Functions con runtime local compatible, TypeScript, trigger HTTP y trigger Storage Queue mediante Azurite. Repositorio/catálogo/owner/DevContainer/pruebas/pipeline igual de trazables que microservicio. Elegir versión de runtime soportada y probar ejecución local; no asumir que todas las bindings Azure funcionan con Azurite. Event Hubs, escalado administrado y facturación cloud se mantienen SIMULADO_CLOUD o fuera del alcance, con motivo.
+Plantilla Azure Functions con runtime local compatible, TypeScript, trigger HTTP y trigger Storage Queue mediante Azurite. Repositorio/catálogo/owner/DevContainer/pruebas/pipeline igual de trazables que microservicio. Elegir versión de runtime soportada y probar ejecución local; no asumir que todas las bindings Azure funcionan con Azurite. Event Hubs, escalado administrado y facturación cloud se documentan solo como referencias conceptuales; no se implementan simulaciones ni dependencias de servicios de pago.
 
 ### H12.2 · Contrato APIOps
 
@@ -17,7 +17,7 @@ Plantilla OpenAPI con Spectral, ejemplos válidos, contrato versionado y oasdiff
 
 ### H12.3 · Gateway y recorridos
 
-Nginx local con configuración versionada derivada de una plantilla controlada; validar config antes de recargar y conservar versión anterior. Endpoint público local enruta a API real. No convertir campos OpenAPI arbitrarios en comandos/paths Nginx. Probar contrato incompatible bloqueado, contrato compatible publicado y rollback de configuración. Gateway administrado Azure solo es adaptador simulado, no dependencia.
+Nginx local con configuración versionada derivada de una plantilla controlada; validar config antes de recargar y conservar versión anterior. Endpoint público local enruta a API real. No convertir campos OpenAPI arbitrarios en comandos/paths Nginx. Probar contrato incompatible bloqueado, contrato compatible publicado y rollback de configuración. Gateway administrado Azure solo se documenta como referencia conceptual; no implementar adaptador simulado ni depender de servicios de pago.
 
 Entregables: dos templates nuevos, imágenes/configuración local, tests por arquetipo y ejemplos de evidencia.
 

@@ -16,7 +16,8 @@
             "enabled": { "type": "boolean" },
             "owner": { "type": "string" },
             "repoPrefix": { "type": "string" },
-            "token": { "type": "string", "visibility": "secret" }
+            "token": { "type": "string", "visibility": "secret" },
+            "webhookSecret": { "type": "string", "visibility": "secret" }
           }
         },
         "runner": {

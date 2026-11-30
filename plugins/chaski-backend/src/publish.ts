@@ -146,11 +146,23 @@ export async function publishBootstrap(options: {
             'UNSAFE_SOURCE',
             'Archivo no permitido en el servicio.',
           );
+        const content = await fs.readFile(path.join(source, file), 'utf8');
+        if (
+          (settings.token && content.includes(settings.token)) ||
+          /(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
+            content,
+          )
+        )
+          throw new BootstrapError(
+            400,
+            'SENSITIVE_SOURCE',
+            'Se detectó una credencial en las fuentes; publicación cancelada.',
+          );
         entries.push({
           path: file,
           mode: '100644',
           type: 'blob',
-          content: await fs.readFile(path.join(source, file), 'utf8'),
+          content,
         });
       }
     }
@@ -199,16 +211,20 @@ export async function publishBootstrap(options: {
           );
         repo = await github.call('POST', `/orgs/${row.owner}/repos`, {
           name: row.name,
-          private: true,
+          private: row.visibility === 'private',
           description: marker,
           auto_init: true,
         });
       }
-      if (repo.owner?.login?.toLowerCase() !== row.owner || !repo.private)
+      if (
+        !['public', 'private'].includes(row.visibility) ||
+        repo.owner?.login?.toLowerCase() !== row.owner ||
+        repo.private !== (row.visibility === 'private')
+      )
         throw new BootstrapError(
           409,
           'REMOTE_SCOPE',
-          'Repositorio remoto fuera del alcance privado autorizado.',
+          'Repositorio remoto fuera del alcance o visibilidad de la operación.',
         );
       await update({
         repo_id: String(repo.id),

@@ -52,7 +52,7 @@ export function validateService(input: ServiceInput, ownership: string[]) {
   if (
     input.system !== 'system:default/chaski-demo' ||
     input.runtime !== 'node24' ||
-    input.visibility !== 'private'
+    input.visibility !== 'public'
   ) {
     throw new Error(
       'Sistema, runtime o visibilidad fuera del perfil permitido.',
@@ -77,7 +77,7 @@ export const chaskiGenerateModule = createBackendModule({
           createTemplateAction({
             id: 'chaski:service:generate',
             description:
-              'Genera un microservicio de un grupo propio y permite publicación privada recuperable.',
+              'Genera un microservicio de un grupo propio y permite publicación pública recuperable.',
             schema: {
               input: {
                 name: z => z.string(),
@@ -175,7 +175,8 @@ export const chaskiGenerateModule = createBackendModule({
                         createdBy: identity.userEntityRef,
                         owner: ctx.input.owner,
                         source: 'REAL_LOCAL',
-                        publication: 'PENDING_H04',
+                        publication: 'LOCAL_GENERATION',
+                        visibility: ctx.input.visibility,
                       },
                       null,
                       2,
@@ -211,6 +212,10 @@ export const chaskiGenerateModule = createBackendModule({
                     `Reserva rechazada (HTTP ${reserve.status}). Revisa nombre, permisos y clave.`,
                   );
                 const { operation } = await reserve.json();
+                if (operation.visibility !== ctx.input.visibility)
+                  throw new Error(
+                    'La operación anterior tiene otra visibilidad. Usa otro nombre y clave para una nueva demo pública.',
+                  );
                 const publication = await fetch(
                   `${base}/bootstrap/reservations/${operation.id}/publish`,
                   {

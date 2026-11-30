@@ -3,6 +3,7 @@ export interface GithubSettings {
   owner?: string;
   repoPrefix?: string;
   token?: string;
+  webhookSecret?: string;
 }
 
 /** Read-only preflight. Write capabilities require an actual H04 bootstrap. */

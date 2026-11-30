@@ -2,6 +2,20 @@
 
 Las decisiones iniciales D001–D009 están definidas por este plan. La implementación debe confirmar compatibilidad y registrar cualquier cambio con evidencia. No reemplazar decisiones anteriores sin historial.
 
+### D016 · Free Tier, demos públicas y documentación sincronizada
+
+- Instrucción permanente del usuario, 2026-11-30, aplicable a todos los hitos. Priorizar opciones gratuitas funcionales y ejecución libre/local; no proponer pago ante alternativa gratuita, no simular producto ni introducir servicios de pago.
+- Nuevas reservas y template usan `public`. La migración conserva `private` en operaciones anteriores para no exponer su historial al reintentar. `mscgh-poc/chaski` mantiene su visibilidad; una demo pública nueva permite validar la protección gratuita sin convertir ningún repo existente.
+- Fuentes exportables acotadas y rechazo previo de tokens conocidos/claves privadas. No se exponen credenciales en registros ni resultados.
+- Código, configuración, pruebas y Markdown se actualizan durante cada cambio. AGENTS.md y el prompt maestro conservan estas reglas para futuras sesiones.
+- Protección de la demo mediante CLI de operador con lectura posterior; no sustituye el emisor de calidad H06 ni atribuye resultados de fixtures a GitHub real.
+
+### D015 · Publicación Git recuperable dentro de Scaffolder
+
+- La acción Chaski delega al backend con identidad del usuario. Se usa API Git (árbol, commit y ref sin force) en lugar de la acción estándar publish:github para recuperar efectos remotos y registro pendiente sin repetir push ni adoptar repos ajenos. Desviación explícita del mecanismo preferido de H04; se reutilizan Scaffolder, Auth y servicio Catalog.
+- Índices únicos y lock de fila PostgreSQL serializan operaciones. Descripción del repo y .chaski-bootstrap.json vinculan efectos a operationId/sourceHash. PARTIAL conserva fase/error redactado, sin eliminar repos.
+- Catalog registra URL inmutable por SHA. El seguimiento de futuros commits es posterior. Bootstrap no aprueba calidad ni habilita promociones.
+
 | ID | Decisión inicial | Razón |
 |---|---|---|
 | D001 | Mantener raíz del clon Backstage con prompts/ | Estructura indicada por el usuario |

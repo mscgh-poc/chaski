@@ -13,7 +13,7 @@ Seleccionar repos gestionados afectados por dependencia/imagen usando hallazgos 
 
 ### H11.2 · Rotación de credencial local
 
-Implementar rotación de una credencial del servicio demo (no del PAT ni de cuentas personales). Guardar secreto fuera de Git, actualizar Kubernetes Secret desde un controlador autorizado y verificar que nueva credencial funciona y anterior deja de hacerlo. Registrar solo IDs/versiones/hashes no reversibles; nunca valor. Si la aplicación necesita rollout para cargarla, hacerlo explícito y medir interrupción. No declarar hot reload sin demostrarlo. Rotación TLS y Key Vault Azure quedan como extensión/simulación documentada.
+Implementar rotación de una credencial del servicio demo (no del PAT ni de cuentas personales). Guardar secreto fuera de Git, actualizar Kubernetes Secret desde un controlador autorizado y verificar que nueva credencial funciona y anterior deja de hacerlo. Registrar solo IDs/versiones/hashes no reversibles; nunca valor. Si la aplicación necesita rollout para cargarla, hacerlo explícito y medir interrupción. No declarar hot reload sin demostrarlo. Rotación TLS queda como extensión local gratuita; Key Vault Azure se documenta como referencia conceptual, sin simulación.
 
 ### H11.3 · IaC y políticas
 
@@ -27,7 +27,7 @@ Entregables: pantalla de operaciones, plan/ejecución de campaña, flujo de rota
 - Repetir campaña no duplica PR para la misma actualización.
 - Credencial vieja falla y nueva funciona; no hay secreto en Git/evidencia.
 - Manifiesto inseguro se bloquea por política antes de aplicar.
-- T22–24 pasan; las funciones Azure simuladas aparecen como tales.
+- T22–24 pasan; las referencias conceptuales Azure no se presentan como funciones implementadas ni como simulaciones ejecutables. Usar alternativas locales gratuitas reales.
 
 ## Cierre de cada sesión
 

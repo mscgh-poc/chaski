@@ -1,6 +1,9 @@
 # Servicio local Chaski
 
-Generado localmente; publicación GitHub pendiente H04. Node 24 y Yarn 4.13.0.
+Generado con Chaski. Node 24 y Yarn 4.13.0. La publicación opcional crea un
+repositorio público `chaski-demo-*` y lo registra en el catálogo. Usa solo datos
+de demostración sin secretos. Generación/publicación no equivalen a despliegue
+ni a aprobación de calidad. Las herramientas de este servicio se ejecutan localmente.
 
 Desde este directorio, en PowerShell o Bash: `corepack yarn install --immutable`,
 `corepack yarn lint`, `corepack yarn test`, `corepack yarn build`, `corepack yarn start`.

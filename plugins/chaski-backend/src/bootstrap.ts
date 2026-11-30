@@ -109,6 +109,7 @@ export async function reserveBootstrap(
     name: request.name,
     group_ref: request.groupOwner,
     template_version: request.templateVersion,
+    visibility: 'public',
     status: 'REQUESTED',
     phase: 'AWAITING_PUBLICATION',
   };
@@ -133,6 +134,7 @@ export function presentBootstrap(row: Record<string, string>) {
     name: row.name,
     groupOwner: row.group_ref,
     templateVersion: row.template_version,
+    visibility: row.visibility,
     status: row.status,
     phase: row.phase,
     createdAt: row.created_at,

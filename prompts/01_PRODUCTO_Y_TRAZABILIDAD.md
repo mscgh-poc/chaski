@@ -43,7 +43,7 @@ Chaski reduce pasos repetitivos y hace demostrables las condiciones de control. 
 | RNF06 | Fallo seguro | Scanner ausente/time-out nunca produce gate aprobado |
 | RNF07 | Recursos acotados | Runner concurrency=1 inicial; medir memoria, tiempos y límites reales |
 | RNF08 | Reproducibilidad | Versiones, lockfile, imágenes y políticas identificadas; instalación documentada |
-| RNF09 | Transparencia | Etiquetas REAL_LOCAL, REAL_GITHUB, SIMULADO_CLOUD, FIXTURE_TEST o NO_EJECUTADO |
+| RNF09 | Transparencia | Etiquetas REAL_LOCAL, REAL_GITHUB, FIXTURE_TEST o NO_EJECUTADO; fixtures solo en pruebas, sin simulaciones de producto |
 | RNF10 | UX útil | Cada fallo explica causa, evidencia y siguiente acción permitida |
 
 ## Alcance por nivel
@@ -58,13 +58,13 @@ Chaski reduce pasos repetitivos y hace demostrables las condiciones de control. 
 |---|---|---|
 | AKS | Kubernetes real con kind | Mismos conceptos de Deployment/Service/Helm; no administración AKS |
 | Azure Functions | Runtime local + Azurite | HTTP y Storage Queue reales; Event Hubs fuera del núcleo |
-| API Management | Gateway Nginx local con OpenAPI y validación | Routing real; políticas administradas Azure simuladas |
-| Key Vault / Managed Identity | Credencial de servicio demo y secreto Kubernetes local | Rotación real local; identidad federada Azure simulada |
+| API Management | Gateway Nginx local con OpenAPI y validación | Routing real gratuito; políticas administradas Azure solo como referencia conceptual |
+| Key Vault / Managed Identity | Credencial de servicio demo y secreto Kubernetes local | Rotación real local; identidad federada Azure solo como referencia conceptual |
 | OIDC de la nube | OIDC de usuarios con Keycloak local | No confundir login del portal con identidad de workload Azure |
 | Storage cloud | Archivos locales + PostgreSQL + hashes | Evidencia de manipulación detectable; no WORM externo |
 | GitHub Actions alojado | Runner Chaski local | CI real local; workflows exportables opcionales desactivados por defecto |
 | SonarCloud | SonarQube local opcional por perfil | Semgrep obligatorio; no depender de planes cloud |
-| Modelo LLM remoto | Ollama local como opción real | Si no existe modelo, provider fixture explícito y RF13 real pendiente |
+| Modelo LLM remoto | Ollama local como opción real | Si no existe modelo, RF13 bloqueado; fixtures solo para pruebas aisladas |
 | Terraform/Bicep cloud | Plantillas ilustrativas y validación estática | Prohibido `apply`/deploy contra Azure |
 
 No simular algo por el solo hecho de ser costoso de implementar. Primero intentar la alternativa local del plan; si no funciona, registrar bloqueo. Las cifras de «3 minutos» y «2 minutos» del informe son metas a medir, no datos obtenidos.

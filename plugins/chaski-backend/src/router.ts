@@ -3,6 +3,9 @@ import Router from 'express-promise-router';
 import type { Knex } from 'knex';
 import { publishBootstrap } from './publish';
 import { githubPreflight, GithubSettings } from './github';
+import { listRepositories, repositoryProtection } from './repositories';
+import { engineOverview, retryDelivery } from './engine';
+import { acceptWebhook } from './webhook';
 import {
   BootstrapError,
   BootstrapIdentity,
@@ -39,7 +42,72 @@ export async function createRouter({
   ) => ReturnType<typeof publishBootstrap>;
 }): Promise<express.Router> {
   const router = Router();
+  router.post(
+    '/github/webhook',
+    express.raw({ type: 'application/json', limit: '256kb' }),
+    async (req, res) => {
+      try {
+        const result = await acceptWebhook(
+          database,
+          github,
+          req.body,
+          req.get('X-Hub-Signature-256'),
+          req.get('X-GitHub-Delivery'),
+          req.get('X-GitHub-Event'),
+        );
+        res.status(result.replayed ? 200 : 202).json(result);
+      } catch (error) {
+        if (!(error instanceof BootstrapError)) throw error;
+        res
+          .status(error.status)
+          .json({ code: error.code, message: error.message });
+      }
+    },
+  );
   router.use(express.json({ limit: '16kb' }));
+  const respond =
+    (action: (req: express.Request) => Promise<unknown>) =>
+    async (req: express.Request, res: express.Response) => {
+      try {
+        res.json(await action(req));
+      } catch (error) {
+        if (!(error instanceof BootstrapError)) throw error;
+        res
+          .status(error.status)
+          .json({ code: error.code, message: error.message });
+      }
+    };
+  router.get(
+    '/repositories',
+    respond(async req =>
+      listRepositories(
+        database,
+        await identify(req),
+        typeof req.query.cursor === 'string' ? req.query.cursor : undefined,
+      ),
+    ),
+  );
+  router.get(
+    '/repositories/:id/protection',
+    respond(async req =>
+      repositoryProtection(
+        database,
+        await identify(req),
+        req.params.id,
+        github,
+      ),
+    ),
+  );
+  router.get(
+    '/engine',
+    respond(async req => engineOverview(database, await identify(req))),
+  );
+  router.post(
+    '/engine/deliveries/:id/retry',
+    respond(async req =>
+      retryDelivery(database, await identify(req), req.params.id),
+    ),
+  );
   router.post('/bootstrap/reservations/:id/publish', async (req, res) => {
     try {
       const identity = await identify(req);

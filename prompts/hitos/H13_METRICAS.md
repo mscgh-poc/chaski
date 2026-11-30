@@ -18,7 +18,7 @@ Por defecto ventana de 7 días UTC, filtro `prod-local`, origin REAL_LOCAL, úni
 
 ### H13.2 · Cálculo y API
 
-Consultas sobre eventos/deployments/incidents persistidos, con índices y paginación. Mantener timestamps de ocurrencia separados de ingestión: latencia de polling no es tiempo real del commit. Excluir fixtures y cloud simulado por defecto; permitir vista de simulación separada y rotulada. Probar una colección pequeña cuyo resultado se calcula manualmente y después conectar registros reales.
+Consultas sobre eventos/deployments/incidents persistidos, con índices y paginación. Mantener timestamps de ocurrencia separados de ingestión: latencia de polling no es tiempo real del commit. Excluir fixtures de métricas reales; no implementar vistas ni proveedores de simulación cloud. Probar una colección pequeña cuyo resultado se calcula manualmente y después conectar registros reales.
 
 ### H13.3 · Dashboard y exportación
 

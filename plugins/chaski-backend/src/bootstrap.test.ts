@@ -66,6 +66,7 @@ describe('durable bootstrap reservations', () => {
     expect(replay.operation.id).toBe(first.operation.id);
     expect(replay.replayed).toBe(true);
     expect(replay.operation.published).toBe(false);
+    expect(replay.operation.visibility).toBe('public');
     expect((await database('bootstrap_operation')).length).toBe(1);
   });
   it('deduplicates concurrent requests and rejects changed input/name collisions', async () => {

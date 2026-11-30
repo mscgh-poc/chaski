@@ -7,7 +7,7 @@ const valid: ServiceInput = {
   owner,
   system: 'system:default/chaski-demo',
   runtime: 'node24',
-  visibility: 'private',
+  visibility: 'public',
 };
 describe('server-side service validation', () => {
   it('accepts an authorized owner', () =>
@@ -31,7 +31,7 @@ describe('server-side service validation', () => {
   });
   it.each([
     { runtime: 'node18' },
-    { visibility: 'public' },
+    { visibility: 'private' },
     { system: 'system:default/unknown' },
     { description: '' },
     { description: 'bad\ntext' },

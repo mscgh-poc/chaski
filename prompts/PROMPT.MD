@@ -4,6 +4,8 @@ Actúa como ingeniero de plataforma y desarrollador senior de Backstage. Trabaja
 
 ## Objetivo y restricciones permanentes
 
+Aplica `AGENTS.md`: Free Tier y herramientas libres/locales primero, demos `chaski-demo-*` públicas por defecto, visibilidad de `mscgh-poc/chaski` intacta, funcionalidad real y documentación sincronizada con cada cambio. Esta política del usuario rige todos los hitos y sustituye cualquier propuesta histórica de pago o simulación de producto.
+
 Construye Chaski, un IDP sobre Backstage, con catálogo, plantillas, GitHub, motor de eventos, calidad y seguridad, evidencias, despliegue GitOps local, DAST, remediación asistida, operaciones y métricas. Todo el runtime va en local. GitHub real está autorizado como integración externa, usando credenciales por entorno del backend. No aprovisiones servicios cloud ni contrates servicios. No crees otro frontend desde cero. No uses un framework backend separado salvo el runner definido en la arquitectura.
 
 Respeta esta estructura: el repositorio Backstage es la raíz y los documentos viven en `prompts/`. Conserva las modificaciones existentes, licencia y archivos de terceros. Respeta las instrucciones aplicables del repositorio. No hagas push al upstream de Backstage ni publiques secretos. Las escrituras GitHub se limitan al owner y al prefijo configurados para Chaski; si no están configurados, registra el bloqueo y completa lo independiente.
@@ -20,8 +22,8 @@ Respeta esta estructura: el repositorio Backstage es la raíz y los documentos v
 ## Ritmo obligatorio
 
 - Primera sesión: H00 completo; detente tras diagnóstico y estado, sin iniciar H01.
-- Después: una subtarea numerada por sesión, por ejemplo H03.1. Puede incluir varias ediciones y verificaciones necesarias para cerrarla.
-- Completa la subtarea elegida, corrige sus fallos y deja una verificación reproducible. No avances automáticamente a la siguiente.
+- Después: trabajar por subtareas verificables y avanzar automáticamente a la siguiente mientras exista trabajo autorizado. La instrucción de continuidad del usuario sustituye los cierres históricos de una subtarea por sesión.
+- Completa cada subtarea, corrige sus fallos y deja verificación reproducible y documentación antes de continuar. Un bloqueo externo no impide avanzar en trabajo independiente.
 - Si una subtarea aún es demasiado grande, divídela en `Hxx.y.a`, `Hxx.y.b` en el estado antes de implementar. Mantén el alcance original y sus criterios de cierre.
 - No preguntes por elecciones rutinarias que los documentos ya resuelven. Pregunta solo por un dato indispensable ausente, una acción destructiva o una decisión que cambie el alcance.
 - Si falta un requisito externo, entrega lo verificable, marca lo dependiente como BLOQUEADO o PARCIAL y termina con el dato mínimo necesario. No sustituyas silenciosamente esa integración por un mock.

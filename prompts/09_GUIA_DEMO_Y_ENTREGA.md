@@ -32,14 +32,14 @@ No decir que todo Backstage fue desarrollado por el equipo. Explicar qué se reu
 
 Un flujo en vivo puede tardar más que la exposición. Usar pasos previamente ejecutados como evidencia histórica explícita, sin animaciones que aparenten scans activos. Mostrar al menos un control negativo y su bloqueo real.
 
-## Cómo describir las simulaciones
+## Cómo describir los límites reales
 
 «El workload sí corre en Kubernetes local. No hemos creado un clúster AKS».  
 «La Function procesa mensajes con runtime local y Azurite; no probamos escalado administrado de Azure».  
 «Esta prueba del flujo Fix usa un provider fixture con parche prefijado; no es inferencia de un modelo».  
 «Estos datos pertenecen a `prod-local`, un ambiente de laboratorio».
 
-Usar solo las frases que correspondan al estado real. Un registro de simulación contiene el contrato que representaría el proveedor cloud, inputs/resultados y origen, pero no desbloquea un gate real.
+Usar solo las frases que correspondan al estado real. Los fixtures son pruebas aisladas, no la demo funcional. Las referencias a proveedores cloud son conceptuales: no implementar simulaciones ni usarlas para desbloquear gates. Si una alternativa gratuita local no funciona, registrar el bloqueo con evidencia.
 
 ## Comparación AS-IS / TO-BE reproducible
 
@@ -57,6 +57,6 @@ Fórmula de mejora de tiempo: `(tiempo_manual - tiempo_automatizado) / tiempo_ma
 
 ## Paquete final que la IA debe producir al implementar
 
-README reproducible, manual de desarrollador, manual de operador, arquitectura final con decisiones, matriz de requisitos, reporte de pruebas, resultados medidos, limitaciones, declaración de simulaciones y un ZIP de evidencia con verificador/hash. No incluir node_modules, volúmenes, credenciales ni código upstream completo en el ZIP de evidencias.
+README reproducible, manual de desarrollador, manual de operador, arquitectura final con decisiones, matriz de requisitos, reporte de pruebas, resultados medidos, limitaciones y distinción de fixtures frente a ejecuciones reales, y un ZIP de evidencia con verificador/hash. Mantener estos Markdown junto con cada cambio de implementación. No incluir node_modules, volúmenes, credenciales ni código upstream completo en el ZIP de evidencias.
 
 La aprobación final del trabajo corresponde al docente; este plan organiza la implementación y sus pruebas, no garantiza una calificación.
