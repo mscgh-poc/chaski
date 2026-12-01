@@ -139,7 +139,7 @@ maybe('durable engine concurrency on real PostgreSQL', () => {
     expect(new Set(jobs).size).toBe(jobs.length);
     expect(jobs).toHaveLength(total);
     expect(
-      await db('engine_job').whereNot({ state: 'SUCCEEDED' }),
+      await db('engine_job').whereNull('capability').whereNot({ state: 'SUCCEEDED' }),
     ).toHaveLength(0);
   }, 60000);
 });

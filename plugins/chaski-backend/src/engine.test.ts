@@ -77,8 +77,8 @@ describe('durable engine with real SQL and isolated event fixtures', () => {
     await ingest();
     await runEngine(db);
     expect(await db('domain_event')).toHaveLength(1);
-    expect(await db('engine_job')).toHaveLength(1);
-    expect(await db('engine_job').first()).toMatchObject({
+    expect(await db('engine_job').whereNull('capability')).toHaveLength(1);
+    expect(await db('engine_job').whereNull('capability').first()).toMatchObject({
       state: 'SUCCEEDED',
     });
   });
@@ -105,7 +105,7 @@ describe('durable engine with real SQL and isolated event fixtures', () => {
       ),
     ).toBe(true);
     await deliverEvent(db, second.id, second.lease_token, 31003);
-    expect(await db('engine_job')).toHaveLength(1);
+    expect(await db('engine_job').whereNull('capability')).toHaveLength(1);
     expect(
       await db('engine_attempt').where({ attempt: 1 }).first(),
     ).toMatchObject({ outcome: 'LEASE_EXPIRED' });
@@ -132,7 +132,7 @@ describe('durable engine with real SQL and isolated event fixtures', () => {
     await runEngine(db);
     const snapshot = await db('pull_request_snapshot').first();
     expect(
-      await db('engine_job').where({ id: snapshot.current_job_id }).first(),
+      await db('engine_job').whereNull('capability').where({ id: snapshot.current_job_id }).first(),
     ).toMatchObject({ head_sha: 'c'.repeat(40), state: 'SUCCEEDED' });
   });
   it('bounds retries, exposes DLQ and preserves authorized retry history', async () => {

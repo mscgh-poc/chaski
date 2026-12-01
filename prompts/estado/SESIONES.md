@@ -2,6 +2,39 @@
 
 ## Formato de entrada
 
+### S014 · 2026-11-30 · Template microservice-v2 (imagen endurecida)
+
+- Usuario eligió endurecer ya. Dockerfile: `apk add --upgrade` con mínimos corregidos de musl/musl-utils/zlib y sin npm/corepack/yarn en runtime. Imagen local: 0 HIGH/CRITICAL, `/health/live` 200 con `--read-only`, UID 1000.
+- Backend: `CURRENT_TEMPLATE_VERSION = microservice-v2`; replay usa la versión guardada; operación COMPLETED responde antes de comparar fuentes. Política con `microservice-v2`. Pruebas nuevas: reserva v1 histórica idempotente y replay completado con skeleton cambiado sin escrituras.
+- Real: demo `chaski-demo-items-v2` publicada (`de7fca73`, templateVersion v2); replay de la operación v1 de s010 devuelve el mismo SHA. PR #1 v2 → runner PASSED 6/6 100 %, imagen `sha256:7f97af49…` con 0 HIGH/CRITICAL (6 MEDIUM, 4 LOW); los cuatro escáneres OK. Evidencia `H06-v2/runner-result.json`.
+- Verificación: plugin backend 44/44 (+2 PG omitidas), lint 0 errores, tsc 0. Siguiente: H06.4.
+
+### S013 · 2026-11-30 · H06.3 escáneres y normalización
+
+- Imágenes fijadas: semgrep 1.131.0, trivy 0.65.0, gitleaks v8.28.0 (~360 MB); base Trivy en volumen `chaski-trivy-cache` (UpdatedAt 2026-11-30T18:59Z).
+- `scanners.mjs`: fase fuente antes de install (Semgrep, Trivy fs, Gitleaks `--all --redact`) y fase imagen (Trivy sobre `docker save`); salida en volumen propio; JSON nativo + SARIF + CycloneDX con digest; normalización con mapeo de la política; job ERROR si falta/rompe un escáner.
+- Ajustes encontrados al probar: `exec("...")` de Semgrep abarca template literals y `$RE.exec` excluía el `exec` importado (regla reescrita); Trivy requiere caché escribible (BoltDB); Semgrep antepone `rules.` al id.
+- Fixtures Docker 3/3 (todos los controles disparan; secreto solo en historia detectado y no expuesto; skeleton sin HIGH; escáner ausente = ERROR) + 3 unitarias de normalización.
+- Real en PR (SHA 7db2ccf0): PASSED, fuente 0 HIGH (1 MEDIUM, 4 LOW de IaC), Gitleaks 10 commits sin fugas, imagen `sha256:b6e546a6…` con 9 HIGH corregibles heredados de la base. Evidencia `H06-s010/runner-h063-result.json`.
+- Pendiente de decisión antes de H06.4: endurecer el template o aceptar que el gate bloquee la referencia.
+
+### S012 · 2026-11-30 · H06.2 build, lint y pruebas
+
+- Pipeline del runner (`pipeline.mjs`): pasos por contenedor según política versionada; Yarn del repo Chaski montado de solo lectura; install con red y `--mode=skip-build`, resto sin red. Workspace movido a volumen Docker por intento (`volume.mjs`): el bind mount de Windows y el `noexec` por defecto de `--tmpfs` daban `permission denied: tsc`; tmpfs ahora con `exec`.
+- Hallazgo corregido: el primer intento clasificaba un exit 128 de permisos como LINT_FAILED; ahora solo 1/2 son hallazgos y el resto es TECHNICAL_ERROR (prueba unitaria).
+- Real: un job quedó ERROR/INVALID_JOB porque el backend en marcha no había recargado `templateVersion` (validación defensiva del runner); tras reiniciar, push sano → PASSED (6/6, 100 %, imagen `chaski-local/chaski-demo-items-s010:7cc3361d0e7f` = `sha256:eaa422e7…`, revisión = SHA); push `failing-test` → TESTS_FAILED (7 pruebas, 1 fallida), sin imagen. Evidencia `H06-s010/pipeline-jobs.json`.
+- Verificación: runner 16/16 con Docker real (5 fixtures del pipeline, sonda, timeout) y 9/9 unitarias sin Docker; plugin backend 42/42 (+2 PG omitidas); lint 0 errores; tsc 0.
+- Siguiente: H06.3.
+
+### S011 · 2026-11-30 · H06.1 runner y aislamiento
+
+- Commit previo de H04–H05 en rama `chaski/s010-h04-h05` (5405c3a), sin push.
+- Backend: migración `engine_job.capability/runner_id/cancel_requested/started_at/finished_at` y tabla `chaski_runner`; `runner.ts` con token propio, claim por capacidad, heartbeat con cancelación y resultado con fencing; `pipeline.pr/merge` por SHA; fork → REJECTED; nuevo head → SUPERSEDED/cancel. Poller guarda `headRepoId`.
+- Runner: `packages/chaski-runner` (Node puro), checkout aislado por SHA, contenedor `node:24.22.0-alpine@sha256:44fce696…` sin red/no root/read-only/cap-drop/límites, sonda de aislamiento, timeout/cancel con `docker kill`, redacción y limpieza del workspace. Lanzador `chaski/scripts/runner.mjs`.
+- Real: rutas runner 401 sin token o con token falso; PR #1 de `chaski-demo-items-s010` reabierto → job ejecutado por `runner-local-1`, ISOLATION_VERIFIED (sin variables secretas, sin montajes extra, red BLOCKED). Dos pushes con runner detenido → SHA intermedio SUPERSEDED (HEAD_CHANGED); runner tomó solo el vigente. Evidencia `H06-s010/runner-jobs.json`.
+- Verificación: plugin backend 44/44 con PostgreSQL; runner 8/8 incluidas 2 con Docker real (sonda y timeout); lint 0 errores; tsc 0; `yarn.lock` +8 líneas (workspace).
+- Límites: cancelación de un job en ejecución no se forzó en real (heartbeat 10 s vs. sonda ~6 s); cubierta por pruebas. Siguiente: H06.2.
+
 ### S010 · 2026-11-30 · H04.1 escritura PR/status
 
 - Clon distinto al de S009: sin `chaski/evidence` (ignorado), sin `node_modules`, Node global 22.18 y Docker detenido. `publication.json` reconstruido desde GET públicos (descripción del repo = operationId, HEAD main = SHA publicado).

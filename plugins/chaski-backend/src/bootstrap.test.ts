@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import express from 'express';
 import request from 'supertest';
 import knex, { Knex } from 'knex';
@@ -68,6 +69,19 @@ describe('durable bootstrap reservations', () => {
     expect(replay.operation.published).toBe(false);
     expect(replay.operation.visibility).toBe('public');
     expect((await database('bootstrap_operation')).length).toBe(1);
+  });
+  it('records the current template version and replays historical v1 reservations', async () => {
+    const first = await reserveBootstrap(database, settings, developer, 'request-v2-01', input);
+    expect(first.operation.templateVersion).toBe('microservice-v2');
+    // Simulate a reservation created before the v2 template existed.
+    const v1 = { owner: 'mscgh-poc', name: input.name, groupOwner: input.groupOwner, templateVersion: 'microservice-v1' };
+    await database('bootstrap_operation').where({ id: first.operation.id }).update({
+      template_version: 'microservice-v1',
+      request_hash: createHash('sha256').update(JSON.stringify(v1)).digest('hex'),
+    });
+    const replay = await reserveBootstrap(database, settings, developer, 'request-v2-01', input);
+    expect(replay.operation).toMatchObject({ id: first.operation.id, templateVersion: 'microservice-v1' });
+    expect(replay.replayed).toBe(true);
   });
   it('deduplicates concurrent requests and rejects changed input/name collisions', async () => {
     const results = await Promise.all(

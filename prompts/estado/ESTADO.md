@@ -2,9 +2,9 @@
 
 **Fecha:** 2026-11-30.
 **Política permanente:** D016 / AGENTS.md: Free Tier primero, nuevas demos públicas, funcionalidad real y Markdown sincronizado. Repositorio principal sin cambio de visibilidad.
-**Trabajo actual:** H04 y H05 cerrados en S010 con la demo pública `chaski-demo-items-s010` (publicación, protección y PR real observado por el motor).
-**Estado:** H00–H05 HECHO. Siguiente hito H06 (runner, escáneres y gate por SHA).
-**Siguiente subtarea:** H06.1 runner y aislamiento. Leer `prompts/hitos/H06_GUARD_PIPELINE.md` y `chaski/docs/eventos-y-jobs.md`; los jobs `contract.*` son el punto de enganche.
+**Trabajo actual:** H06 en curso. H06.1–H06.3 HECHO: runner aislado, pipeline real e imagen por SHA, escáneres Semgrep/Trivy/Gitleaks normalizados.
+**Estado:** H00–H05 HECHO; H06 EN_CURSO (H06.1–H06.3 HECHO).
+**Siguiente subtarea:** H06.4 gate y status `chaski/quality-gate`. Casos reales listos: `chaski-demo-items-v2` PR #1 (template v2, todo en verde) y `chaski-demo-items-s010` PR #1 (v1, imagen con 9 HIGH).
 **Checkout:** Backstage 1.57.0; rama `main`, HEAD observado `8f81d93` (S010, clon de otro integrante). Se preservaron cambios previos, sin commits ni push de esta sesión.
 **Gestor:** Yarn 4.13.0 fijado; Node portátil 24.22.0 en `%LOCALAPPDATA%/Chaski/toolchain/node-v24.22.0/node-v24.22.0-win-x64`. El Node global 22.17 no satisface engines.
 **Perfil:** local, PostgreSQL 5433, Keycloak 8080, backend 7008, frontend 3000; secretos solo en `.env` ignorado.
@@ -19,7 +19,7 @@
 | H03 | HECHO | Generación real Scaffolder, build/test/Docker/Helm y UI, S005 |
 | H04 | HECHO | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S010 |
 | H05 | HECHO | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL; S010 |
-| H06 | PENDIENTE | Runner, escáneres y gate por SHA |
+| H06 | EN_CURSO | H06.1–H06.3 HECHO (runner, pipeline, escáneres); H06.4–H06.5 pendientes |
 | H07 | PENDIENTE | Evidencia de producto y auditoría encadenada |
 | H08 | PENDIENTE | Kubernetes y GitOps |
 | H09 | PENDIENTE | DAST, promociones y rollback |
@@ -48,6 +48,12 @@
 | H05.2 | HECHO | Poller real: baseline, `pr.opened`, `pr.synchronized` con un job por SHA, `pr.closed` reconciliado tras reinicio sin duplicados; ETag/paginación/403/429/red con fixtures; merge solo fixtures (no se fusiona demo) |
 | H05.3 | HECHO | Vista de eventos/jobs con correlationId verificada en portal (developer/viewer); webhook HMAC con router real y SQL; sin webhook remoto ni túnel |
 
+| H06.1 | HECHO | Runner `packages/chaski-runner` con token propio; claim/heartbeat/result con fencing; fork REJECTED; nuevo SHA supersede/cancela. Real: PR reabierto → contenedor sin red/no root/solo lectura/sin socket ni secretos, ISOLATION_VERIFIED; SHA intermedio SUPERSEDED sin ejecutarse. Cancelación de un job en ejecución probada en pruebas y kill por timeout con Docker real |
+
+| H06.2 | HECHO | Política versionada `chaski/policies/quality-gate.v1.json` (digest en cada resultado); install con red y sin scripts, lint/build/test sin red; JUnit y cobertura con digest; clasificación PASSED/LINT/BUILD/TESTS/NO_TESTS/COVERAGE/TECHNICAL/TIMEOUT; imagen del SHA con label de revisión. Real en PR: PASSED 6/6 100 % e imagen `sha256:eaa422e7…`; variante con prueba fallida → TESTS_FAILED sin imagen. Fixtures Docker reales: cada negativo falla por su razón |
+
+| H06.3 | HECHO | Semgrep (reglas propias v1), Trivy fs/imagen (SCA, IaC, imagen; DB vigente), Gitleaks (historia completa) por digest, sin red; JSON/SARIF/CycloneDX con digest; severidad normalizada; ausencia/parseo inválido = ERROR. Fixtures Docker: cada control dispara, skeleton limpio sin HIGH. Real en PR: fuente sin HIGH; imagen v1 con 9 HIGH corregibles de la base (D018). Template `microservice-v2` (D019): demo `chaski-demo-items-v2` PASSED con imagen 0 HIGH/CRITICAL |
+
 La cobertura del workload mide `src/app.ts`; el launcher se comprueba arrancando Docker. Los items son datos demo en memoria. Los permisos de Fix/promoción/rollback solo son contratos; sus endpoints todavía no existen. Los logs de permisos no sustituyen la auditoría durable de H07.
 
 ## Verificación y reproducción
@@ -66,6 +72,7 @@ Evidencia local: `chaski/evidence/dev-sessions/H04-s010/` (S010, otro equipo), `
 - `chaski:github:verify-demo`: descarga y comprueba el SHA publicado; build, 6 pruebas y endpoints HTTP del código remoto verificados.
 - `chaski:github:capabilities-demo`: PR borrador #1 y commit status de permisos VERIFIED en GitHub real (S010); qualityGate PENDING_H06.
 - `chaski:github:repositories-ui`: consulta de protección por operación en el portal con OIDC real (developer PENDING/VERIFIED, viewer 404); S010.
+- `chaski:runner` (`--setup`, `--once`): runner local H06.1; guía `chaski/docs/runner.md`.
 - `chaski:engine:pr-demo` y `chaski:engine:ui`: ciclo real de PR observado por el motor y vista del portal; S010.
 - `chaski:github:protect-demo`: regla de main leída por GET, VERIFIED; una aprobación, stale reviews descartadas, administradores sujetos y force-push/borrado denegados. qualityGate PENDING_H06.
 

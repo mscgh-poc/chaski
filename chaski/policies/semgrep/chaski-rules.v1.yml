@@ -1,0 +1,80 @@
+# Reglas SAST versionadas de Chaski (v1) para servicios Node/TypeScript.
+# La severidad del gate sale de metadata.chaski-severity (mapeo explícito), no del
+# nivel ERROR/WARNING de Semgrep. Una regla sin chaski-severity es ERROR de evaluación.
+rules:
+  - id: chaski.js.eval-dynamic
+    languages: [typescript, javascript]
+    message: eval con contenido no literal permite ejecución de código arbitrario.
+    severity: ERROR
+    metadata: { chaski-severity: HIGH, cwe: 'CWE-95' }
+    patterns:
+      - pattern: eval($X)
+      - pattern-not: eval("...")
+
+  - id: chaski.js.new-function
+    languages: [typescript, javascript]
+    message: new Function construye código en tiempo de ejecución.
+    severity: ERROR
+    metadata: { chaski-severity: HIGH, cwe: 'CWE-95' }
+    pattern-either:
+      - pattern: new Function(...)
+      - pattern: Function(...)
+
+  - id: chaski.js.child-process-shell
+    languages: [typescript, javascript]
+    message: Ejecutar un comando de shell con texto dinámico permite inyección de comandos.
+    severity: ERROR
+    metadata: { chaski-severity: HIGH, cwe: 'CWE-78' }
+    patterns:
+      - pattern-either:
+          - pattern: exec($CMD, ...)
+          - pattern: execSync($CMD, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: $CP.exec($CMD, ...)
+                  - pattern: $CP.execSync($CMD, ...)
+              # RegExp#exec is not a shell; only child_process-like receivers count.
+              - metavariable-regex:
+                  metavariable: $CP
+                  regex: (?i)^(child_?process|cp|proc)$
+      # Plain quoted literals are fixed commands; template literals and variables are not.
+      - metavariable-regex:
+          metavariable: $CMD
+          regex: ^[^"']
+
+  - id: chaski.js.tls-verification-disabled
+    languages: [typescript, javascript]
+    message: Desactivar la verificación TLS expone a ataques de intermediario.
+    severity: ERROR
+    metadata: { chaski-severity: HIGH, cwe: 'CWE-295' }
+    pattern-either:
+      - pattern: process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0"
+      - pattern: |
+          { ..., rejectUnauthorized: false, ... }
+
+  - id: chaski.js.hardcoded-credential
+    languages: [typescript, javascript]
+    message: Credencial literal en el código; usar configuración/secretos del entorno.
+    severity: WARNING
+    metadata: { chaski-severity: HIGH, cwe: 'CWE-798' }
+    patterns:
+      - pattern-either:
+          - pattern: const $NAME = "$VALUE"
+          - pattern: let $NAME = "$VALUE"
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i).*(password|passwd|secret|api_?key|token).*
+      - metavariable-regex:
+          metavariable: $VALUE
+          regex: .{8,}
+
+  - id: chaski.js.fastify-unbounded-body
+    languages: [typescript, javascript]
+    message: Fastify con bodyLimit mayor a 1 MiB facilita la denegación de servicio.
+    severity: WARNING
+    metadata: { chaski-severity: MEDIUM, cwe: 'CWE-400' }
+    patterns:
+      - pattern: 'Fastify({ ..., bodyLimit: $N, ... })'
+      - metavariable-comparison:
+          metavariable: $N
+          comparison: $N > 1048576

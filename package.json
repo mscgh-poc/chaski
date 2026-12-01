@@ -23,6 +23,7 @@
     "chaski:github:repositories-ui": "node chaski/scripts/repositories-ui-smoke.mjs",
     "chaski:engine:pr-demo": "node chaski/scripts/engine-pr-demo.mjs",
     "chaski:engine:ui": "node chaski/scripts/engine-ui-smoke.mjs",
+    "chaski:runner": "node chaski/scripts/runner.mjs",
     "chaski:smoke": "node chaski/scripts/smoke.mjs",
     "chaski:techdocs:build": "node chaski/scripts/techdocs-build.mjs",
     "chaski:dev": "node chaski/scripts/dev.mjs",

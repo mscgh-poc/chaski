@@ -37,6 +37,14 @@ Solo guarda digest y repo; solicita reconciliación del estado GitHub autorizado
 sin confiar en orden/roles del payload y conserva el backoff por errores/rate limit.
 No se configura webhook remoto, callback a localhost ni túnel.
 
+## Jobs del runner (H06)
+
+Además del job de contrato, cada `pr.opened`/`pr.synchronized` encola un job
+`pipeline.pr` (y `pr.merged` un `pipeline.merge`) con capacidad `build`, uno por SHA.
+El consumidor interno nunca los toma: los ejecuta el runner externo (ver
+[runner.md](runner.md)). El poller guarda el id del repositorio de origen del PR;
+si no coincide con el repositorio gestionado, el job queda `REJECTED`.
+
 ## Verificación real (S010)
 
 PowerShell o Bash desde la raíz, con portal, PostgreSQL y Keycloak iniciados:

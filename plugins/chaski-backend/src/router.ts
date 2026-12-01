@@ -7,6 +7,13 @@ import { listRepositories, repositoryProtection } from './repositories';
 import { engineOverview, retryDelivery } from './engine';
 import { acceptWebhook } from './webhook';
 import {
+  authenticateRunner,
+  claimRunnerJob,
+  completeRunnerJob,
+  heartbeatRunnerJob,
+  RunnerSettings,
+} from './runner';
+import {
   BootstrapError,
   BootstrapIdentity,
   readBootstrap,
@@ -24,6 +31,7 @@ export async function createRouter({
   database,
   mode,
   github = { enabled: false },
+  runner = { enabled: false },
   authorizeGithub = async () => false,
   publish,
   identify = async () => {
@@ -33,6 +41,7 @@ export async function createRouter({
   database: Knex;
   mode: string;
   github?: GithubSettings;
+  runner?: RunnerSettings;
   authorizeGithub?: (request: express.Request) => Promise<boolean>;
   identify?: (request: express.Request) => Promise<BootstrapIdentity>;
   publish?: (
@@ -63,6 +72,46 @@ export async function createRouter({
           .json({ code: error.code, message: error.message });
       }
     },
+  );
+  // Runner protocol: own token, never user sessions or the GitHub PAT (H06.1).
+  const runnerRoute =
+    (action: (req: express.Request, runnerId: string) => Promise<unknown>) =>
+    async (req: express.Request, res: express.Response) => {
+      try {
+        const runnerId = authenticateRunner(
+          runner,
+          req.get('authorization'),
+          req.get('x-chaski-runner'),
+        );
+        const value = await action(req, runnerId);
+        if (value === undefined) res.status(204).end();
+        else res.json(value);
+      } catch (error) {
+        if (!(error instanceof BootstrapError)) throw error;
+        res
+          .status(error.status)
+          .json({ code: error.code, message: error.message });
+      }
+    };
+  const runnerJson = express.json({ limit: '96kb' });
+  router.post(
+    '/runner/jobs/claim',
+    runnerJson,
+    runnerRoute((req, id) => claimRunnerJob(database, runner, id, req.body)),
+  );
+  router.post(
+    '/runner/jobs/:id/heartbeat',
+    runnerJson,
+    runnerRoute(req =>
+      heartbeatRunnerJob(database, req.params.id, req.body?.leaseToken),
+    ),
+  );
+  router.post(
+    '/runner/jobs/:id/result',
+    runnerJson,
+    runnerRoute(req =>
+      completeRunnerJob(database, req.params.id, req.body?.leaseToken, req.body),
+    ),
   );
   router.use(express.json({ limit: '16kb' }));
   const respond =

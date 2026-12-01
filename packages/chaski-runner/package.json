@@ -1,0 +1,16 @@
+{
+  "name": "@internal/chaski-runner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Runner local de Chaski: reclama jobs del backend y los ejecuta aislados en contenedores.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": "src/main.mjs",
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "files": [
+    "src"
+  ]
+}

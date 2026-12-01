@@ -40,12 +40,22 @@ async function call(method, route, body, missing = false) {
   return response.json();
 }
 
-async function commitOn(parentSha, content, message) {
+// Declared demo variants for H06 (pushed only to the probe branch, never merged).
+const NEGATIVE_TEST = 'test/zz-chaski-negative.test.ts';
+const variant =
+  process.argv.find(a => a.startsWith('--variant='))?.slice(10) ?? 'healthy';
+assert(
+  ['healthy', 'failing-test'].includes(variant),
+  '--variant=healthy|failing-test',
+);
+
+async function commitOn(parentSha, content, message, extra = []) {
   const parent = await call('GET', `/git/commits/${parentSha}`);
   const tree = await call('POST', '/git/trees', {
     base_tree: parent.tree.sha,
     tree: [
       { path: 'chaski-engine-probe.md', mode: '100644', type: 'blob', content },
+      ...extra,
     ],
   });
   return call('POST', '/git/commits', {
@@ -79,8 +89,11 @@ if (action !== 'status') {
       );
       ref = await call('POST', '/git/refs', { ref: `refs/heads/${branch}`, sha: commit.sha });
     }
+    const existing = await findPr();
+    if (existing?.state === 'closed' && !existing.merged_at)
+      await call('PATCH', `/pulls/${existing.number}`, { state: 'open' });
     const pr =
-      (await findPr()) ??
+      (existing && (await call('GET', `/pulls/${existing.number}`))) ??
       (await call('POST', '/pulls', {
         title: '[Chaski] Sonda del motor de eventos (H05)',
         body: 'PR real para verificar detección por el poller local. No evalúa calidad. No fusionar.',
@@ -91,14 +104,36 @@ if (action !== 'status') {
     Object.assign(log, { number: pr.number, url: pr.html_url, headSha: pr.head.sha, state: pr.state });
   } else if (action === 'push') {
     const ref = await call('GET', `/git/ref/heads/${branch}`);
+    const present = await call(
+      'GET',
+      `/contents/${NEGATIVE_TEST}?ref=${ref.object.sha}`,
+      undefined,
+      true,
+    );
+    let extra = [];
+    if (variant === 'failing-test')
+      extra = [
+        {
+          path: NEGATIVE_TEST,
+          mode: '100644',
+          type: 'blob',
+          content:
+            "import { it, expect } from 'vitest';\n\n// Demo negativa Chaski H06: falla a propósito para comprobar el gate. No fusionar.\nit('demo negativa: debe fallar', () => {\n  expect(1 + 1).toBe(3);\n});\n",
+        },
+      ];
+    else if (present)
+      extra = [{ path: NEGATIVE_TEST, mode: '100644', type: 'blob', sha: null }];
     const commit = await commitOn(
       ref.object.sha,
-      `# Sonda del motor Chaski\n\nNuevo SHA para pr.synchronized (${stamp}). No fusionar.\n`,
-      'docs: update Chaski engine probe',
+      `# Sonda del motor Chaski\n\nNuevo SHA para pr.synchronized (${stamp}, variante ${variant}). No fusionar.\n`,
+      variant === 'failing-test'
+        ? 'test: Chaski negative demo (must fail)'
+        : 'docs: update Chaski engine probe',
+      extra,
     );
     // Fast-forward only: no force push.
     await call('PATCH', `/git/refs/heads/${branch}`, { sha: commit.sha, force: false });
-    Object.assign(log, { previousSha: ref.object.sha, headSha: commit.sha });
+    Object.assign(log, { variant, previousSha: ref.object.sha, headSha: commit.sha });
   } else {
     const pr = await findPr();
     assert(pr, 'No existe PR de sonda.');

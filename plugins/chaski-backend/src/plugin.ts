@@ -47,6 +47,13 @@ export const chaskiPlugin = createBackendPlugin({
             'chaski.github.webhookSecret',
           ),
         };
+        const runner = {
+          enabled: config.getOptionalBoolean('chaski.runner.enabled') ?? false,
+          token: config.getOptionalString('chaski.runner.token'),
+          capabilities: config.getOptionalStringArray(
+            'chaski.runner.capabilities',
+          ) ?? ['build'],
+        };
         const client = await database.getClient();
         if (!database.migrations?.skip) {
           await client.migrate.latest({
@@ -70,6 +77,8 @@ export const chaskiPlugin = createBackendPlugin({
           path: '/github/webhook',
           allow: 'unauthenticated',
         });
+        // Authenticated inside the route with the runner's own token.
+        httpRouter.addAuthPolicy({ path: '/runner', allow: 'unauthenticated' });
         await scheduler.scheduleTask({
           id: 'github-poller-v1',
           frequency: { seconds: 45 },
@@ -122,6 +131,7 @@ export const chaskiPlugin = createBackendPlugin({
                 },
               }),
             github,
+            runner,
             authorizeGithub: async req => {
               const credentials = await httpAuth.credentials(req, {
                 allow: ['user'],

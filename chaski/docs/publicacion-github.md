@@ -20,7 +20,10 @@ Los estados intermedios y errores redactados permanecen en PostgreSQL.
 Cada reserva guarda `visibility`: nuevas reservas públicas; las anteriores
 conservan `private`. Un reintento nunca cambia la visibilidad de un repositorio.
 La plantilla actual solo admite `public`; para una demo nueva usa otro nombre
-y clave. Cambiar el skeleton (incluso su README) cambia el hash de fuentes:
+y clave. Las reservas nuevas registran `templateVersion: microservice-v2`; una
+reserva anterior conserva su versión, y una operación ya completada responde con su
+resultado aunque el skeleton haya cambiado después (no vuelve a escribir en GitHub).
+Demo v2: `chaski-demo-items-v2`, SHA `de7fca7327df278fc6ecf7e356fe41231912d7dc`. Cambiar el skeleton (incluso su README) cambia el hash de fuentes:
 la recuperación histórica debe usar sus artefactos originales.
 
 API autenticada (solo actor de la operación y grupo autorizado):
