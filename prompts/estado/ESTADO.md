@@ -1,10 +1,10 @@
 # Estado persistente de implementación
 
 **Fecha:** 2026-11-30.
-**Política permanente:** D016 / AGENTS.md: Free Tier primero, nuevas demos públicas, funcionalidad real y Markdown sincronizado. Repositorio principal sin cambio de visibilidad.
-**Trabajo actual:** nuevas reservas públicas, recuperación histórica privada y demo pública real `chaski-demo-items-free`; protección VERIFIED por GET, sin costes.
-**Estado:** H00–H03 HECHO; H04 PARCIAL. Publicación pública, catálogo y replay funcionan. B005 resuelto con demo pública; quality gate pendiente H06.
-**Siguiente subtarea:** H04.1, validar escritura PR/status reales; H04.3 conectar consulta de protección por operación al portal. No volver a pedir el token: ya funciona.
+**Política vigente:** D017 / AGENTS.md: demo económica con simulaciones explícitas, sin Sonar ni runner propio en GitHub. Free Tier, demos públicas y Markdown sincronizado. Integraciones reales existentes conservadas; repositorio principal sin cambio de visibilidad.
+**Trabajo actual:** alcance autorizado hasta H07, continuidad sin detenerse por subtarea. H05 detecta PR reales y muestra contratos terminados en portal.
+**Estado:** H00–H04 HECHO; H05 PARCIAL (motor/poller/UI reales, faltan verificaciones adicionales). H06/H07 PARCIAL: módulos de política e integridad probados, todavía sin pipeline completo ni exportación.
+**Siguiente subtarea:** H07: ZIP completo, verificador externo de auditoría, retención y recuperación tras reinicio. H06 demo ya guarda escenarios SIMULATED y descarga manifiestos verificados desde portal; no publica gates reales.
 **Checkout:** Backstage 1.57.0; rama `main`, HEAD observado `7fe8435`. Se preservaron cambios previos, sin commits ni push de esta sesión.
 **Gestor:** Yarn 4.13.0 fijado; Node portátil 24.22.0 en `%LOCALAPPDATA%/Chaski/toolchain/node-v24.22.0/node-v24.22.0-win-x64`. El Node global 22.17 no satisface engines.
 **Perfil:** local, PostgreSQL 5433, Keycloak 8080, backend 7008, frontend 3000; secretos solo en `.env` ignorado.
@@ -17,10 +17,10 @@
 | H01 | HECHO | Arranque y persistencia, S002–S003 |
 | H02 | HECHO | Cuatro identidades OIDC, permisos y pruebas reales, S005 |
 | H03 | HECHO | Generación real Scaffolder, build/test/Docker/Helm y UI, S005 |
-| H04 | PARCIAL | Repo público, SHA, catálogo/replay y protección real CLI; B004/B005 resueltos, PR/status pendientes |
-| H05 | PENDIENTE | Motor durable y adapter GitHub |
-| H06 | PENDIENTE | Runner, escáneres y gate por SHA |
-| H07 | PENDIENTE | Evidencia de producto y auditoría encadenada |
+| H04 | HECHO | Repo/catálogo/replay, PR/status reales y protección visible en portal; gate real corresponde a H06 |
+| H05 | PARCIAL | Outbox/leases/DLQ, poller, HMAC y UI; PR real produjo contrato SUCCEEDED. Validaciones reales restantes pendientes |
+| H06 | HECHO (perfil demo D017) | Escenarios SIMULATED persistidos, idempotencia y UI comprobados; pipeline real fuera del perfil |
+| H07 | PARCIAL | Sellado, hashes en DB, auditoría de simulaciones y manifiesto con permisos; pendientes ZIP, verificador externo, retención/reinicio |
 | H08 | PENDIENTE | Kubernetes y GitOps |
 | H09 | PENDIENTE | DAST, promociones y rollback |
 | H10 | PENDIENTE | Chaski Fix |
@@ -40,9 +40,9 @@
 | H03.1 | HECHO | Fastify/TypeScript, endpoints HTTP, OpenAPI, tests/cobertura, Dockerfile no root y lockfile |
 | H03.2 | HECHO | Template registrado; validación backend de slug, owner, sistema, runtime/visibilidad; generación real por developer/operator; formulario UI completo |
 | H03.3 | HECHO | Servicio generado instala con lockfile inmutable, compila y pasa 6 pruebas; 100% cobertura de lógica HTTP; Docker HTTP 200/UID1000/read-only; Helm lint/template; repetición equivalente |
-| H04.1 | PARCIAL | IDENTITY_VERIFIED real; creación pública/privada, Contents y Administration para protección probados; PR/status de escritura no probados |
+| H04.1 | HECHO | Identidad, creación/Contents, protección, PR #1 y status chaski/capability-probe reales; no es quality-gate |
 | H04.2 | HECHO | Reserva/publicación durable conectada a Scaffolder, Catalog y replay reales; recuperación de fallos y conflictos con fixtures |
-| H04.3 | PARCIAL | Demo pública y revisión humana VERIFIED por GET vía CLI; pendiente consulta por operación en portal, emisor/check de calidad H06 |
+| H04.3 | HECHO | Demo pública y protección VERIFIED por API y portal con OIDC; emisor/check de calidad pendiente H06 |
 
 La cobertura del workload mide `src/app.ts`; el launcher se comprueba arrancando Docker. Los items son datos demo en memoria. Los permisos de Fix/promoción/rollback solo son contratos; sus endpoints todavía no existen. Los logs de permisos no sustituyen la auditoría durable de H07.
 

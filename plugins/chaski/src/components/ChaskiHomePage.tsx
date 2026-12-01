@@ -4,6 +4,7 @@ import { Header, Container } from '@backstage/ui';
 import useAsync from 'react-use/esm/useAsync';
 import { RepositoriesPanel } from './RepositoriesPanel';
 import { EnginePanel } from './EnginePanel';
+import { SimulationPanel } from './SimulationPanel';
 
 type Capabilities = {
   service: 'chaski';
@@ -118,6 +119,7 @@ export const ChaskiHomePage = () => {
         </p>
         <RepositoriesPanel />
         <EnginePanel />
+        <SimulationPanel />
       </Container>
     </div>
   );

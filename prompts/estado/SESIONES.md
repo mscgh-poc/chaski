@@ -2,6 +2,22 @@
 
 ## Formato de entrada
 
+### S011 · Perfil demo D017 conectado
+
+- Laboratorio en portal: escenarios success/failure/error, origen SIMULATED, sin scanners, status GitHub ni despliegue. PostgreSQL, claves idempotentes y conflicto 409.
+- Bundles report.json/summary.txt sellados; hash externo en DB y auditoría transaccional encadenada de creación. API verifica integridad/alcance; UI descarga manifiesto JSON etiquetado.
+- simulation-smoke OIDC real: tres escenarios, replay, integridad y descarga UI pasan; viewer ejecución 403 y lectura ajena 404. Evidencia H06-demo/runs.json. Primer intento expiró durante compilación; repetición tras arranque pasó.
+- 43 pruebas backend y TypeScript pasan. Lint sin errores, con advertencia Supertest en prueba webhook. H06 demo cumplido; H07 parcial: faltan ZIP, verificador externo de auditoría, retención y prueba de reinicio.
+
+### S010 · 2026-11-30 · Continuidad hasta H07 en curso
+
+- H04: PR real https://github.com/mscgh-poc/chaski-demo-items-free/pull/1 y commit status chaski/capability-probe verificados, sin merge ni quality gate ficticio. Repositorios/protección consultables en portal y API con alcance de identidad.
+- H05: migraciones, eventos/outbox transaccionales, jobs de contrato, leases/heartbeat/fencing, DLQ/reintento operador, historial, poller paginado/ETag/backoff y webhook HMAC sobre bytes crudos. Scheduler real conectado; nunca se enumeran repos ajenos.
+- Se recuperó Docker apagado y se levantaron PostgreSQL/Keycloak/backend. engine-smoke real pasó: PR detectado, job SUCCEEDED, protección/actividad en UI y viewer sin acceso a eventos ajenos. Evidencia H05-real/engine.json.
+- Backend plugin 41 pruebas / 11 suites y TypeScript pasan. Incluyen almacenamiento persistente/reconexión, duplicados, leases vencidos, SHA antiguo, HMAC, política fail-closed y alteración/traversal de evidencias. Fixtures identificadas; no son scans reales.
+- H06 solo tiene evaluador de política probado; falta runner y escáneres. H07 solo tiene core de sellado/manifest/hash/verificador probado; faltan DB, auditoría, ZIP, permisos/UI y retención. No declarar H06/H07 terminados.
+- No existe bloqueo externo pendiente de decisión del usuario. El objetivo solicitado sigue siendo terminar hasta H07; siguiente trabajo H05 verificaciones reales restantes y H06.1.
+
 ### S009 · 2026-11-30 · Política Free Tier y demo pública
 
 - D016/AGENTS.md persistentes para todos los hitos: prioridad gratuita, sin simulaciones de producto, documentación junto con código y visibilidad principal conservada.

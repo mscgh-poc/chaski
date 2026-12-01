@@ -2,6 +2,7 @@ import knex, { Knex } from 'knex';
 import path from 'node:path';
 import { reserveBootstrap } from './bootstrap';
 import { pollRepository } from './poller';
+
 describe('GitHub poller fixture responses', () => {
   let db: Knex;
   let row: any;

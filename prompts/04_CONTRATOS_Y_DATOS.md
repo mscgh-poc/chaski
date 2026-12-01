@@ -1,5 +1,7 @@
 # Contratos, datos y consistencia
 
+> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+
 ## Convenciones
 
 HTTP JSON, fechas UTC ISO 8601, identificadores UUID, paginación por cursor, orden estable y versión de esquema. Las rutas siguientes son **API Chaski a implementar**, no endpoints que ya existan en Backstage. El prefijo del plugin será `/api/chaski`. Las APIs de Catalog y Scaffolder siguen siendo las de Backstage; no duplicarlas.

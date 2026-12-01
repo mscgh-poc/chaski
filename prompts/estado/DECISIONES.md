@@ -2,6 +2,14 @@
 
 Las decisiones iniciales D001–D009 están definidas por este plan. La implementación debe confirmar compatibilidad y registrar cualquier cambio con evidencia. No reemplazar decisiones anteriores sin historial.
 
+### D017 · Demo económica con simulación explícita — política vigente
+
+- El usuario cambia la prioridad: acepta y prioriza simulaciones para evitar complejidad y consumo de recursos. Sustituye la prohibición de simulaciones de D016; se mantienen Free Tier, seguridad y documentación sincronizada.
+- No montar runner propio en GitHub ni instalar Sonar. El diseño anterior proponía un runner local, no un self-hosted runner registrado en GitHub; deja de ser requisito del perfil demo.
+- Mantener reales repositorios, catálogo, protección y motor ya operativos. Para calidad, usar escenarios deterministas de éxito, fallo y error con origen SIMULATED, sin atribuir ejecución a Sonar/Semgrep/Trivy/Gitleaks.
+- Separar decisión simulada de gate real y métricas reales. Nunca publicar chaski/quality-gate=success ni autorizar despliegues reales con datos simulados. H07 puede sellar/exportar evidencia de simulación, etiquetada como tal; integridad del archivo no demuestra que se ejecutó un scanner.
+- Los criterios originales de H06 real quedan fuera del perfil demo por decisión explícita, no como trabajo cumplido. La demo simulada y H07 continúan pendientes de integración; no se reclasifican automáticamente como HECHO.
+
 ### D016 · Free Tier, demos públicas y documentación sincronizada
 
 - Instrucción permanente del usuario, 2026-11-30, aplicable a todos los hitos. Priorizar opciones gratuitas funcionales y ejecución libre/local; no proponer pago ante alternativa gratuita, no simular producto ni introducir servicios de pago.

@@ -1,5 +1,7 @@
 # Experiencia del portal
 
+> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+
 ## Diseño
 
 Chaski debe sentirse como un portal integrado a Backstage. Reutilizar componentes accesibles del sistema de UI del checkout. Marca «Chaski», navegación clara, texto en español y tokens visuales consistentes. No introducir Tailwind/Bootstrap ni otra librería de UI solo para duplicar componentes existentes.

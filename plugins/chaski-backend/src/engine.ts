@@ -75,14 +75,10 @@ export async function ingestPullRequest(
     .merge();
   // Baseline records historical closed PRs without replaying their effects.
   if (baseline && !previous && pr.state !== 'open') return;
-  const type =
-    pr.state === 'merged'
-      ? 'pr.merged'
-      : pr.state === 'closed'
-      ? 'pr.closed'
-      : !previous || previous.state !== 'open'
-      ? 'pr.opened'
-      : 'pr.synchronized';
+  let type = 'pr.synchronized';
+  if (!previous || previous.state !== 'open') type = 'pr.opened';
+  if (pr.state === 'closed') type = 'pr.closed';
+  if (pr.state === 'merged') type = 'pr.merged';
   const subjectSha = pr.state === 'merged' ? pr.mergeSha : pr.headSha;
   if (!subjectSha)
     throw new BootstrapError(400, 'INVALID_MERGE', 'Falta SHA de merge.');
@@ -111,7 +107,6 @@ export async function ingestPullRequest(
     .insert({ id: randomUUID(), event_id: event.id, handler: 'contract-v1' })
     .onConflict(['event_id', 'handler'])
     .ignore();
-  return event.id as string;
 }
 
 type QueueTable = 'outbox_delivery' | 'engine_job';
@@ -214,11 +209,9 @@ export async function failWork(
       .where({ id })
       .update({
         state:
-          row.attempts >= row.max_attempts
-            ? table === 'outbox_delivery'
-              ? 'DLQ'
-              : 'ERROR'
-            : 'QUEUED',
+          row.attempts < row.max_attempts
+            ? 'QUEUED'
+            : { outbox_delivery: 'DLQ', engine_job: 'ERROR' }[table],
         lease_token: null,
         lease_until: null,
         last_error: 'HANDLER_FAILED',
@@ -264,14 +257,12 @@ export async function deliverEvent(
         .onConflict('logical_key')
         .ignore();
     }
-    await trx('outbox_delivery')
-      .where({ id })
-      .update({
-        state: 'DONE',
-        lease_token: null,
-        lease_until: null,
-        last_error: null,
-      });
+    await trx('outbox_delivery').where({ id }).update({
+      state: 'DONE',
+      lease_token: null,
+      lease_until: null,
+      last_error: null,
+    });
     await trx('engine_attempt')
       .where({
         object_id: id,

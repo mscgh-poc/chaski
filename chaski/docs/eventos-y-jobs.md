@@ -5,6 +5,14 @@ servicios de pago. Solo repositorios publicados y registrados por Chaski entrar�
 al poller. La primera ejecución establecerá una línea base y procesará PR abiertos;
 no volverá a ejecutar todos los merges históricos.
 
+Comprobación real ejecutada: `node chaski/scripts/engine-smoke.mjs` (portal e
+identidad iniciados). Confirma PR detectado, contrato SUCCEEDED, protección en
+portal y aislamiento del viewer. Guarda evidencia en H05-real/engine.json.
+Las pruebas unitarias comprueban además fallo transaccional, reconexión, leases
+vencidos, respuestas tardías, cambio de SHA, DLQ, paginación/ETag, errores GitHub
+y firma HMAC. Aún falta cerrar la comprobación real de actualización de PR,
+reinicio con trabajo pendiente y webhook a través del servidor Backstage.
+
 Los jobs iniciales comprobarán el contrato del evento; no son scans ni resultados
 de calidad. La interfaz distinguirá estos trabajos de las verificaciones H06.
 El estado y la evidencia se actualizan a medida que se conectan rutas y workers reales.

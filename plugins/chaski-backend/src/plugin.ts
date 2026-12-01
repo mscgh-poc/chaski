@@ -89,6 +89,10 @@ export const chaskiPlugin = createBackendPlugin({
         httpRouter.use(
           await createRouter({
             database: client,
+            evidenceRoot: resolvePackagePath(
+              import.meta.url,
+              '../../chaski/evidence/bundles',
+            ),
             mode: config.getOptionalString('chaski.mode') ?? 'local',
             publish: (operationId, taskId, identity) =>
               publishBootstrap({

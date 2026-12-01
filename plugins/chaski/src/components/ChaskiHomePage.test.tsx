@@ -9,6 +9,7 @@ import { ChaskiHomePage } from './ChaskiHomePage';
 
 describe('ChaskiHomePage', () => {
   const server = setupServer(
+    http.get('*/api/chaski/simulations', () => HttpResponse.json({items:[]})),
     http.get('*/api/chaski/repositories', () =>
       HttpResponse.json({ items: [], nextCursor: null }),
     ),
