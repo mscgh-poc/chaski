@@ -17,13 +17,16 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 export function loadConfig(env = process.env) {
   const backendUrl = env.CHASKI_BACKEND_URL ?? 'http://127.0.0.1:7008';
   const url = new URL(backendUrl);
-  // The runner talks only to the local backend.
+  // The runner talks only to the local backend: fixed loopback host, numeric port.
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
     throw new Error('CHASKI_BACKEND_URL debe ser local.');
+  const port = Number.parseInt(url.port || '7008', 10);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error('Puerto del backend inválido.');
   const token = env.CHASKI_RUNNER_TOKEN ?? '';
   if (token.length < 32) throw new Error('Falta CHASKI_RUNNER_TOKEN (>= 32 caracteres).');
   return {
-    api: `${url.origin}/api/chaski/runner`,
+    port,
     token,
     id: env.CHASKI_RUNNER_ID ?? `runner-${os.hostname().toLowerCase().replace(/[^a-z0-9-]/g, '-')}`.slice(0, 64),
     image: env.CHASKI_RUNNER_IMAGE ?? DEFAULT_IMAGE,
@@ -37,8 +40,19 @@ export function loadConfig(env = process.env) {
   };
 }
 
-async function api(config, route, body) {
-  const response = await fetch(`${config.api}${route}`, {
+// Closed set of backend routes; ids are UUIDs and are URL-encoded at the sink.
+const UUID = /^[a-f0-9-]{36}$/;
+export function runnerUrl(port, action, jobId) {
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Puerto inválido.');
+  const base = new URL(`http://127.0.0.1:${port}/api/chaski/runner/jobs/`);
+  if (action === 'claim') return new URL('claim', base);
+  if (!['heartbeat', 'result'].includes(action) || !UUID.test(String(jobId)))
+    throw new Error('Ruta del runner no permitida.');
+  return new URL(`${encodeURIComponent(jobId)}/${action}`, base);
+}
+
+async function api(config, action, jobId, body) {
+  const response = await fetch(runnerUrl(config.port, action, jobId), {
     method: 'POST',
     headers: {
       authorization: `Bearer ${config.token}`,
@@ -73,7 +87,7 @@ export async function executeJob(config, job) {
   let leaseLost = false;
   const heartbeat = setInterval(async () => {
     try {
-      const beat = await api(config, `/jobs/${job.id}/heartbeat`, { leaseToken: job.leaseToken });
+      const beat = await api(config, 'heartbeat', job.id, { leaseToken: job.leaseToken });
       if (beat?.cancel && !cancelled) {
         cancelled = true;
         log(config, 'cancelación recibida', { job: job.id });
@@ -166,12 +180,12 @@ export async function executeJob(config, job) {
 }
 
 export async function runOnce(config) {
-  const job = await api(config, '/jobs/claim', { capabilities: ['build'], version: VERSION });
+  const job = await api(config, 'claim', undefined, { capabilities: ['build'], version: VERSION });
   if (!job) return undefined;
   log(config, 'job reclamado', { job: job.id, attempt: job.attempt, sha: job.sha, type: job.type });
   const { outcome, result } = await executeJob(config, job);
   try {
-    const saved = await api(config, `/jobs/${job.id}/result`, { leaseToken: job.leaseToken, outcome, result });
+    const saved = await api(config, 'result', job.id, { leaseToken: job.leaseToken, outcome, result });
     log(config, 'resultado registrado', { job: job.id, outcome, state: saved.state });
     return { job, outcome, state: saved.state, result };
   } catch (error) {

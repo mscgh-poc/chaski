@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { containerArgs, redact, sanitizedEnv, validateJob, DEFAULT_IMAGE } from '../src/isolation.mjs';
 import { evaluateProbe } from '../src/steps.mjs';
-import { loadConfig } from '../src/main.mjs';
+import { loadConfig, runnerUrl } from '../src/main.mjs';
 
 const job = {
   id: '11111111-2222-3333-4444-555555555555',
@@ -61,5 +61,9 @@ test('probe evaluation fails closed on breaches or unparseable output', () => {
 test('config only accepts a local backend and a real token', () => {
   assert.throws(() => loadConfig({ CHASKI_RUNNER_TOKEN: 'x'.repeat(40), CHASKI_BACKEND_URL: 'https://example.com' }));
   assert.throws(() => loadConfig({ CHASKI_RUNNER_TOKEN: 'short' }));
-  assert.equal(loadConfig({ CHASKI_RUNNER_TOKEN: 'x'.repeat(40) }).api, 'http://127.0.0.1:7008/api/chaski/runner');
+  assert.equal(loadConfig({ CHASKI_RUNNER_TOKEN: 'x'.repeat(40) }).port, 7008);
+  assert.equal(runnerUrl(7008, 'claim').href, 'http://127.0.0.1:7008/api/chaski/runner/jobs/claim');
+  assert.equal(runnerUrl(7008, 'result', job.id).href, `http://127.0.0.1:7008/api/chaski/runner/jobs/${job.id}/result`);
+  assert.throws(() => runnerUrl(7008, 'result', '../../admin'));
+  assert.throws(() => runnerUrl(7008, 'delete', job.id));
 });

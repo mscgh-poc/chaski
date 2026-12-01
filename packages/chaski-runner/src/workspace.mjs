@@ -45,7 +45,8 @@ export async function prepareWorkspace(root, job) {
     return result.stdout.trim();
   };
   // Full history (not shallow): H06.3 Gitleaks must cover reachable history.
-  await git(['clone', '--no-checkout', '--quiet', job.repository.cloneUrl, source]);
+  // `--` ends option parsing: the URL/path can never be read as a git option.
+  await git(['clone', '--no-checkout', '--quiet', '--', job.repository.cloneUrl, source]);
   await git(['checkout', '--quiet', '--detach', job.sha], source);
   const head = await git(['rev-parse', 'HEAD'], source);
   if (head !== job.sha) {

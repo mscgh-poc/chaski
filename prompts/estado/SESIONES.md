@@ -2,6 +2,13 @@
 
 ## Formato de entrada
 
+### S018 · 2026-12-01 · Hallazgos SonarCloud del PR #1
+
+- El PR #1 falló el check externo **SonarCloud Code Analysis** (proyecto `mscgh-poc_chaski2`, app instalada en la organización; no es un workflow del repo): «Security Rating on New Code» C. Cinco hallazgos de flujo de datos: S7044/S8476 en `packages/chaski-runner/src/main.mjs` y `chaski/scripts/engine-pr-demo.mjs` (URL con datos externos) y S6350 en `packages/chaski-runner/src/process.mjs` (argumentos de comandos).
+- Corrección en el punto de uso: URL del backend con host loopback fijo, puerto numérico, lista cerrada de rutas y `encodeURIComponent` del id (`runnerUrl`); nombre de repo codificado y rutas de API validadas en el script; `runCommand` limitado a `docker`/`git` y argumentos sin NUL; `git clone ... -- <url>` para impedir inyección de opciones.
+- Verificación: runner 14/14 (incluye sonda y timeout con Docker real y pruebas nuevas de rutas); runner arrancado contra el backend sin errores de comunicación.
+- Pendiente de decisión del equipo: README/D017 dicen «sin SonarCloud/Sonar», pero la app SonarCloud está conectada al repo principal como control del propio código de Chaski.
+
 ### S017 · 2026-12-01 · Integración de líneas paralelas
 
 - `origin/main` traía `dd2420e` (simulaciones D017, `gate.ts`, evidencias/exportación H07) creado desde `8f81d93` sin incluir la rama local (H04–H06.3 reales). Respaldo `backup/s010-pre-merge`; *merge* sin reescribir historia. Conflictos en `engine.ts` (mismas correcciones de lint; se conserva la versión con cola del runner), `router.ts` (imports de ambos) y estado/decisiones/sesiones (D021).

@@ -19,11 +19,14 @@ const publication = JSON.parse(
   await fs.readFile(path.join(target.evidenceDir, 'publication.json'), 'utf8'),
 );
 assert.equal(publication.name, target.name);
-const base = `https://api.github.com/repos/mscgh-poc/${target.name}`;
+const base = `https://api.github.com/repos/mscgh-poc/${encodeURIComponent(target.name)}`;
 const branch = 'chaski/engine-probe';
 
+// Only API paths built in this script (repo-relative, no traversal) are requested.
+const ROUTE = /^(?:\/[A-Za-z0-9._%-]+)*(?:\?[A-Za-z0-9=&%._:-]*)?$/;
 async function call(method, route, body, missing = false) {
-  const response = await fetch(`${base}${route}`, {
+  if (!ROUTE.test(route) || route.includes('..')) throw new Error('Ruta de API no permitida.');
+  const response = await fetch(new URL(`${base}${route}`), {
     method,
     headers: {
       authorization: `Bearer ${env.APP_CONFIG_chaski_github_token}`,
