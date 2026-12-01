@@ -3,7 +3,7 @@ import type { Knex } from 'knex';
 import type { GithubSettings } from './github';
 
 /**
- * Template version for new reservations. v2 hardens the runtime image (D019);
+ * Template version for new reservations. v2 hardens the runtime image (D020);
  * existing operations keep the version they were created with.
  */
 export const CURRENT_TEMPLATE_VERSION = 'microservice-v2';

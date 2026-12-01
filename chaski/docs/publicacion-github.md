@@ -67,12 +67,12 @@ Es idempotente: reutiliza la rama y el PR existentes y vuelve a escribir el stat
 | Preflight de identidad/membresía | Organization Members: read | `read:org` | S008 |
 | Crear repo en `mscgh-poc` | Administration: write (o Repository creation) | `public_repo` (`repo` si privado) | S008/S009 |
 | Publicar árbol/commit/ref | Contents: write | `public_repo` | S008/S009 |
-| Abrir PR | Pull requests: write | `public_repo` | S010 |
-| Publicar commit status | Commit statuses: write | `repo:status` o `public_repo` | S010 |
+| Abrir PR | Pull requests: write | `public_repo` | S012 |
+| Publicar commit status | Commit statuses: write | `repo:status` o `public_repo` | S012 |
 | Leer/crear protección de rama | Administration: read/write | `public_repo` + rol admin | S009 |
 
 No se necesitan `workflow`, `delete_repo`, `admin:org`, `admin:enterprise` ni
-`audit_log`. S010 observó que el token local es un PAT clásico con esos scopes
+`audit_log`. S012 observó que el token local es un PAT clásico con esos scopes
 amplios: funciona, pero excede el mínimo. Se recomienda reemplazarlo por uno
 fine-grained limitado a `mscgh-poc` con los permisos de la tabla y caducidad corta.
 La tabla de PAT clásico no se ha comprobado con un token reducido.
@@ -95,7 +95,7 @@ Administration write para administrar reglas: es un permiso, no un servicio de p
 ## Demo propia y verificación en el portal (H04.3)
 
 Todos los scripts de demo aceptan `--name=chaski-demo-x --key=clave --evidence=Carpeta`
-(por defecto la demo S009). Recorrido completo verificado en S010 con
+(por defecto la demo S009). Recorrido completo verificado en S012 con
 `chaski-demo-items-s010` (operación `dfdc7a70-45b0-4823-882b-126ddd4689b7`, SHA
 `35022d922df1ead3dfec740504c1658ea8f4337c`):
 
@@ -120,7 +120,7 @@ repo con ese nombre. `verify-demo` descarga a `chaski/runtime/published-<nombre>
 El portal incluye **Repositorios publicados**, listado paginado por actor/grupo
 con acceso global del operador. **Consultar protección** lee la regla actual desde
 GitHub: VERIFIED comprueba revisión humana, no aprobación de calidad. Verificado en
-el portal real en S010: PENDING sin regla, VERIFIED tras `protect-demo`; UNAVAILABLE
+el portal real en S012: PENDING sin regla, VERIFIED tras `protect-demo`; UNAVAILABLE
 cubierto por pruebas y por el 403 real de la demo privada S008. Las rutas
 autenticadas son GET `/api/chaski/repositories` y
 `/api/chaski/repositories/<id>/protection`. No modifican reglas ni visibilidad.
@@ -133,7 +133,7 @@ y borrado denegados). Estado del emisor de calidad: PENDING_H06.
 Creación privada y Contents: probados realmente. Recuperación de fallo de Catalog
 y timeout posterior a creación: pruebas con fixtures explícitas. Replay normal
 contra GitHub: probado con idéntico repo/operación/SHA. No se indujo un fallo en
-GitHub real. Escritura de PR y commit statuses: probada realmente en S010 con
+GitHub real. Escritura de PR y commit statuses: probada realmente en S012 con
 `chaski:github:capabilities-demo` (PR borrador #1 desde `chaski/capability-probe`,
 status `chaski/capability-probe` leído por GET). Ese status solo verifica permisos;
 no es un resultado de calidad y el PR no se fusiona.

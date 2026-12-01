@@ -14,6 +14,19 @@ import {
   RunnerSettings,
 } from './runner';
 import {
+  exportEvidence,
+  auditSnapshot,
+  retentionPlan,
+  holdEvidence,
+  purgeEvidence,
+} from './evidenceExport';
+import {
+  createSimulation,
+  visibleSimulations,
+  presentSimulation,
+  simulationEvidence,
+} from './simulation';
+import {
   BootstrapError,
   BootstrapIdentity,
   readBootstrap,
@@ -34,11 +47,13 @@ export async function createRouter({
   runner = { enabled: false },
   authorizeGithub = async () => false,
   publish,
+  evidenceRoot,
   identify = async () => {
     throw new BootstrapError(401, 'UNAUTHORIZED', 'Inicia sesión.');
   },
 }: {
   database: Knex;
+  evidenceRoot?: string;
   mode: string;
   github?: GithubSettings;
   runner?: RunnerSettings;
@@ -126,6 +141,122 @@ export async function createRouter({
           .json({ code: error.code, message: error.message });
       }
     };
+  router.get(
+    '/evidence/audit',
+    respond(async req => auditSnapshot(database, await identify(req))),
+  );
+  router.get(
+    '/evidence/retention',
+    respond(async req =>
+      retentionPlan(
+        database,
+        await identify(req),
+        req.query.days === undefined ? 30 : Number(req.query.days),
+      ),
+    ),
+  );
+  router.post(
+    '/simulations/:id/hold',
+    respond(async req =>
+      holdEvidence(
+        database,
+        await identify(req),
+        req.params.id,
+        req.body?.reason,
+      ),
+    ),
+  );
+  router.post(
+    '/simulations/:id/purge',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      return purgeEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+        req.body?.days ?? 30,
+      );
+    }),
+  );
+  router.get('/simulations/:id/archive', async (req, res) => {
+    try {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      const result = await exportEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+      );
+      res.setHeader('content-type', 'application/zip');
+      res.setHeader(
+        'content-disposition',
+        `attachment; filename="SIMULATED-${req.params.id}.zip"`,
+      );
+      res.setHeader('cache-control', 'no-store');
+      res.send(result.zip);
+    } catch (error) {
+      if (!(error instanceof BootstrapError)) throw error;
+      res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
+    }
+  });
+  router.get(
+    '/simulations',
+    respond(async req => ({
+      items: (
+        await visibleSimulations(database, await identify(req))
+          .orderBy('created_at', 'desc')
+          .limit(30)
+      ).map(presentSimulation),
+    })),
+  );
+  router.post(
+    '/simulations',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      return createSimulation(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.get('Idempotency-Key'),
+        req.body,
+      );
+    }),
+  );
+  router.get(
+    '/simulations/:id/evidence',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      return simulationEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+      );
+    }),
+  );
   router.get(
     '/repositories',
     respond(async req =>

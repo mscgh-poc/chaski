@@ -36,9 +36,11 @@ await withLocalIdentity('developer', async (token, { page }) => {
     await page
       .getByText(new RegExp(`${e.type} · PR #${e.payload.number} ·.*${e.correlation_id}`))
       .waitFor({ timeout: 15000 });
+  // Contract and pipeline jobs of one event share its correlationId.
   for (const j of jobs)
     await page
       .getByText(`Correlación: ${j.correlation_id}`)
+      .first()
       .waitFor({ timeout: 15000 });
   await page.screenshot({
     path: path.join(target.evidenceDir, 'portal-engine.png'),

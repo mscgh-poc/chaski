@@ -1,5 +1,7 @@
 # Guía de demostración y entrega académica
 
+> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+
 ## Mensaje del producto
 
 «Chaski estandariza la creación y entrega de servicios mediante Backstage. Ejecuta los controles en una computadora local, conserva la evidencia por commit y permite una propuesta de remediación que vuelve a pasar los controles antes de la revisión humana».

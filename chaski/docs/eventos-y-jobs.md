@@ -1,9 +1,17 @@
 # Eventos y trabajos durables
 
-H05 HECHO (S010). La base es PostgreSQL del plugin Chaski, sin broker ni
+H05 HECHO (S012). La base es PostgreSQL del plugin Chaski, sin broker ni
 servicios de pago. Solo repositorios publicados y registrados por Chaski entrarán
 al poller. La primera ejecución establecerá una línea base y procesará PR abiertos;
 no volverá a ejecutar todos los merges históricos.
+
+Comprobación real ejecutada: `node chaski/scripts/engine-smoke.mjs` (portal e
+identidad iniciados). Confirma PR detectado, contrato SUCCEEDED, protección en
+portal y aislamiento del viewer. Guarda evidencia en H05-real/engine.json.
+Las pruebas unitarias comprueban además fallo transaccional, reconexión, leases
+vencidos, respuestas tardías, cambio de SHA, DLQ, paginación/ETag, errores GitHub
+y firma HMAC. Aún falta cerrar la comprobación real de actualización de PR,
+reinicio con trabajo pendiente y webhook a través del servidor Backstage.
 
 Los jobs iniciales comprobarán el contrato del evento; no son scans ni resultados
 de calidad. La interfaz distinguirá estos trabajos de las verificaciones H06.
@@ -45,7 +53,7 @@ El consumidor interno nunca los toma: los ejecuta el runner externo (ver
 [runner.md](runner.md)). El poller guarda el id del repositorio de origen del PR;
 si no coincide con el repositorio gestionado, el job queda `REJECTED`.
 
-## Verificación real (S010)
+## Verificación real (S012)
 
 PowerShell o Bash desde la raíz, con portal, PostgreSQL y Keycloak iniciados:
 

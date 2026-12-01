@@ -1,0 +1,52 @@
+# Evidencias de producto — H07 en desarrollo
+
+Política D017: se podrán sellar bundles de escenarios simulados, siempre con
+origen SIMULATED en manifiesto, resumen, UI y exportación. Un hash verifica los
+bytes y no prueba ejecución real de scanners. La implementación integra este
+origen en el flujo demo, sin cambiar evidencia histórica.
+
+El módulo evidence implementa directorios con UUID, escritura temporal y rename
+atómico, manifiestos con tamaño/SHA-256 y verificación contra un hash externo.
+Rechaza rutas arbitrarias, symlinks y archivos excesivos. Sus pruebas aisladas
+comprueban alteración de bytes y traversal; no son bundles de calidad reales.
+
+Integrado para simulaciones: hash del manifiesto en PostgreSQL, auditoría
+encadenada con secuencia/lock transaccional, acceso por alcance del repositorio
+y descarga del manifiesto desde UI tras verificación. Los bundles incluyen
+report.json y summary.txt marcados SIMULATED. No se publican estados GitHub.
+GET `/api/chaski/simulations/<runId>/evidence` devuelve el manifiesto/hash;
+rechaza acceso ajeno con 404 y alteraciones con 409. No acepta rutas de archivos.
+Implementado H07: ZIP completo y determinista (manifest.json, report.json y
+summary.txt), hash del ZIP en DB fuera del ZIP, verificador externo de archivos
+y cadena de auditoría, retención explícita y protección de evidencias mediante holds.
+La comprobación de recuperación real está en curso. No se afirma almacenamiento WORM.
+Si falla la transacción después de sellar, puede quedar un directorio huérfano
+sin registro accesible; su limpieza deberá integrarse a la retención explícita.
+
+## Exportar y verificar (PowerShell o Bash)
+
+En el laboratorio, descarga primero **ZIP** y luego **manifiesto**. Este último
+incluye zipHash y manifestHash como recibo externo. Conserva ese recibo en un lugar
+de confianza: alguien con control de DB/disco podría reescribir hashes y archivos.
+
+```text
+node chaski/scripts/verify-evidence.mjs zip SIMULATED-run.zip SIMULATED-run-manifest.json
+node chaski/scripts/verify-evidence.mjs audit auditoria.json
+```
+
+El verificador no extrae ZIP ni ejecuta contenido y no requiere token. Rechaza
+bytes alterados, archivos ausentes/extra, rutas inseguras y cadenas truncadas frente
+a su cabecera. GET `/api/chaski/evidence/audit` entrega un snapshot consistente
+solo al operador; el alcance actual es creación/purga de simulaciones, no acciones
+de despliegue/Fix que todavía no existen.
+
+## Retención explícita
+
+GET `/api/chaski/evidence/retention?days=30` lista candidatos; days entre 1 y 3650.
+POST `/api/chaski/simulations/<id>/hold` con `{ "reason": "release:referencia" }`
+protege evidencia; no hay endpoint para retirar esa protección.
+POST `/api/chaski/simulations/<id>/purge` con `{ "days": 30 }` purga únicamente
+ese bundle vencido y sin hold. Solo operador; no hay purga automática. Las futuras
+releases deberán crear un hold antes de usar evidencia. No se borran DB, recibos
+ni auditoría: las lecturas del bundle purgado devuelven 410. Reintentar purga es
+idempotente. Se validan rutas absolutas bajo la raíz y se rechazan enlaces.

@@ -319,14 +319,12 @@ export async function deliverEvent(
         .ignore();
       await enqueuePipeline(trx, event, payload, now);
     }
-    await trx('outbox_delivery')
-      .where({ id })
-      .update({
-        state: 'DONE',
-        lease_token: null,
-        lease_until: null,
-        last_error: null,
-      });
+    await trx('outbox_delivery').where({ id }).update({
+      state: 'DONE',
+      lease_token: null,
+      lease_until: null,
+      last_error: null,
+    });
     await trx('engine_attempt')
       .where({
         object_id: id,

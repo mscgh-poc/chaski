@@ -2,14 +2,22 @@
 
 ## Formato de entrada
 
-### S014 · 2026-11-30 · Template microservice-v2 (imagen endurecida)
+### S017 · 2026-12-01 · Integración de líneas paralelas
+
+- `origin/main` traía `dd2420e` (simulaciones D017, `gate.ts`, evidencias/exportación H07) creado desde `8f81d93` sin incluir la rama local (H04–H06.3 reales). Respaldo `backup/s010-pre-merge`; *merge* sin reescribir historia. Conflictos en `engine.ts` (mismas correcciones de lint; se conserva la versión con cola del runner), `router.ts` (imports de ambos) y estado/decisiones/sesiones (D021).
+- Sesiones locales renumeradas S012–S016 (antes S010–S014); las de main quedan S010b/S011b. Decisiones locales D018–D020. Migración del runner renombrada a `20261207000000_runner.js` (fila de `knex_migrations` local actualizada).
+- `chaski:dev` deja de abrir el navegador en cada arranque (`BROWSER=none`, opt-in `CHASKI_OPEN_BROWSER=1`): los reinicios habían acumulado pestañas.
+- Al fusionar, Git aplicó la eliminación del `return` final de `ingestPullRequest` hecha en main; se restauró (tsc lo detectó). `simulation-smoke` y `engine-smoke` de main fijaban `chaski-demo-items-free` (solo registrado en la base de otro equipo): ahora aceptan `--name`. `engine-ui-smoke` ajustado porque contrato y pipeline comparten correlationId.
+- Verificación tras el merge: tsc 0; plugin backend 56/56 con PostgreSQL (54 + 2 omitidas sin PG); plugin frontend 3/3; runner 12/12 unitarias; lint 0 errores. Backend reiniciado aplicó `20261205000000_simulations` y `20261206000000_evidence_exports`. Reales: `simulation-smoke --name=chaski-demo-items-v2`, `evidence-smoke`, `engine-smoke --name=chaski-demo-items-s010` y `engine-ui-smoke` código 0; claim del runner 204 con token y 401 sin él.
+
+### S016 · 2026-11-30 · Template microservice-v2 (imagen endurecida)
 
 - Usuario eligió endurecer ya. Dockerfile: `apk add --upgrade` con mínimos corregidos de musl/musl-utils/zlib y sin npm/corepack/yarn en runtime. Imagen local: 0 HIGH/CRITICAL, `/health/live` 200 con `--read-only`, UID 1000.
 - Backend: `CURRENT_TEMPLATE_VERSION = microservice-v2`; replay usa la versión guardada; operación COMPLETED responde antes de comparar fuentes. Política con `microservice-v2`. Pruebas nuevas: reserva v1 histórica idempotente y replay completado con skeleton cambiado sin escrituras.
 - Real: demo `chaski-demo-items-v2` publicada (`de7fca73`, templateVersion v2); replay de la operación v1 de s010 devuelve el mismo SHA. PR #1 v2 → runner PASSED 6/6 100 %, imagen `sha256:7f97af49…` con 0 HIGH/CRITICAL (6 MEDIUM, 4 LOW); los cuatro escáneres OK. Evidencia `H06-v2/runner-result.json`.
 - Verificación: plugin backend 44/44 (+2 PG omitidas), lint 0 errores, tsc 0. Siguiente: H06.4.
 
-### S013 · 2026-11-30 · H06.3 escáneres y normalización
+### S015 · 2026-11-30 · H06.3 escáneres y normalización
 
 - Imágenes fijadas: semgrep 1.131.0, trivy 0.65.0, gitleaks v8.28.0 (~360 MB); base Trivy en volumen `chaski-trivy-cache` (UpdatedAt 2026-11-30T18:59Z).
 - `scanners.mjs`: fase fuente antes de install (Semgrep, Trivy fs, Gitleaks `--all --redact`) y fase imagen (Trivy sobre `docker save`); salida en volumen propio; JSON nativo + SARIF + CycloneDX con digest; normalización con mapeo de la política; job ERROR si falta/rompe un escáner.
@@ -18,7 +26,7 @@
 - Real en PR (SHA 7db2ccf0): PASSED, fuente 0 HIGH (1 MEDIUM, 4 LOW de IaC), Gitleaks 10 commits sin fugas, imagen `sha256:b6e546a6…` con 9 HIGH corregibles heredados de la base. Evidencia `H06-s010/runner-h063-result.json`.
 - Pendiente de decisión antes de H06.4: endurecer el template o aceptar que el gate bloquee la referencia.
 
-### S012 · 2026-11-30 · H06.2 build, lint y pruebas
+### S014 · 2026-11-30 · H06.2 build, lint y pruebas
 
 - Pipeline del runner (`pipeline.mjs`): pasos por contenedor según política versionada; Yarn del repo Chaski montado de solo lectura; install con red y `--mode=skip-build`, resto sin red. Workspace movido a volumen Docker por intento (`volume.mjs`): el bind mount de Windows y el `noexec` por defecto de `--tmpfs` daban `permission denied: tsc`; tmpfs ahora con `exec`.
 - Hallazgo corregido: el primer intento clasificaba un exit 128 de permisos como LINT_FAILED; ahora solo 1/2 son hallazgos y el resto es TECHNICAL_ERROR (prueba unitaria).
@@ -26,7 +34,7 @@
 - Verificación: runner 16/16 con Docker real (5 fixtures del pipeline, sonda, timeout) y 9/9 unitarias sin Docker; plugin backend 42/42 (+2 PG omitidas); lint 0 errores; tsc 0.
 - Siguiente: H06.3.
 
-### S011 · 2026-11-30 · H06.1 runner y aislamiento
+### S013 · 2026-11-30 · H06.1 runner y aislamiento
 
 - Commit previo de H04–H05 en rama `chaski/s010-h04-h05` (5405c3a), sin push.
 - Backend: migración `engine_job.capability/runner_id/cancel_requested/started_at/finished_at` y tabla `chaski_runner`; `runner.ts` con token propio, claim por capacidad, heartbeat con cancelación y resultado con fencing; `pipeline.pr/merge` por SHA; fork → REJECTED; nuevo head → SUPERSEDED/cancel. Poller guarda `headRepoId`.
@@ -35,7 +43,7 @@
 - Verificación: plugin backend 44/44 con PostgreSQL; runner 8/8 incluidas 2 con Docker real (sonda y timeout); lint 0 errores; tsc 0; `yarn.lock` +8 líneas (workspace).
 - Límites: cancelación de un job en ejecución no se forzó en real (heartbeat 10 s vs. sonda ~6 s); cubierta por pruebas. Siguiente: H06.2.
 
-### S010 · 2026-11-30 · H04.1 escritura PR/status
+### S012 · 2026-11-30 · H04.1 escritura PR/status
 
 - Clon distinto al de S009: sin `chaski/evidence` (ignorado), sin `node_modules`, Node global 22.18 y Docker detenido. `publication.json` reconstruido desde GET públicos (descripción del repo = operationId, HEAD main = SHA publicado).
 - `node chaski/scripts/github-capabilities-demo.mjs` código 0: PR borrador #1 (`chaski/capability-probe`, head `e268b69f`) y status `chaski/capability-probe` success leído por GET. pullRequests/commitStatuses VERIFIED, qualityGate PENDING_H06, merged=false. Evidencia `H04-free/capabilities.json`.
@@ -48,6 +56,22 @@
 - H05 (código de `8f81d93`): lint corregido (no-nested-ternary, consistent-return, newline-after-import), job obsoleto CANCELLED→SUPERSEDED según contrato, claim ordenado por next_attempt_at. Nueva `engine.pg.test.ts` contra PostgreSQL local (base temporal creada y eliminada): T05 y concurrencia de 8 workers pasan.
 - PR real #1 en `chaski-demo-items-s010` (rama `chaski/engine-probe`, borrador, no fusionado): opened → job SUCCEEDED; push → synchronized y segundo job; backend detenido, PR cerrado, reinicio → un `pr.closed`, 3 eventos/3 entregas DONE/2 jobs. `engine-ui-smoke` código 0 (developer ve eventos con correlationId, sin lease tokens, sin reintento; viewer 0 eventos).
 - Verificación: plugin backend 38/38 con PG (36 + 2 omitidas sin PG), lint plugin backend 0 errores, tsc 0. H05 HECHO; merge real no probado por regla de no fusionar la demo. Siguiente: H06.1.
+
+### S011b · 2026-11-30 · Perfil demo D017 conectado (línea paralela en main)
+
+- Laboratorio en portal: escenarios success/failure/error, origen SIMULATED, sin scanners, status GitHub ni despliegue. PostgreSQL, claves idempotentes y conflicto 409.
+- Bundles report.json/summary.txt sellados; hash externo en DB y auditoría transaccional encadenada de creación. API verifica integridad/alcance; UI descarga manifiesto JSON etiquetado.
+- simulation-smoke OIDC real: tres escenarios, replay, integridad y descarga UI pasan; viewer ejecución 403 y lectura ajena 404. Evidencia H06-demo/runs.json. Primer intento expiró durante compilación; repetición tras arranque pasó.
+- 43 pruebas backend y TypeScript pasan. Lint sin errores, con advertencia Supertest en prueba webhook. H06 demo cumplido; H07 parcial: faltan ZIP, verificador externo de auditoría, retención y prueba de reinicio.
+
+### S010b · 2026-11-30 · Continuidad hasta H07 en curso (línea paralela en main)
+
+- H04: PR real https://github.com/mscgh-poc/chaski-demo-items-free/pull/1 y commit status chaski/capability-probe verificados, sin merge ni quality gate ficticio. Repositorios/protección consultables en portal y API con alcance de identidad.
+- H05: migraciones, eventos/outbox transaccionales, jobs de contrato, leases/heartbeat/fencing, DLQ/reintento operador, historial, poller paginado/ETag/backoff y webhook HMAC sobre bytes crudos. Scheduler real conectado; nunca se enumeran repos ajenos.
+- Se recuperó Docker apagado y se levantaron PostgreSQL/Keycloak/backend. engine-smoke real pasó: PR detectado, job SUCCEEDED, protección/actividad en UI y viewer sin acceso a eventos ajenos. Evidencia H05-real/engine.json.
+- Backend plugin 41 pruebas / 11 suites y TypeScript pasan. Incluyen almacenamiento persistente/reconexión, duplicados, leases vencidos, SHA antiguo, HMAC, política fail-closed y alteración/traversal de evidencias. Fixtures identificadas; no son scans reales.
+- H06 solo tiene evaluador de política probado; falta runner y escáneres. H07 solo tiene core de sellado/manifest/hash/verificador probado; faltan DB, auditoría, ZIP, permisos/UI y retención. No declarar H06/H07 terminados.
+- No existe bloqueo externo pendiente de decisión del usuario. El objetivo solicitado sigue siendo terminar hasta H07; siguiente trabajo H05 verificaciones reales restantes y H06.1.
 
 ### S009 · 2026-11-30 · Política Free Tier y demo pública
 

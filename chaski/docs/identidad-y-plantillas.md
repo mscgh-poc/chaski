@@ -31,7 +31,7 @@ Los permisos de promoción/Fix/rollback son contratos: esas operaciones aún no 
    Publicar y registrar en catálogo no despliega el servicio ni aprueba su calidad.
 
 La plantilla incluye Fastify 5.12.8, TypeScript 5.9.3, Vitest 5.1.2, Vite 8.4.0,
-Yarn 4.13.0 y Node 24.22.0 para Docker. Versión vigente `microservice-v2` (D019): la etapa
+Yarn 4.13.0 y Node 24.22.0 para Docker. Versión vigente `microservice-v2` (D020): la etapa
 final de la imagen sube `musl`/`zlib` a versiones corregidas y elimina npm, corepack y
 yarn, que no se usan en ejecución; Trivy pasó de 9 HIGH a 0 HIGH/CRITICAL. Las
 operaciones creadas con `microservice-v1` conservan su versión y su replay. El lockfile del workload es independiente
@@ -70,7 +70,7 @@ que pueda crear repositorios o proteger ramas. En `mscgh-poc` se comprobó creac
 privada, escritura del servicio, registro en catálogo y replay con igual SHA.
 La demo histórica privada devolvió 403 para protección. La política vigente usa
 demos nuevas públicas y protección gratuita, comprobada con `chaski:github:protect-demo`.
-La escritura de PR y commit statuses se probó realmente en S010 (ver la tabla de
+La escritura de PR y commit statuses se probó realmente en S012 (ver la tabla de
 permisos mínimos en [publicacion-github.md](publicacion-github.md)).
 Para el flujo completo se necesitan permisos de creación en
 el owner, Contents y Pull requests de escritura y Commit statuses de escritura;

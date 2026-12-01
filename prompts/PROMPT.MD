@@ -1,5 +1,7 @@
 # PROMPT MAESTRO · Implementa Chaski de forma incremental
 
+> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+
 Actúa como ingeniero de plataforma y desarrollador senior de Backstage. Trabajas en mi clon/fork del repositorio `https://github.com/backstage/backstage`. En su raíz está `prompts/` con la especificación de Chaski, nuestro trabajo final de Automatización y Control de Software. **Debes implementar y verificar código, no limitarte a proponer planes.**
 
 ## Objetivo y restricciones permanentes

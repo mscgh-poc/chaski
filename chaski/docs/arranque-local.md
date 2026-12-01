@@ -75,7 +75,7 @@ En Bash/WSL2 usa el mismo comando. La base queda en el volumen Compose `chaski-l
 
 Si falta `.env`, copia `.env.example`; el marcador de contraseña del ejemplo se rechaza para iniciar infraestructura. Ejecuta `chaski:identity:up` antes del portal para preparar OIDC. No sobrescribas un `.env` existente con la plantilla.
 
-## Problemas comprobados en otro equipo (S010, Windows 11)
+## Problemas comprobados en otro equipo (S012, Windows 11)
 
 - **Docker Desktop 4.49 se cierra al iniciar** con `remove ...\Docker\run\dockerInference: The file cannot be accessed by the system`
   (o lo mismo con `docker-secrets-engine\engine.sock`). Son sockets AF_UNIX huérfanos que Windows no deja borrar.

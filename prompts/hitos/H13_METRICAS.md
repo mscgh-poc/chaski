@@ -1,5 +1,7 @@
 # H13 · Métricas del informe con datos trazables
 
+> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+
 **Dependencias:** H12; eventos de H05–11.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 04_CONTRATOS_Y_DATOS.md · 07_PRUEBAS_Y_EVIDENCIAS.md.
 
