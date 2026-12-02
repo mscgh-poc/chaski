@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { redact, sanitizedEnv } from './isolation.mjs';
+import { jobTag, redact, sanitizedEnv } from './isolation.mjs';
 import { runCommand } from './process.mjs';
 import { copyOut, createVolume, removeVolume } from './volume.mjs';
 
@@ -157,8 +157,9 @@ export async function ensureTrivyCache(image, env) {
  */
 export async function runScanners({ job, workspace, policy, policyDir, artifactsRoot, helperImage, phase = 'source', imageTag = null, secrets = [] }) {
   const env = sanitizedEnv(process.env);
-  const prefix = `chaski-job-${job.id.slice(0, 8)}-${job.attempt}`;
-  const out = `chaski-ws-out-${job.id.slice(0, 8)}-${job.attempt}-${phase}`;
+  const tag = jobTag(job);
+  const prefix = `chaski-job-${tag}`;
+  const out = `chaski-ws-out-${tag}-${phase === 'image' ? 'image' : 'source'}`;
   const scanners = policy.scanners;
   const tools = [];
   const findings = [];
@@ -176,7 +177,7 @@ export async function runScanners({ job, workspace, policy, policyDir, artifacts
   };
   const exec = async (tool, step, args, timeoutSeconds = policy.timeouts.scanSeconds) => {
     const r = await runCommand('docker', args, { env, timeoutMs: timeoutSeconds * 1000,
-      onTimeout: () => runCommand('docker', ['kill', `${prefix}-${step}`], { env }) });
+      onTimeout: () => runCommand('docker', ['kill', '--', `${prefix}-${step}`], { env }) });
     return { step, exitCode: r.exitCode, timedOut: r.timedOut, durationMs: r.durationMs,
       stderr: redact(r.stderr.slice(-1500), secrets, 1500) };
   };

@@ -20,6 +20,19 @@ export function sanitizedEnv(env = process.env, extra = {}) {
   return { ...clean, ...extra };
 }
 
+/**
+ * Docker-safe tag for a job attempt, rebuilt from the backend response with a
+ * character whitelist and an integer attempt (never the raw values).
+ */
+export function jobTag(job) {
+  const hex = String(job?.id ?? '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 8);
+  const raw = String(job?.attempt ?? '');
+  const attempt = /^\d{1,4}$/.test(raw) ? Number(raw) : Number.NaN;
+  if (hex.length !== 8 || !Number.isInteger(attempt) || attempt < 1 || attempt > 1000)
+    throw new Error('Identificador de job inválido.');
+  return `${hex}-${attempt}`;
+}
+
 export function isSecretName(name) {
   return SECRET_NAME.test(name);
 }

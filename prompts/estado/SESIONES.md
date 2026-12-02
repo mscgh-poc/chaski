@@ -8,6 +8,8 @@
 - Corrección en el punto de uso: URL del backend con host loopback fijo, puerto numérico, lista cerrada de rutas y `encodeURIComponent` del id (`runnerUrl`); nombre de repo codificado y rutas de API validadas en el script; `runCommand` limitado a `docker`/`git` y argumentos sin NUL; `git clone ... -- <url>` para impedir inyección de opciones.
 - Verificación: runner 14/14 (incluye sonda y timeout con Docker real y pruebas nuevas de rutas); runner arrancado contra el backend sin errores de comunicación.
 - Pendiente de decisión del equipo: README/D017 dicen «sin SonarCloud/Sonar», pero la app SonarCloud está conectada al repo principal como control del propio código de Chaski.
+- Segundo análisis: 4/5 resueltos; quedaba S6350 con origen en la respuesta del backend (`job.id` → nombre de contenedor → `docker kill`). Nuevo `jobTag` (hex en whitelist + intento solo dígitos) usado en todos los nombres de contenedores/volúmenes, y `docker kill --`. Unitarias del runner 13/13; pruebas Docker no ejecutadas (Docker Desktop apagado).
+- Decisión del equipo (2026-12-01): el perfil se mantiene en simulación por ahora (D017); pasar a GitHub Actions se evaluará si hay tiempo.
 
 ### S017 · 2026-12-01 · Integración de líneas paralelas
 

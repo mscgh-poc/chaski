@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { containerArgs, redact, sanitizedEnv, validateJob, DEFAULT_IMAGE } from '../src/isolation.mjs';
+import { containerArgs, jobTag, redact, sanitizedEnv, validateJob, DEFAULT_IMAGE } from '../src/isolation.mjs';
 import { evaluateProbe } from '../src/steps.mjs';
 import { loadConfig, runnerUrl } from '../src/main.mjs';
 
@@ -25,6 +25,13 @@ test('container arguments enforce isolation and limits', () => {
   assert.throws(() => containerArgs({ name: 'chaski-job-11111111-1', image: DEFAULT_IMAGE, workspace: 'C:/Users', limits: job.limits, command: [] }));
   assert.throws(() => containerArgs({ name: 'chaski-job-11111111-1', image: DEFAULT_IMAGE, workspace: 'chaski-ws-11111111-1', limits: job.limits, command: [], env: ['GITHUB_TOKEN=x'] }));
   assert.throws(() => containerArgs({ name: 'chaski-job-11111111-1', image: DEFAULT_IMAGE, workspace: 'chaski-ws-11111111-1', limits: job.limits, command: [], network: 'host' }));
+});
+
+test('job tags are rebuilt from whitelisted characters and an integer attempt', () => {
+  assert.equal(jobTag({ id: job.id, attempt: 2 }), '11111111-2');
+  assert.throws(() => jobTag({ id: 'zz;rm -rf', attempt: 1 }));
+  assert.throws(() => jobTag({ id: job.id, attempt: '1; docker run' }));
+  assert.throws(() => jobTag({ id: job.id, attempt: 0 }));
 });
 
 test('host tool environment drops platform secrets and the runner token', () => {

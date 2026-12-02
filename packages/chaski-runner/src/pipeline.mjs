@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { containerArgs, redact, sanitizedEnv } from './isolation.mjs';
+import { containerArgs, jobTag, redact, sanitizedEnv } from './isolation.mjs';
 import { runCommand } from './process.mjs';
 import { copyOut } from './volume.mjs';
 
@@ -101,7 +101,7 @@ export async function runPipeline({ job, workspace, image, yarnPath, policyFile,
     'YARN_ENABLE_PROGRESS_BARS=false', 'YARN_ENABLE_INLINE_BUILDS=false',
   ];
   const run = async (name, args, { network = 'none', timeoutSeconds }) => {
-    const container = `chaski-job-${job.id.slice(0, 8)}-${job.attempt}-${name}`;
+    const container = `chaski-job-${jobTag(job)}-${name}`;
     onContainer?.(container);
     const dockerArgs = containerArgs({
       name: container,
@@ -113,7 +113,7 @@ export async function runPipeline({ job, workspace, image, yarnPath, policyFile,
       readOnlyMounts: [{ source: yarnPath, target: '/opt/chaski/yarn.cjs' }],
       env: yarnEnv,
     });
-    const kill = () => runCommand('docker', ['kill', container], { env, timeoutMs: 20000 });
+    const kill = () => runCommand('docker', ['kill', '--', container], { env, timeoutMs: 20000 });
     const result = await runCommand('docker', dockerArgs, { env, timeoutMs: timeoutSeconds * 1000, onTimeout: kill });
     const output = `${result.stdout}\n${result.stderr}`;
     const entry = {

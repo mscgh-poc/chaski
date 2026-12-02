@@ -1,5 +1,5 @@
 import { runCommand } from './process.mjs';
-import { sanitizedEnv } from './isolation.mjs';
+import { jobTag, sanitizedEnv } from './isolation.mjs';
 
 /**
  * Per-attempt Docker volume holding the workspace: Linux filesystem semantics
@@ -7,7 +7,7 @@ import { sanitizedEnv } from './isolation.mjs';
  * Only trusted helper commands (cp/chown) touch it as root; service code runs as 1000.
  */
 export function volumeName(job) {
-  return `chaski-ws-${job.id.slice(0, 8)}-${job.attempt}`;
+  return `chaski-ws-${jobTag(job)}`;
 }
 
 const env = () => sanitizedEnv(process.env);

@@ -2,7 +2,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { containerArgs, DEFAULT_IMAGE, redact, sanitizedEnv, validateJob } from './isolation.mjs';
+import { containerArgs, DEFAULT_IMAGE, jobTag, redact, sanitizedEnv, validateJob } from './isolation.mjs';
 import { runCommand } from './process.mjs';
 import { prepareWorkspace, removeWorkspace } from './workspace.mjs';
 import { evaluateProbe, ISOLATION_PROBE } from './steps.mjs';
@@ -79,10 +79,10 @@ export async function executeJob(config, job) {
   const problems = validateJob(job, config.allowedOwner);
   if (!/^[a-z0-9.-]{1,50}$/.test(job.templateVersion ?? '')) problems.push('templateVersion');
   if (problems.length) return { outcome: 'ERROR', result: { reason: 'INVALID_JOB', problems } };
-  const name = `chaski-job-${job.id.slice(0, 8)}-${job.attempt}`;
+  const name = `chaski-job-${jobTag(job)}`;
   const docker = sanitizedEnv(process.env);
   let current = name;
-  const kill = () => runCommand('docker', ['kill', current], { env: docker, timeoutMs: 20000 });
+  const kill = () => runCommand('docker', ['kill', '--', current], { env: docker, timeoutMs: 20000 });
   let cancelled = false;
   let leaseLost = false;
   const heartbeat = setInterval(async () => {
