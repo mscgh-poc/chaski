@@ -10,6 +10,7 @@
 - Pendiente de decisión del equipo: README/D017 dicen «sin SonarCloud/Sonar», pero la app SonarCloud está conectada al repo principal como control del propio código de Chaski.
 - Segundo análisis: 4/5 resueltos; quedaba S6350 con origen en la respuesta del backend (`job.id` → nombre de contenedor → `docker kill`). Nuevo `jobTag` (hex en whitelist + intento solo dígitos) usado en todos los nombres de contenedores/volúmenes, y `docker kill --`. Unitarias del runner 13/13; pruebas Docker no ejecutadas (Docker Desktop apagado).
 - Decisión del equipo (2026-12-01): el perfil se mantiene en simulación por ahora (D017); pasar a GitHub Actions se evaluará si hay tiempo.
+- Tercer análisis: Sonar no acepta la whitelist como saneamiento (el valor sigue derivando del backend). `jobTag` pasa a ser un identificador aleatorio local por ejecución (`randomBytes`), de modo que ningún nombre de contenedor/volumen deriva de datos remotos; el id del job queda en logs.
 
 ### S017 · 2026-12-01 · Integración de líneas paralelas
 

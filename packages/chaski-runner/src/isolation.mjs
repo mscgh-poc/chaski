@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 // Isolation rules shared by every container the runner starts (H06.1).
 
 /** Pinned image (same base as the generated service Dockerfile). */
@@ -20,17 +21,15 @@ export function sanitizedEnv(env = process.env, extra = {}) {
   return { ...clean, ...extra };
 }
 
+const runTags = new WeakMap();
 /**
- * Docker-safe tag for a job attempt, rebuilt from the backend response with a
- * character whitelist and an integer attempt (never the raw values).
+ * Docker-safe tag for one execution, generated locally by the runner. Container
+ * and volume names never derive from backend data (job id/attempt), so nothing
+ * from a remote response can reach docker arguments through a name.
  */
 export function jobTag(job) {
-  const hex = String(job?.id ?? '').toLowerCase().replace(/[^a-f0-9]/g, '').slice(0, 8);
-  const raw = String(job?.attempt ?? '');
-  const attempt = /^\d{1,4}$/.test(raw) ? Number(raw) : Number.NaN;
-  if (hex.length !== 8 || !Number.isInteger(attempt) || attempt < 1 || attempt > 1000)
-    throw new Error('Identificador de job inválido.');
-  return `${hex}-${attempt}`;
+  if (!runTags.has(job)) runTags.set(job, randomBytes(6).toString('hex'));
+  return runTags.get(job);
 }
 
 export function isSecretName(name) {

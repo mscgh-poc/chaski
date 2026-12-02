@@ -27,11 +27,13 @@ test('container arguments enforce isolation and limits', () => {
   assert.throws(() => containerArgs({ name: 'chaski-job-11111111-1', image: DEFAULT_IMAGE, workspace: 'chaski-ws-11111111-1', limits: job.limits, command: [], network: 'host' }));
 });
 
-test('job tags are rebuilt from whitelisted characters and an integer attempt', () => {
-  assert.equal(jobTag({ id: job.id, attempt: 2 }), '11111111-2');
-  assert.throws(() => jobTag({ id: 'zz;rm -rf', attempt: 1 }));
-  assert.throws(() => jobTag({ id: job.id, attempt: '1; docker run' }));
-  assert.throws(() => jobTag({ id: job.id, attempt: 0 }));
+test('job tags are local random values, stable per job and unrelated to backend data', () => {
+  const a = { id: job.id, attempt: 1 };
+  const b = { id: job.id, attempt: 1 };
+  assert.match(jobTag(a), /^[a-f0-9]{12}$/);
+  assert.equal(jobTag(a), jobTag(a));
+  assert.notEqual(jobTag(a), jobTag(b));
+  assert.ok(!jobTag({ id: 'zz;rm -rf /', attempt: '1; x' }).includes(';'));
 });
 
 test('host tool environment drops platform secrets and the runner token', () => {
