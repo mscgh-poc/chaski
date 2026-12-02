@@ -1,0 +1,25 @@
+name: chaski-apiops
+x-check: &check
+  network_mode: none
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - .:/work:ro
+  working_dir: /work
+  tmpfs:
+    - /tmp
+services:
+  spectral:
+    <<: *check
+    image: stoplight/spectral:6.15.0@sha256:b3d5a530f83c4a72df69e682c5ac928bc9821b5ca3c42529e81d926c80fa50ab
+    command: [lint, openapi.json, --ruleset, .spectral.yaml, --fail-severity, warn]
+  diff:
+    <<: *check
+    image: tufin/oasdiff:v1.41.0@sha256:cb7cd2acde680a724c9d08c27bc687c83628c02c5869ead033b857935fb4e9f4
+    command: [breaking, baseline/openapi.json, openapi.json, --fail-on, WARN]
+  node:
+    <<: *check
+    image: node:24.22.0-trixie-slim@sha256:a6155384446670e9719bdc4fd0ebe4d4b29fb32a8d6aa523da3547a6cfbcf22c
+    user: node
+    command: [node, --test, test/contract.test.mjs]

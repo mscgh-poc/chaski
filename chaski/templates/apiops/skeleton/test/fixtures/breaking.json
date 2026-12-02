@@ -1,0 +1,30 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Chaski Items API",
+    "version": "1.1.0",
+    "description": "Contrato local de referencia para APIOps.",
+    "contact": {
+      "name": "Chaski development",
+      "url": "https://github.com/mscgh-poc/chaski"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Referencia local, sin gateway publicado"
+    }
+  ],
+  "tags": [
+    {
+      "name": "items",
+      "description": "Consulta de items de demostración"
+    }
+  ],
+  "security": [],
+  "paths": {}
+}

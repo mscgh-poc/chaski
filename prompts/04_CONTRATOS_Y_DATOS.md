@@ -138,6 +138,21 @@ La matriz del informe agrupa algunos eventos; aquí se añaden eventos de cierre
 
 Estas rutas requieren identidad Backstage salvo el protocolo runner, que usa el token propio del runner.
 
+### Avance implementado H07–H11 (2026-12-02)
+
+| Método/ruta (prefijo `/api/chaski`) | Comportamiento y alcance |
+|---|---|
+| GET `/evidence/runs/:id/receipt` | Recibo REAL_LOCAL con manifiesto y hashes tras comprobar integridad y acceso; listado `/evidence/runs` devuelve `{items}`. |
+| GET/POST `/delivery-demos` | Lista/crea entregas SIMULATED; creación con `sourceRunId` e `Idempotency-Key`, evidencia PASS íntegra y hold. |
+| POST `/delivery-demos/:id/actions` | `action`, `revision` y `subjectDigest` para aprobación; control de concurrencia, permisos y transición. Nunca despliega. |
+| POST `/fix/proposals` | Desarrollador/operador; `provider: fixture` SIMULATED u `ollama` local opcional, `context`; propuesta acotada sin aplicar. |
+| POST `/operations/validate-manifests` | Operador; `{manifests}` JSON, validación estática local, no OPA ni aplicación. |
+| POST `/operations/campaign-plans` | Operador; `{repositoryIds,image}` por digest e `Idempotency-Key`; snapshot persistente PLAN_ONLY, sin PR ni ejecución. |
+
+Los endpoints proyectados `/deployments`, `/fix/pr` y `/operations/campaigns` no se
+consideran implementados por estas rutas. Alcance y límites en
+[bloqueos H07–H11](../bloqueante/RESUMEN_H07_H11.md).
+
 Error uniforme: `code`, `message`, `correlationId`, `details` redactados. 400 esquema inválido; 401 sin identidad; 403 sin permiso; 404 inaccesible/inexistente según política; 409 precondición/cambio concurrente; 429 rate limit; 503 capacidad indisponible. Endpoint runner no autoriza por token de usuario común. Ningún endpoint acepta paths arbitrarios, kubecontexts libres o URLs DAST proporcionadas sin validación.
 
 ## Credenciales del runner y separación de capacidades

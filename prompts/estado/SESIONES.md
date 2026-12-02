@@ -2,6 +2,46 @@
 
 ## Formato de entrada
 
+### S023 · 2026-12-02 · H12.2 base APIOps local
+
+- Se continúa por petición explícita con una unidad independiente de H12 sin dar
+  por cerrados H07–H11. Se preserva la rama y el árbol modificado; sin rebase/push/PR.
+- Base ejecutable `chaski/templates/apiops/skeleton`: OpenAPI 3.0.3 con base y revisión,
+  Spectral 6.15.0 y oasdiff 1.41.0 por digest, API HTTP Node 24 y política de versión.
+- `Test-Contract.ps1` pasa. `apiops-smoke.ps1`: 6 comprobaciones Docker pasan,
+  incluyendo eliminación de ruta rechazada, ejemplo inválido rechazado y 2 pruebas
+  Node de HTTP real/política de versión. Evidencia local `H12.2/checks.json` y logs.
+- Sin red durante controles, sin dependencias Node Windows ni puertos/volúmenes
+  nuevos persistentes. Descarga inicial de herramientas desde registros públicos.
+- H12 PARCIAL: todavía no hay Template/catálogo/pipeline APIOps, Functions/Azurite
+  ni gateway Nginx. Actualizado `bloqueante/RESUMEN_H07_H11.md` como pidió el usuario.
+
+### S022 · 2026-12-02 · Avance hasta H11 y límites explícitos
+
+- H07: API de recibo con hashes externos, arreglo del listado para UI, rechazo de evidencia corrupta y ausencia de digest sin inventar uno.
+- H08/H09 D017: entrega demo persistente, hold de evidencia, idempotencia/revisión, DAST sintético, promoción, aprobación distinta/expirable/por sujeto y fallo terminal con rollback/escalado. UI y auditoría; ninguna mutación Kubernetes ni scan ZAP.
+- H10: interfaz de propuestas, provider fixture SIMULATED y Ollama local opcional, límites de contexto/respuesta, redacción y parser de diff acotado; sin aplicación/PR ni fallback cloud.
+- H11: validación estática local de manifiestos y snapshot persistente/auditado de campañas; no se presentan como OPA, PR ejecutado ni rotación real.
+- TypeScript pasa; 13 pruebas dirigidas backend y 2 frontend pasan con Node 24 portátil; lint frontend sin errores. Docker se recuperó: migraciones PostgreSQL y UI comprobadas con `delivery-smoke.mjs`, login real operator/approver/viewer, idempotencia y aprobación distinta, plan sobre dos repos y permisos negativos. Entrega/DAST siempre SIMULATED; no se ejecutó despliegue.
+- Pendientes y requisitos reales en `bloqueante/RESUMEN_H07_H11.md`. Hitos reales permanecen parciales; las pruebas de fixture no los cierran.
+- Cierre técnico: imagen Docker reconstruida y Backstage recreado; tres servicios saludables, frontend/backend HTTP 200 y 13/13 pruebas backend dentro de la imagen final. Volúmenes preservados; sin push/PR ni rebase del árbol modificado.
+
+### S021 · 2026-12-02 · Login Docker y aceptación H07 SIMULATED
+
+- Chromium instalado para validación dentro del contenedor; helper OIDC admite entorno inyectado sin exigir archivo `.env` en la imagen. Nuevo smoke de consulta sin imprimir tokens ni resultados crudos.
+- Login operador real, repositorios/motor/evidencias autorizados OK. Base de este equipo: dos demos, un contrato SUCCEEDED, cero pipelines reales; runner deshabilitado y sin token.
+- `evidence-smoke` pasa: tres ZIP SIMULATED, verificador externo, bytes alterados rechazados, descarga UI, auditoría, aislamiento viewer y hashes conservados frente a la ejecución anterior.
+- Gate endurecido: findings ausentes y dos Trivy de la misma fase producen ERROR. Pruebas dirigidas dentro de Docker: 12/12.
+- Pendiente H06.4: configurar el runner y su ejecución local compatible con Docker; después realizar pipelines PASS/FAIL y comprobar statuses. No se atribuyen scans a los escenarios SIMULATED.
+
+### S020 · 2026-12-02 · Pila íntegra en Docker Desktop
+
+- Compose raíz incluye el Compose local con proyecto único `chaski-local`; reutiliza PostgreSQL/Keycloak existentes. Backstage ejecuta frontend/backend con Node 24.22.0 y dependencias Linux instaladas con lockfile inmutable.
+- `.env`, dependencias Windows, runtime y evidencia fuera del contexto de build; secretos inyectados al iniciar. Bridge TCP interno conserva el issuer Keycloak localhost sin modificar el realm.
+- Verificado: imagen construida, tres servicios saludables, HTTP 200 frontend/backend y discovery OIDC; reinicio Backstage conserva conexión PostgreSQL. Pila antigua en 7007 detenida, volúmenes y contenedores preservados.
+- H06/H07: 3 suites/15 pruebas dirigidas pasan dentro del contenedor. No se equiparan con scans ni statuses GitHub reales. Login completo y publicación de status siguen pendientes.
+- Guía PowerShell: `chaski/docs/docker-local.md`. No se requiere cambiar Node de Windows.
+
 ### S018 · 2026-12-01 · Hallazgos SonarCloud del PR #1
 
 - El PR #1 falló el check externo **SonarCloud Code Analysis** (proyecto `mscgh-poc_chaski2`, app instalada en la organización; no es un workflow del repo): «Security Rating on New Code» C. Cinco hallazgos de flujo de datos: S7044/S8476 en `packages/chaski-runner/src/main.mjs` y `chaski/scripts/engine-pr-demo.mjs` (URL con datos externos) y S6350 en `packages/chaski-runner/src/process.mjs` (argumentos de comandos).

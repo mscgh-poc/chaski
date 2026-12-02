@@ -167,6 +167,15 @@ export function collectRunnerGateTools(result: any): ToolResult[] {
       scans?.source?.findingsTruncated || scans?.image?.findingsTruncated;
     const complete =
       !truncated &&
+      Array.isArray(scans?.source?.findings) &&
+      (tool !== 'trivy' ||
+        (Array.isArray(scans?.image?.findings) &&
+          sourceTools.filter(
+            (item: any) => item.tool === 'trivy' && item.target === 'fs',
+          ).length === 1 &&
+          imageTools.filter(
+            (item: any) => item.tool === 'trivy' && item.target === 'image',
+          ).length === 1)) &&
       entries.length === expected &&
       entries.every((item: any) => item.status === 'OK');
     reports.push({
@@ -273,11 +282,7 @@ export async function sealRunnerEvidence(
   if (existing) return;
   const result = JSON.parse(job.result);
   const reports = collectRunnerGateTools(result);
-  const decision = evaluateGate(
-    job.head_sha,
-    result.image?.id ?? `sha256:${'0'.repeat(64)}`,
-    reports,
-  );
+  const decision = evaluateGate(job.head_sha, result.image?.id ?? '', reports);
   const report = {
     origin: 'REAL_LOCAL',
     runId: jobId,
@@ -454,7 +459,16 @@ export async function exportRunnerEvidence(
     throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no encontrada.');
   if (row.purged_at)
     throw new BootstrapError(410, 'PURGED', 'Evidencia purgada por retención.');
-  const manifest = await verifyEvidence(root, row.bundle_id, row.manifest_hash);
+  let manifest;
+  try {
+    manifest = await verifyEvidence(root, row.bundle_id, row.manifest_hash);
+  } catch {
+    throw new BootstrapError(
+      409,
+      'INTEGRITY_FAILED',
+      'La evidencia no supera la verificación de integridad.',
+    );
+  }
   const file = path.join(root, row.bundle_id, 'bundle.zip');
   const stat = await fs.lstat(file);
   if (!stat.isFile() || stat.isSymbolicLink())

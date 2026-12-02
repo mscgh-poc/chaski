@@ -1,0 +1,15 @@
+extends: [spectral:oas]
+rules:
+  info-contact: error
+  operation-operationId: error
+  operation-description: error
+  oas3-valid-media-example: error
+  chaski-no-external-refs:
+    description: Contratos autocontenidos; no resolver URLs ni archivos externos.
+    given: "$..['$ref']"
+    resolved: false
+    severity: error
+    then:
+      function: pattern
+      functionOptions:
+        match: '^#/'

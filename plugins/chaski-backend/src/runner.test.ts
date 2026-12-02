@@ -1,4 +1,7 @@
 import knex, { Knex } from 'knex';
+import express from 'express';
+import request from 'supertest';
+import { createRouter } from './router';
 import path from 'node:path';
 import os from 'node:os';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -203,6 +206,41 @@ describe('runner protocol with real SQL (H06.1)', () => {
     const archive = await exportRunnerEvidence(db, root, identity, claimed!.id);
     expect(archive.zip.readUInt32LE(0)).toBe(0x04034b50);
     expect(archive.manifest.origin).toBe('REAL_LOCAL');
+    const app = express().use(
+      await createRouter({
+        database: db,
+        mode: 'local',
+        evidenceRoot: root,
+        identify: async () => identity,
+      }),
+    );
+    const listing = await request(app).get('/evidence/runs').expect(200);
+    expect(listing.body.items).toEqual([
+      expect.objectContaining({ job_id: claimed!.id }),
+    ]);
+    const receipt = await request(app)
+      .get(`/evidence/runs/${claimed!.id}/receipt`)
+      .expect(200);
+    expect(receipt.body).toMatchObject({
+      manifestHash: archive.manifestHash,
+      zipHash: archive.zipHash,
+      origin: 'REAL_LOCAL',
+    });
+    const denied = express().use(
+      await createRouter({
+        database: db,
+        mode: 'local',
+        evidenceRoot: root,
+        identify: async () => ({
+          userEntityRef: 'user:default/outsider',
+          ownershipEntityRefs: [],
+        }),
+      }),
+    );
+    const hidden = await request(denied).get(
+      `/evidence/runs/${claimed!.id}/receipt`,
+    );
+    expect(hidden.status).toBe(404);
 
     await db('runner_evidence')
       .where({ job_id: claimed!.id })

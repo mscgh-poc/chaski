@@ -34,7 +34,7 @@ function stop(code) {
 }
 
 try {
-  loadEnvFile({ required: true });
+  loadEnvFile({ required: process.env.CHASKI_CONTAINER !== '1' });
   const environmentProblems = requiredEnvironmentProblems();
   if (environmentProblems.length)
     throw new Error(environmentProblems.join('\n'));
@@ -44,7 +44,7 @@ try {
   );
   if (!nodeSatisfiesEngine(process.version, packageJson.engines.node)) {
     throw new Error(
-      `Node ${process.version} no cumple engines (${packageJson.engines.node}).`,
+      `Node ${process.version} no cumple engines (${packageJson.engines.node}). Para ejecutar sin Node del host: docker compose --env-file .env up -d --build`,
     );
   }
   if (!fs.existsSync(path.join(rootDir, 'node_modules/@backstage/cli'))) {

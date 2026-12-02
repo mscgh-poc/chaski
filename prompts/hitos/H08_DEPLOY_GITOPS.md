@@ -1,5 +1,10 @@
 # H08 · Despliegue real en Kubernetes local y reconciliación
 
+**Avance 2026-12-02:** perfil demostrativo D017 implementado en `deliveryDemo.ts`
+y el portal, con persistencia/revisión/idempotencia/auditoría. Es SIMULATED y no ejecuta
+GitOps ni Kubernetes. Los criterios reales de abajo siguen pendientes; consultar
+[pendientes H07–H11](../../bloqueante/RESUMEN_H07_H11.md).
+
 **Dependencias:** H07.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 02_ARQUITECTURA.md · 04_CONTRATOS_Y_DATOS.md · 05_SEGURIDAD_Y_GATES.md.
 
@@ -31,4 +36,4 @@ Entregables: infraestructura kind, chart aplicado, repositorio desired-state, re
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

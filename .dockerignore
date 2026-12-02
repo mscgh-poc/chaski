@@ -4,3 +4,12 @@
 node_modules
 packages/*/node_modules
 *.local.yaml
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+dist-types
+chaski/runtime
+chaski/evidence
+**/*.log

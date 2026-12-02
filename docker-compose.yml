@@ -1,46 +1,5 @@
-services:
-  postgres:
-    image: postgres:16-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: backstage
-      POSTGRES_USER: backstage
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-backstage-local}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U backstage -d backstage"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-
-  backstage:
-    build:
-      context: .
-      dockerfile: packages/backend/Dockerfile
-    image: chaski-backstage:local
-    # Docker runs the backend with NODE_ENV=production. This final config layer
-    # enables guest sign-in for the local-only Compose setup.
-    command:
-      - node
-      - packages/backend
-      - --config
-      - app-config.yaml
-      - --config
-      - app-config.production.yaml
-      - --config
-      - app-config.docker.yaml
-    restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    environment:
-      POSTGRES_HOST: postgres
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: backstage
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-backstage-local}
-    ports:
-      - "7007:7007"
-
-volumes:
-  postgres-data:
+﻿# Single project: preserve chaski-local PostgreSQL and Keycloak volumes.
+name: chaski-local
+include:
+  - path: chaski/infra/compose.yaml
+    env_file: .env

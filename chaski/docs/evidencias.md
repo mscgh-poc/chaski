@@ -1,5 +1,11 @@
 # Evidencias de producto — H07 en desarrollo
 
+Actualización H07: el listado REAL_LOCAL entrega `{items}` como espera el portal.
+`GET /api/chaski/evidence/runs/:id/receipt` y el botón **Descargar recibo** entregan
+manifestHash/zipHash externos tras verificar integridad, con el mismo alcance que ZIP.
+Permite usar `verify-evidence.mjs zip archivo.zip recibo.json` sin conexión al backend.
+No se sustituye un digest ausente por un digest sintético.
+
 Política D017: se podrán sellar bundles de escenarios simulados, siempre con
 origen SIMULATED en manifiesto, resumen, UI y exportación. Un hash verifica los
 bytes y no prueba ejecución real de scanners. La implementación integra este

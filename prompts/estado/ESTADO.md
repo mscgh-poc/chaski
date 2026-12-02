@@ -1,5 +1,33 @@
 # Estado persistente de implementación
 
+**Alcance ampliado H07–H11 (2026-12-02):** H07 añade recibo verificable y corrige
+listado REAL_LOCAL. H08/H09 tienen API y pantalla de escenarios SIMULATED persistentes
+con promociones/aprobación/escalado; Kubernetes y ZAP reales siguen pendientes.
+H10 añade propuestas fixture/Ollama local opcional y límites de diff; no aplica cambios.
+H11 añade validación estática local y planes persistentes de campaña; ejecución/rotación
+pendientes. No se declaran estos hitos reales HECHO. Informe consolidado:
+[bloqueos y pendientes H07–H11](../../bloqueante/RESUMEN_H07_H11.md).
+
+Comprobado en Docker con PostgreSQL y OIDC operator/approver/viewer: migraciones,
+pantallas, idempotencia, promoción demo, aprobación distinta, plan sobre dos repos
+y denegaciones de permisos. TypeScript, 13 pruebas backend y 2 frontend pasan.
+Docker se recuperó tras una interrupción temporal; no es un bloqueo vigente.
+
+**Validación posterior 2026-12-02:** login OIDC real dentro de Docker y consultas de
+operador OK. H07 SIMULATED: ZIP/UI/verificador/auditoría/permisos y persistencia de
+hashes tras reinicio comprobados. Esta base tiene dos demos y solo un job de contrato;
+no hay pipelines reales ni token/configuración del runner. H06.4 real sigue pendiente
+de preparar ese runner local. Corregido gate para rechazar hallazgos ausentes y fases
+Trivy duplicadas (12 pruebas gate/runner pasan). No se publicó un status de calidad.
+
+**Actualización 2026-12-02 — Docker local:** frontend/backend ejecutados en el servicio
+Backstage de `chaski-local` con Node 24.22.0 Linux, sin Node Windows. Se reutilizaron
+PostgreSQL/Keycloak y sus volúmenes. Los tres servicios están saludables; 3000/7008
+HTTP 200 y discovery OIDC interno 200, también tras reiniciar Backstage. H06/H07:
+15 pruebas dirigidas pasan dentro de Docker; login completo y status GitHub real
+siguen pendientes. Arranque: [docker-local.md](../../chaski/docs/docker-local.md).
+El bloqueo histórico de Docker apagado queda resuelto.
+
 **Fecha:** 2026-12-01 (integración de líneas paralelas, D021).
 **Política vigente:** AGENTS.md: Free Tier y herramientas locales, demos públicas, Markdown sincronizado; D017 permite simulaciones etiquetadas SIMULATED y D021 fija que la ejecución real local disponible es la fuente del gate. Repositorio principal sin cambio de visibilidad.
 **Trabajo actual:** checkout actualizado a `e0697a9` (main limpio tras pull); rama de trabajo `chaski/h06-h07-real-evidence`. H06.1–H06.3 reales y laboratorio SIMULATED conviven; H06.4 y H07 real en implementación.
@@ -21,11 +49,11 @@
 | H05  | HECHO     | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b)                                                                                           |
 | H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 implementado en rama, pendiente validación real de status PASS/FAIL; H06.5 omitido según D017/D021 (Sonar no requerido); simulaciones solo complemento SIMULATED                                               |
 | H07  | EN_CURSO  | Evidencia REAL_LOCAL con ZIP determinístico, hash persistido, auditoría, exportación/control de acceso y retención explícita con holds implementados en rama; faltan migración y smokes de reinicio/verificador externo con runs reales |
-| H08  | PENDIENTE | Kubernetes y GitOps                                                                                                                                                                                                                     |
-| H09  | PENDIENTE | DAST, promociones y rollback                                                                                                                                                                                                            |
-| H10  | PENDIENTE | Chaski Fix                                                                                                                                                                                                                              |
-| H11  | PENDIENTE | Operaciones                                                                                                                                                                                                                             |
-| H12  | PENDIENTE | Functions y APIOps                                                                                                                                                                                                                      |
+| H08  | PARCIAL | Entregas demo persistentes comprobadas; Kubernetes/GitOps real pendiente |
+| H09  | PARCIAL | Promoción/aprobación demo comprobada; ZAP y rollback real pendientes |
+| H10  | PARCIAL | Propuestas fixture y adaptador Ollama; aplicación/PR/reanálisis pendientes |
+| H11  | PARCIAL | Validación estática y plan de campaña comprobados; PRs/rotación/OPA pendientes |
+| H12  | PARCIAL | H12.2 base OpenAPI/Spectral/oasdiff y HTTP real: seis checks Docker pasan; Template/catálogo/pipeline, Functions y gateway pendientes |
 | H13  | PENDIENTE | Métricas                                                                                                                                                                                                                                |
 | H14  | PENDIENTE | Demo integral y entrega                                                                                                                                                                                                                 |
 

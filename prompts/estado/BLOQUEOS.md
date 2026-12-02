@@ -1,4 +1,4 @@
-﻿# Bloqueos y requisitos pendientes
+# Bloqueos y requisitos pendientes
 
 B004 RESUELTO: identidad/publicación verificadas. B005 RESUELTO con alternativa gratuita: demo pública y protección VERIFIED por GET. La limitación del repo privado se conserva como historial; no bloquea el desarrollo ni requiere planes de pago o credenciales nuevas.
 
@@ -57,8 +57,19 @@ Resuelto en S008: token configurado, identidad verificada y publicación privada
 - El listener 11434 no confirma Ollama ni un modelo disponible.
 - Estado: CERRADO para H01.1; revisar de nuevo cada puerto en su hito correspondiente.
 
-## Activo · Validación local H06.4/H07
+## Resuelto 2026-12-02 · Servicios locales H06.4/H07
+
+Docker Linux y la pila `chaski-local` ya están saludables. Frontend/backend y discovery
+OIDC comprobados; 15 pruebas H06/H07 pasan dentro del contenedor. El registro siguiente
+describe el bloqueo anterior, ya resuelto. Pendiente validar login y status GitHub real.
 
 - Docker Desktop no está disponible en el entorno (`dockerDesktopLinuxEngine` ausente); PostgreSQL 5433 y backend 7008 tampoco escuchan.
 - Impacto limitado a migración aplicada en backend activo, smoke de job real, reinicio y status GitHub PASS/FAIL.
 - Código, TypeScript, lint y pruebas dirigidas continúan sin esos servicios. Instrucciones para reanudar: [H06_H07_VALIDACION_SERVICIOS_LOCALES.md](../../bloqueante/H06_H07_VALIDACION_SERVICIOS_LOCALES.md).
+
+## Situación vigente H07–H11 · 2026-12-02
+
+[Informe consolidado](../../bloqueante/RESUMEN_H07_H11.md): Docker recuperado y
+OIDC/migraciones/UI comprobados. Faltan runs reales del runner en esta base y modelo
+Ollama local configurado; el informe distingue estos requisitos del trabajo de
+implementación pendiente que corresponde al agente. No requiere planes de pago.

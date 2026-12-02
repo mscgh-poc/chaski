@@ -103,6 +103,10 @@ export const chaskiPlugin = createBackendPlugin({
               '../../chaski/evidence/bundles',
             ),
             githubSettings: github,
+            fixSettings: {
+              enabled: config.getOptionalBoolean('chaski.fix.enabled') ?? false,
+              model: config.getOptionalString('chaski.fix.model'),
+            },
             mode: config.getOptionalString('chaski.mode') ?? 'local',
             publish: (operationId, taskId, identity) =>
               publishBootstrap({

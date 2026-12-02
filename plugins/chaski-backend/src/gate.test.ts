@@ -82,6 +82,13 @@ describe('runner gate report mapping (fixtures only)', () => {
   });
 
   it('fails closed on missing/truncated scanner reports and preserves blocking findings', () => {
+    const absent = result();
+    delete absent.scans.source.findings;
+    expect(evaluateGate(sha, absent.image.id, collectRunnerGateTools(absent)).decision).toBe('ERROR');
+    const duplicatedPhase = result();
+    duplicatedPhase.scans.source.tools.push({ tool: 'trivy', target: 'fs', status: 'OK' });
+    duplicatedPhase.scans.image.tools = [];
+    expect(evaluateGate(sha, duplicatedPhase.image.id, collectRunnerGateTools(duplicatedPhase)).decision).toBe('ERROR');
     const incomplete = result();
     incomplete.scans.image.tools = [];
     expect(

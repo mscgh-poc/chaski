@@ -1,5 +1,10 @@
 # H11 · Golden Path de mantenimiento y políticas IaC
 
+**Avance 2026-12-02 — PARCIAL:** plan de campaña persistente/auditado/idempotente y
+validador estático local de manifiestos con UI implementados. Plan no ejecutable;
+faltan PRs, rotación real y OPA/Conftest. El validador nativo no se denomina admission.
+Ver [guía actual](../../chaski/docs/fix-operaciones.md) e [informe](../../bloqueante/RESUMEN_H07_H11.md).
+
 > Política vigente D021: priorizar Free Tier y herramientas locales gratuitas. H06/H07 usan resultados reales locales cuando están disponibles; los datos SIMULATED nunca autorizan operaciones reales.
 
 **Dependencias:** H10 (flujo completo), H09 para operaciones.  
@@ -33,4 +38,4 @@ Entregables: pantalla de operaciones, plan/ejecución de campaña, flujo de rota
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

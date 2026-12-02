@@ -7,6 +7,13 @@
 
 ## Objetivo y subtareas
 
+**Avance 2026-12-02 — H12.2 PARCIAL:** base ejecutable en
+`chaski/templates/apiops/skeleton`: OpenAPI versionado, Spectral/oasdiff por digest,
+política de major explícito y API HTTP real con pruebas. Comandos PowerShell en su
+README. No está registrada como Template ni conectada al gate/publicación del portal.
+H12.1 y H12.3 siguen pendientes. Resultado y límites también en
+[el informe solicitado](../../bloqueante/RESUMEN_H07_H11.md#avance-h12).
+
 Demostrar que Chaski es extensible y que los tres arquetipos del informe tienen un recorrido concreto.
 
 ### H12.1 · Function local
@@ -33,4 +40,4 @@ Entregables: dos templates nuevos, imágenes/configuración local, tests por arq
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

@@ -8,9 +8,14 @@
       "properties": {
         "mode": {
           "type": "string",
-          "enum": [
-            "local"
-          ]
+          "enum": ["local"]
+        },
+        "fix": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "model": { "type": "string" }
+          }
         },
         "github": {
           "type": "object",
@@ -49,11 +54,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "enum": [
-                  "build",
-                  "scan",
-                  "deploy"
-                ]
+                "enum": ["build", "scan", "deploy"]
               }
             }
           }

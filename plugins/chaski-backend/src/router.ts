@@ -1,4 +1,11 @@
 import express from 'express';
+import { planMaintenance } from './maintenance';
+import { proposeFix, validateManifests } from './assistance';
+import {
+  listDeliveryDemos,
+  createDeliveryDemo,
+  advanceDeliveryDemo,
+} from './deliveryDemo';
 import Router from 'express-promise-router';
 import type { Knex } from 'knex';
 import { publishBootstrap } from './publish';
@@ -54,6 +61,7 @@ export async function createRouter({
   publish,
   evidenceRoot,
   githubSettings = { enabled: false },
+  fixSettings = { enabled: false },
   identify = async () => {
     throw new BootstrapError(401, 'UNAUTHORIZED', 'Inicia sesión.');
   },
@@ -61,6 +69,7 @@ export async function createRouter({
   database: Knex;
   evidenceRoot?: string;
   githubSettings?: GithubSettings;
+  fixSettings?: { enabled: boolean; model?: string };
   mode: string;
   github?: GithubSettings;
   runner?: RunnerSettings;
@@ -160,9 +169,99 @@ export async function createRouter({
     '/evidence/audit',
     respond(async req => auditSnapshot(database, await identify(req))),
   );
+  router.post(
+    '/operations/campaign-plans',
+    respond(async req =>
+      planMaintenance(
+        database,
+        await identify(req),
+        req.get('Idempotency-Key'),
+        req.body,
+      ),
+    ),
+  );
+  router.get(
+    '/delivery-demos',
+    respond(async req => ({
+      items: await listDeliveryDemos(database, await identify(req)),
+    })),
+  );
+  router.post(
+    '/fix/proposals',
+    respond(async req =>
+      proposeFix(await identify(req), req.body, fixSettings),
+    ),
+  );
+  router.post(
+    '/operations/validate-manifests',
+    respond(async req => {
+      const identity = await identify(req);
+      if (
+        !identity.ownershipEntityRefs.includes(
+          'group:default/chaski-operations',
+        )
+      )
+        throw new BootstrapError(403, 'FORBIDDEN', 'Se requiere operador.');
+      return validateManifests(req.body?.manifests);
+    }),
+  );
+  router.post(
+    '/delivery-demos',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      return createDeliveryDemo(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.get('Idempotency-Key'),
+        req.body?.sourceRunId,
+      );
+    }),
+  );
+  router.post(
+    '/delivery-demos/:id/actions',
+    respond(async req =>
+      advanceDeliveryDemo(
+        database,
+        await identify(req),
+        req.params.id,
+        req.body,
+      ),
+    ),
+  );
   router.get(
     '/evidence/runs',
-    respond(async req => listRunnerEvidence(database, await identify(req))),
+    respond(async req => ({
+      items: await listRunnerEvidence(database, await identify(req)),
+    })),
+  );
+  router.get(
+    '/evidence/runs/:id/receipt',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      const bundle = await exportRunnerEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+      );
+      return {
+        origin: 'REAL_LOCAL',
+        manifest: bundle.manifest,
+        manifestHash: bundle.manifestHash,
+        zipHash: bundle.zipHash,
+      };
+    }),
   );
   router.post(
     '/evidence/runs/:id/recover',

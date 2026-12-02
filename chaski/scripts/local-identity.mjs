@@ -3,7 +3,7 @@ import { loadEnvFile } from './common.mjs';
 
 /** Real browser OIDC for local verification; never stores tokens. */
 export async function withLocalIdentity(username, operation) {
-  loadEnvFile({ required: true });
+  loadEnvFile({ required: process.env.CHASKI_CONTAINER !== '1' });
   const frontend = `http://localhost:${process.env.CHASKI_FRONTEND_PORT}`;
   const backend = `http://localhost:${process.env.CHASKI_BACKEND_PORT}`;
   const browser = await chromium.launch({ headless: true });

@@ -1,5 +1,10 @@
 # H10 · Remediación asistida y reanálisis en bucle cerrado
 
+**Avance 2026-12-02 — PARCIAL:** propuestas fixture y adaptador Ollama local opcional,
+límites de contexto/respuesta/diff, rutas restringidas y UI de revisión implementados.
+Sin modelo local comprobado, aplicación del parche, PR o reanálisis. RF13 no cumplido.
+Ver [guía actual](../../chaski/docs/fix-operaciones.md) e [informe](../../bloqueante/RESUMEN_H07_H11.md).
+
 **Dependencias:** H09.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 05_SEGURIDAD_Y_GATES.md · 04_CONTRATOS_Y_DATOS.md · 07_PRUEBAS_Y_EVIDENCIAS.md.
 
@@ -33,4 +38,4 @@ Usar error pequeño reproducible del servicio, por ejemplo validación incorrect
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

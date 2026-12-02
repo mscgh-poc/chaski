@@ -1,5 +1,8 @@
 # Arranque local de Chaski
 
+**Ruta recomendada sin Node en Windows:** [Docker Desktop y Compose](docker-local.md).
+Los comandos Node de este documento corresponden al modo alternativo con procesos en el host.
+
 Este perfil ejecuta PostgreSQL 16 en Docker, limitado a `127.0.0.1`; la aplicación y el backend se ejecutan desde los workspaces Backstage `app` y `backend`. No levanta Azure, GitHub, SonarQube ni Ollama. El catálogo y la identidad local se activan por separado cuando se necesitan.
 
 ## Requisitos

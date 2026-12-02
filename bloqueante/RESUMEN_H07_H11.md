@@ -1,0 +1,135 @@
+# Bloqueos encontrados y trabajo pendiente · H07–H12
+
+Fecha: 2026-12-02. Este documento distingue funciones implementadas de aceptación
+real pendiente. Avanzar hasta H11 no significa que los cinco hitos estén HECHO.
+No se cambiaron visibilidades de repositorios, no se borraron volúmenes y no se
+contrataron servicios. Las demos no autorizan despliegues ni gates reales.
+
+## Lo entregado
+
+| Hito | Implementado | Estado de aceptación |
+|---|---|---|
+| H07 | Sellado, hashes, ZIP, auditoría, permisos, retención, holds, recibo externo y UI REAL_LOCAL; corrección de listado API | Demo SIMULATED validada en vivo; real PARCIAL |
+| H08 | Flujo persistente de entregas SIMULATED, idempotencia, evidencia protegida y revisiones | Perfil demo implementado; Kubernetes/GitOps real PENDIENTE |
+| H09 | Promociones demo con DAST sintético, aprobación distinta/vigente/por sujeto, fallos y rollback/escalado terminal | Perfil demo implementado; DAST/recuperación real PENDIENTE |
+| H10 | Provider fixture explícito, adaptador Ollama local opcional, respuesta acotada, parser conservador de diffs, pantalla de propuestas | PARCIAL; ninguna propuesta aplicada ni PR generado |
+| H11 | Validador estático local de manifiestos y plan persistente/auditado de campaña sobre repos gestionados | PARCIAL; sin ejecución de campaña, rotación ni OPA |
+
+## Bloqueos del entorno encontrados
+
+1. **Node 22 de Windows incompatible con dependencias nativas existentes.** Resuelto
+   para la aplicación con Node 24.22.0 dentro de Docker. Para pruebas cuando Docker
+   no está disponible se usó el Node 24 portátil ya instalado; el arranque de la
+   aplicación no depende de él.
+2. **Docker Linux dejó de responder durante esta sesión. RESUELTO.** Se inició
+   Docker Desktop y se comprobaron las migraciones PostgreSQL y pantallas nuevas.
+   El smoke con operator/approver/viewer verificó idempotencia, promoción demo,
+   aprobación por otra identidad, permisos y replay de un plan sobre dos repos.
+3. **La base de este equipo no tiene pipelines reales.** Tiene dos demos y un job
+   de contrato; no está habilitado/configurado el token del runner. Los resultados
+   históricos de otra máquina no existen aquí y no se fabricaron para cerrar H07.
+4. **Ollama no está configurado en Chaski.** El provider permanece deshabilitado
+   por defecto. Hace falta un modelo local disponible y probar una propuesta real.
+   No se descarga un modelo ni se usa cloud como fallback.
+
+## Trabajo de implementación que todavía falta (no es algo que el usuario deba programar)
+
+- **H07:** transportar y sellar los reportes nativos completos del runner (JUnit,
+  SARIF, CycloneDX), obtener runs reales sano/fallido y comprobar recuperación en
+  PostgreSQL. Los bundles actuales reales contienen resumen estructurado, no todos
+  los artefactos nativos. Añadir auditoría de los demás eventos de producto existentes.
+- **H08:** instalar/preparar kind, kubecontext/RBAC restringidos, cargar imagen por
+  digest, Git bare local y reconciliador de estado deseado, detectar/corregir drift,
+  merge→pipeline→deploy y comprobar HTTP/version/SHA. Nada de esto se sustituye por
+  estados SIMULATED.
+- **H09:** ZAP Baseline y API Scan reales en instancia aislada, allowlist de destinos
+  y redirects; promoción de imagen sin reconstruir; aprobación ligada también a
+  política/configuración; sondas de 10 segundos, warmup/cooldown, incidentes y rollback
+  GitOps real. No se midió recuperación <2 minutos.
+- **H10:** contexto vinculado a un hallazgo del runner, provider Ollama probado,
+  worktree seguro y `git apply --check`, aplicación revisable, rama/PR sin automerge,
+  reanálisis completo y escalado de intentos fallidos. El parser actual revisa forma,
+  rutas y límites; no garantiza por sí mismo corrección semántica del parche.
+- **H11:** transformar el plan en diffs/lockfiles reales y PRs idempotentes por repo,
+  ejecución secuencial con resultados parciales; rotación de una credencial de workload
+  con prueba nueva/antigua; políticas OPA/Conftest y pruebas reales. El validador
+  `chaski-static-v1` no se presenta como OPA ni admission controller.
+
+## Qué debe aportar el usuario
+
+- Mantener Docker Desktop Linux disponible; ya comprobado en esta sesión.
+- Para probar Ollama: nombre de un modelo local instalado y accesible desde Docker.
+- Credenciales se mantienen en `.env` local; **no enviar tokens por chat**. La
+  configuración del runner y demás implementación pendiente puede prepararla el agente.
+- No se requiere plan de pago ni una decisión nueva para continuar: D017 permite
+  demos y D021 exige resultados reales cuando están disponibles. Ambos estados
+  se mantienen separados.
+
+## Comprobaciones realizadas
+
+- TypeScript y lint del frontend pasan; backend sin errores de lint (una advertencia
+  preexistente en `webhook.test.ts`). 13 pruebas dirigidas backend y 2 frontend pasan.
+- Imagen Docker reconstruida con el código nuevo y Backstage recreado sin tocar
+  los volúmenes. PostgreSQL, Keycloak y Backstage saludables; 3000/7008 HTTP 200.
+  Las mismas 13 pruebas backend pasan dentro de la imagen final.
+- `delivery-smoke.mjs` pasa dentro de Docker con OIDC real y PostgreSQL. Los pasos
+  de entrega y DAST son SIMULATED; los permisos, transacciones y validaciones sí se
+  ejecutan. Evidencia local: `chaski/evidence/dev-sessions/H07-H11/checks.json`.
+- No se hizo push ni PR: los cambios siguen en la rama local existente junto con
+  los cambios de Docker. No se ejecutó rebase sobre el árbol de trabajo modificado.
+
+## Reproducción PowerShell
+
+```powershell
+docker compose --env-file .env up -d --build
+docker compose ps
+Invoke-RestMethod http://localhost:7008/api/chaski/health
+docker compose exec -T -e CI=true backstage node .yarn/releases/yarn-4.13.0.cjs --cwd plugins/chaski-backend backstage-cli package test --runInBand --watch=false --runTestsByPath src/deliveryDemo.test.ts src/assistance.test.ts src/runner.test.ts
+```
+
+La reconstrucción aplica las migraciones `delivery_demo` y `maintenance_plan` sin
+borrar tablas existentes. No ejecutar `down -v`. Ver [entregas demo](../chaski/docs/entregas-demo.md),
+[Fix/operaciones](../chaski/docs/fix-operaciones.md) y [Docker local](../chaski/docs/docker-local.md).
+
+## Avance H12
+
+2026-12-02. Se conserva el nombre de este archivo a petición del usuario.
+**H12.2 PARCIAL:** base APIOps ejecutable en
+[`chaski/templates/apiops/skeleton`](../chaski/templates/apiops/skeleton/README.md).
+OpenAPI 3.0.3, base/revisión versionadas, ejemplos, Spectral 6.15.0 y oasdiff 1.41.0
+fijados por digest. Los controles reales corren sin red en contenedores efímeros,
+sin secretos, montando únicamente el skeleton en solo lectura. No duplican los
+servicios ni usan puertos de la pila principal; no requieren Node Windows.
+
+La política bloquea cambios incompatibles y regresiones de versión. Un major nuevo
+requiere opción explícita y rutas `/vN/`, y queda `NEW_MAJOR_REQUIRES_REVIEW`;
+no se aprueba automáticamente ni se despliega. Hay API HTTP real de referencia y
+prueba de respuesta contra su contrato/ejemplo, limitada a este skeleton.
+
+**Falta implementar (no requiere que el usuario lo programe):**
+
+- H12.1: Function TypeScript, runtime soportado comprobado y Azurite HTTP/Queue.
+- H12.2: Template Scaffolder, owner/catálogo/API Docs, DevContainer y publicación
+  trazable; gate/pipeline por arquetipo y base obtenida de versión publicada.
+- H12.3: Nginx controlado, validación previa a recarga, rutas versionadas paralelas,
+  prueba extremo a extremo y rollback. Ningún gateway se presenta como entregado.
+- T25 y el cierre de los tres arquetipos permanecen pendientes; los controles
+  locales de fixtures no publican un quality-gate GitHub ni sustituyen H06/H07.
+
+**Qué aportar:** nada adicional para esta unidad; Docker Linux funciona. No hay
+bloqueo externo nuevo ni se requiere Azure, credenciales nuevas o plan de pago.
+
+Reproducción desde la raíz, Windows PowerShell:
+
+```powershell
+& ./chaski/templates/apiops/skeleton/Test-Contract.ps1
+& ./chaski/scripts/apiops-smoke.ps1
+```
+
+Resultados de pruebas locales en `chaski/evidence/dev-sessions/H12.2/` (ignorado).
+
+**Validado:** `Test-Contract.ps1` terminó correctamente. El smoke pasó 6 checks:
+Spectral base/revisión, compatibilidad, eliminación incompatible rechazada,
+ejemplo inválido rechazado y ejecución Node (2 tests: HTTP y política de versión).
+La eliminación falló por `api-path-removed-without-deprecation`, no por ausencia de
+la herramienta. Todo ejecutado en Docker; sin publicación de status ni despliegue.

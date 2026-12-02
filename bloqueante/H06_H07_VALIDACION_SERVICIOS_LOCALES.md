@@ -1,5 +1,12 @@
 # Validación extremo a extremo H06.4 / H07
 
+**Actualización 2026-12-02: bloqueo de servicios RESUELTO.** Docker Linux responde;
+PostgreSQL, Keycloak y Backstage saludables. Frontend/backend HTTP 200 y discovery
+OIDC interno HTTP 200; pruebas H06/H07 15/15 dentro del contenedor. La guía vigente
+es [docker-local.md](../chaski/docs/docker-local.md). No se requiere reinstalar Node
+en Windows. Lo que sigue es el registro histórico del bloqueo original; no son pasos
+pendientes del usuario. Login completo y status GitHub real aún requieren validación.
+
 **Alcance del bloqueo:** validación con servicios locales; no impide seguir implementando ni ejecutar pruebas unitarias.
 
 ## Qué se observó

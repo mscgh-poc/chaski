@@ -1,5 +1,10 @@
 # H09 · DAST, promoción y recuperación operativa
 
+**Avance 2026-12-02:** API/UI demo D017 implementan promociones bloqueadas sin DAST
+sintético aprobado, aprobación distinta/expirable/por sujeto y tres fallos con estado
+terminal de rollback/escalado. Todo SIMULATED; no hay ZAP, sondas HTTP ni recuperación
+real. Criterios reales pendientes en [informe H07–H11](../../bloqueante/RESUMEN_H07_H11.md).
+
 **Dependencias:** H08.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 05_SEGURIDAD_Y_GATES.md · 06_EXPERIENCIA_PORTAL.md · 07_PRUEBAS_Y_EVIDENCIAS.md.
 
@@ -31,4 +36,4 @@ Entregables: reportes DAST, flujo de aprobación, políticas de salud, rollback 
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

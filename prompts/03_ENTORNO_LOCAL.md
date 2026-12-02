@@ -1,5 +1,9 @@
 # Entorno local y configuración
 
+Desde 2026-12-02, el arranque recomendado sin Node en Windows es
+[Docker Desktop + Compose](../chaski/docs/docker-local.md). La imagen Linux ejecuta
+Node 24.22.0; el proyecto `chaski-local` conserva PostgreSQL y Keycloak existentes.
+
 > Política vigente D021: priorizar el runner local gratuito y los escáneres reales Semgrep/Trivy/Gitleaks. No instalar Sonar ni registrar un runner en GitHub. SIMULATED se conserva como complemento etiquetado.
 
 ## Sistema de trabajo
