@@ -19,6 +19,10 @@ import {
   retentionPlan,
   holdEvidence,
   purgeEvidence,
+  evaluateAndPublishQualityGate,
+  sealRunnerEvidence,
+  holdRunnerEvidence,
+  purgeRunnerEvidence,
 } from './evidenceExport';
 import {
   createSimulation,
@@ -26,6 +30,7 @@ import {
   presentSimulation,
   simulationEvidence,
 } from './simulation';
+import { exportRunnerEvidence, listRunnerEvidence } from './evidenceExport';
 import {
   BootstrapError,
   BootstrapIdentity,
@@ -48,12 +53,14 @@ export async function createRouter({
   authorizeGithub = async () => false,
   publish,
   evidenceRoot,
+  githubSettings = { enabled: false },
   identify = async () => {
     throw new BootstrapError(401, 'UNAUTHORIZED', 'Inicia sesión.');
   },
 }: {
   database: Knex;
   evidenceRoot?: string;
+  githubSettings?: GithubSettings;
   mode: string;
   github?: GithubSettings;
   runner?: RunnerSettings;
@@ -125,7 +132,15 @@ export async function createRouter({
     '/runner/jobs/:id/result',
     runnerJson,
     runnerRoute(req =>
-      completeRunnerJob(database, req.params.id, req.body?.leaseToken, req.body),
+      completeRunnerJob(
+        database,
+        req.params.id,
+        req.body?.leaseToken,
+        req.body,
+        Date.now(),
+        evidenceRoot,
+        githubSettings,
+      ),
     ),
   );
   router.use(express.json({ limit: '16kb' }));
@@ -145,6 +160,111 @@ export async function createRouter({
     '/evidence/audit',
     respond(async req => auditSnapshot(database, await identify(req))),
   );
+  router.get(
+    '/evidence/runs',
+    respond(async req => listRunnerEvidence(database, await identify(req))),
+  );
+  router.post(
+    '/evidence/runs/:id/recover',
+    respond(async req => {
+      const identity = await identify(req);
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      const job = await database('engine_job as j')
+        .join('bootstrap_operation as b', 'b.id', 'j.repository_id')
+        .where('j.id', req.params.id)
+        .where('b.status', 'COMPLETED')
+        .modify(q => {
+          if (
+            !identity.ownershipEntityRefs.includes(
+              'group:default/chaski-operations',
+            )
+          )
+            q.where(x =>
+              x
+                .where('b.actor_ref', identity.userEntityRef)
+                .orWhereIn('b.group_ref', identity.ownershipEntityRefs),
+            );
+        })
+        .select('j.id', 'j.state', 'j.type')
+        .first();
+      if (
+        !job ||
+        !['pipeline.pr', 'pipeline.merge'].includes(job.type) ||
+        !['SUCCEEDED', 'FAILED', 'ERROR', 'TIMEOUT'].includes(job.state)
+      )
+        throw new BootstrapError(
+          404,
+          'NOT_FOUND',
+          'Ejecución real no disponible.',
+        );
+      await sealRunnerEvidence(database, evidenceRoot, job.id);
+      return { id: job.id, recovered: true };
+    }),
+  );
+  router.post(
+    '/evidence/runs/:id/hold',
+    respond(async req =>
+      holdRunnerEvidence(
+        database,
+        await identify(req),
+        req.params.id,
+        req.body?.reason,
+      ),
+    ),
+  );
+  router.post(
+    '/evidence/runs/:id/purge',
+    respond(async req => {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      return purgeRunnerEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+        req.body?.days ?? 30,
+      );
+    }),
+  );
+  router.get('/evidence/runs/:id/archive', async (req, res) => {
+    try {
+      if (!evidenceRoot)
+        throw new BootstrapError(
+          503,
+          'UNAVAILABLE',
+          'Evidencias no configuradas.',
+        );
+      const bundle = await exportRunnerEvidence(
+        database,
+        evidenceRoot,
+        await identify(req),
+        req.params.id,
+      );
+      res.setHeader('content-type', 'application/zip');
+      res.setHeader(
+        'content-disposition',
+        `attachment; filename="REAL_LOCAL-${req.params.id}.zip"`,
+      );
+      res.setHeader('x-chaski-zip-sha256', bundle.zipHash);
+      res.setHeader('x-chaski-manifest-sha256', bundle.manifestHash);
+      res.setHeader('cache-control', 'no-store');
+      res.send(bundle.zip);
+    } catch (error) {
+      if (!(error instanceof BootstrapError)) throw error;
+      res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
+    }
+  });
   router.get(
     '/evidence/retention',
     respond(async req =>
@@ -212,6 +332,55 @@ export async function createRouter({
         .json({ code: error.code, message: error.message });
     }
   });
+  router.post(
+    '/runner/jobs/:id/quality-gate',
+    respond(async req => {
+      const identity = await identify(req);
+      const job = await database('engine_job as j')
+        .join('bootstrap_operation as b', 'b.id', 'j.repository_id')
+        .where('j.id', req.params.id)
+        .modify(q => {
+          if (
+            !identity.ownershipEntityRefs.includes(
+              'group:default/chaski-operations',
+            )
+          )
+            q.where(x =>
+              x
+                .where('b.actor_ref', identity.userEntityRef)
+                .orWhereIn('b.group_ref', identity.ownershipEntityRefs),
+            );
+        })
+        .select('j.*', 'b.owner', 'b.name')
+        .first();
+      if (!job)
+        throw new BootstrapError(404, 'NOT_FOUND', 'Ejecución no encontrada.');
+      if (
+        !['pipeline.pr', 'pipeline.merge'].includes(job.type) ||
+        !['SUCCEEDED', 'FAILED', 'ERROR', 'TIMEOUT'].includes(job.state)
+      )
+        return {
+          status: 'PENDING',
+          reason:
+            'La ejecución no corresponde a un resultado actual del runner.',
+          sha: job.head_sha,
+        };
+      if (!job.result)
+        throw new BootstrapError(
+          409,
+          'RESULT_PENDING',
+          'El runner aún no registra resultados.',
+        );
+      const result = JSON.parse(job.result);
+      if (result.qualityGate?.published) return result.qualityGate;
+      const gate = await evaluateAndPublishQualityGate(
+        database,
+        job,
+        githubSettings,
+      );
+      return gate;
+    }),
+  );
   router.get(
     '/simulations',
     respond(async req => ({

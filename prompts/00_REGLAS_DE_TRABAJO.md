@@ -1,12 +1,12 @@
 # Reglas operativas para la IA
 
-> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+> Política vigente D021 (AGENTS.md): priorizar Free Tier y ejecución local gratuita real para H06/H07. El runner Docker local no se registra en GitHub. Mantener SIMULATED como complemento etiquetado; nunca sustituye una ejecución real disponible ni publica gate real. No instalar Sonar ni runner propio en GitHub.
 
 ## Jerarquía y alcance
 
 La instrucción explícita del usuario manda. El código y su lockfile determinan compatibilidad técnica. Este plan define el producto; [INFORME_BASE](referencias/INFORME_BASE.md) explica su origen. Ante conflicto, documenta la decisión, no inventes una equivalencia. El plan adapta cloud a local; no reproduce Azure ni una plataforma empresarial de alta disponibilidad.
 
-Una sesión resuelve una unidad comprobable. Usa los estados PENDIENTE, EN_CURSO, HECHO, PARCIAL, BLOQUEADO OMITIDO_POR_ALCANCE y OMITIDO_POR_PERFIL. Solo HECHO cuenta como cumplido. OMITIDO_POR_PERFIL solo se usa para opciones que el plan ya declara opcionales y exige registrar el perfil. OMITIDO_POR_ALCANCE requiere una decisión explícita; no se usa por falta de tiempo de la IA.
+Avanza por unidades comprobables consecutivas mientras exista trabajo autorizado e independiente; no pares al cerrar una subtarea. Usa los estados PENDIENTE, EN_CURSO, HECHO, PARCIAL, BLOQUEADO OMITIDO_POR_ALCANCE y OMITIDO_POR_PERFIL. Solo HECHO cuenta como cumplido. OMITIDO_POR_PERFIL solo se usa para opciones que el plan ya declara opcionales y exige registrar el perfil. OMITIDO_POR_ALCANCE requiere una decisión explícita; no se usa por falta de tiempo de la IA.
 
 ## Antes y después
 

@@ -1,6 +1,6 @@
 # Experiencia del portal
 
-> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+> Política vigente D021: el portal distingue evidencia REAL_LOCAL del complemento SIMULATED. Solo el gate real alimentado por runner y escáneres locales puede publicar `chaski/quality-gate`; una simulación no se presenta como análisis real.
 
 ## Diseño
 

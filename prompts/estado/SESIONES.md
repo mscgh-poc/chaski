@@ -14,7 +14,7 @@
 
 ### S017 · 2026-12-01 · Integración de líneas paralelas
 
-- `origin/main` traía `dd2420e` (simulaciones D017, `gate.ts`, evidencias/exportación H07) creado desde `8f81d93` sin incluir la rama local (H04–H06.3 reales). Respaldo `backup/s010-pre-merge`; *merge* sin reescribir historia. Conflictos en `engine.ts` (mismas correcciones de lint; se conserva la versión con cola del runner), `router.ts` (imports de ambos) y estado/decisiones/sesiones (D021).
+- `origin/main` traía `dd2420e` (simulaciones D017, `gate.ts`, evidencias/exportación H07) creado desde `8f81d93` sin incluir la rama local (H04–H06.3 reales). Respaldo `backup/s010-pre-merge`; _merge_ sin reescribir historia. Conflictos en `engine.ts` (mismas correcciones de lint; se conserva la versión con cola del runner), `router.ts` (imports de ambos) y estado/decisiones/sesiones (D021).
 - Sesiones locales renumeradas S012–S016 (antes S010–S014); las de main quedan S010b/S011b. Decisiones locales D018–D020. Migración del runner renombrada a `20261207000000_runner.js` (fila de `knex_migrations` local actualizada).
 - `chaski:dev` deja de abrir el navegador en cada arranque (`BROWSER=none`, opt-in `CHASKI_OPEN_BROWSER=1`): los reinicios habían acumulado pestañas.
 - Al fusionar, Git aplicó la eliminación del `return` final de `ingestPullRequest` hecha en main; se restauró (tsc lo detectó). `simulation-smoke` y `engine-smoke` de main fijaban `chaski-demo-items-free` (solo registrado en la base de otro equipo): ahora aceptan `--name`. `engine-ui-smoke` ajustado porque contrato y pipeline comparten correlationId.
@@ -110,7 +110,6 @@
 - Credencial de runtime ausente; instrucciones en bloqueante/01_GITHUB_MSCGH.md. Sin commits ni escrituras remotas. H04 sigue PARCIAL.
 - Verificación real adicional: Docker Desktop recuperado, PostgreSQL/Keycloak healthy, backend iniciado. Dos ejecuciones CLI con OIDC real devolvieron operación d76cab76-eeac-4f59-8faf-aeee363e8296; primera replayed=false, segunda true. Reserva persistida en PostgreSQL, published=false. Evidencia S007 local. Reinicio de persistencia probado en SQLite, no se reinició PostgreSQL en esta sesión.
 
-
 ### Snnn · Fecha · Hxx.y
 
 - Objetivo de esta sesión:
@@ -178,3 +177,13 @@ Mantener una entrada breve y útil para retomar; no copiar logs completos ni tod
 - Evidencia: `chaski/evidence/dev-sessions/H02-H04/verification.md`; guía `chaski/docs/identidad-y-plantillas.md`.
 - Límites: cobertura no incluye launcher (probado por Docker); items en memoria; auditoría durable H07 pendiente; no runner/gate/deploy/Fix. Preflight GitHub DISABLED devuelve código 1 esperado.
 - Siguiente: H04.1 real tras configurar `.env`; H04.2 bootstrap idempotente y H04.3 protección. No iniciar H05 sin sus dependencias.
+
+### S019 · 2026-12-01 · H06.4 / H07 real local (en curso)
+
+- Rama creada después de confirmar el pull: `chaski/h06-h07-real-evidence`, base `e0697a9`. No se modificó `main`.
+- H06.4: resultado REAL_LOCAL del runner conectado al evaluador existente `gate.ts`; status `chaski/quality-gate` se publica por POST explícito para el SHA del job. Estado ERROR ante scanner ausente/incompleto, findings truncados, digest inválido o reportes faltantes. Incluye recuperación de sellado con endpoint autenticado.
+- H07: migración `runner_evidence` y holds, ZIP determinístico de reportes estructurados, verificación de hashes/permisos en descarga, auditoría encadenada, retención/purga explícitas y panel REAL_LOCAL separado del laboratorio SIMULATED. Se omiten stdout/stderr crudos del bundle.
+- Documentación actualizada junto con el código: hitos H06/H07, estado, `chaski/docs/calidad.md` y `chaski/docs/evidencias.md`.
+- Verificación: TypeScript sin errores; lint backend 0 errores (una advertencia preexistente en `webhook.test.ts`); backend 6 suites/20 pruebas pasan con Node 24 antes de ampliar; luego `runner.test.ts` 7/7 (incluye sellado REAL_LOCAL, ZIP, hold idempotente, retención y purga) y gate mapping 5/5; portal `ChaskiHomePage` 2/2. Node 22 global no es compatible con el módulo nativo SQLite ya instalado; se usó el Node 24 portátil del repo. `git diff --check` limpio.
+- Pendiente: aplicar migración en el backend activo y validar status real PASS/FAIL, recuperación y reinicio con PostgreSQL/runner. Docker Desktop no está disponible y no hay servicios escuchando en 5433/7008.
+- Estado: H06.4 implementado, aún no verificado extremo a extremo; H07 real en curso. Próximo trabajo al tener Docker: iniciar perfil local, comprobar migración, ejecutar smokes reales y revisar status GitHub; mientras tanto continuar validaciones independientes.

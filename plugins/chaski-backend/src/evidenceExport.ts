@@ -5,6 +5,10 @@ import type { Knex } from 'knex';
 import { BootstrapError, BootstrapIdentity } from './bootstrap';
 import { visibleSimulations, simulationEvidence } from './simulation';
 import { lockRow } from './engine';
+import { evaluateGate, ToolResult } from './gate';
+import { GithubClient } from './publish';
+import type { GithubSettings } from './github';
+import { sealEvidence, verifyEvidence } from './evidence';
 
 const sha = (value: Buffer | string) =>
   createHash('sha256').update(value).digest('hex');
@@ -103,6 +107,368 @@ export async function exportEvidence(
     return { zip, zipHash, manifestHash: row.manifest_hash };
   });
 }
+
+export function collectRunnerGateTools(result: any): ToolResult[] {
+  const reports: ToolResult[] = [];
+  const commitSha = result?.checkout?.sha;
+  if (typeof commitSha !== 'string') return reports;
+  const steps = new Map(
+    (result.steps ?? []).map((step: any) => [step.name, step]),
+  );
+  for (const [tool, stepName] of [
+    ['lint', 'lint'],
+    ['build', 'build'],
+    ['tests', 'test'],
+  ]) {
+    const step: any = steps.get(stepName);
+    const testCount = (result.tests?.total ?? 0) - (result.tests?.skipped ?? 0);
+    const passed =
+      step &&
+      step.exitCode === 0 &&
+      !step.timedOut &&
+      (tool !== 'tests' || (testCount > 0 && result.coverage?.lines >= 80));
+    const knownFailure =
+      (result.classification === 'LINT_FAILED' && tool === 'lint') ||
+      (result.classification === 'BUILD_FAILED' && tool === 'build') ||
+      (['TESTS_FAILED', 'NO_TESTS', 'COVERAGE_INSUFFICIENT'].includes(
+        result.classification,
+      ) &&
+        tool === 'tests');
+    let state: ToolResult['state'] = 'ERROR';
+    if (passed) state = 'PASS';
+    else if (knownFailure) state = 'FAIL';
+    reports.push({
+      tool,
+      sha: commitSha,
+      state,
+      ...(tool === 'tests'
+        ? { testCount, coverage: result.coverage?.lines }
+        : {}),
+    });
+  }
+  const scans = result.scans;
+  for (const tool of ['semgrep', 'trivy', 'gitleaks']) {
+    const sourceTools = scans?.source?.tools ?? [];
+    const imageTools = scans?.image?.tools ?? [];
+    const entries =
+      tool === 'trivy'
+        ? [...sourceTools, ...imageTools].filter(
+            (item: any) => item.tool === 'trivy',
+          )
+        : sourceTools.filter((item: any) => item.tool === tool);
+    const phaseFindings = [scans?.source?.findings, scans?.image?.findings]
+      .filter(Array.isArray)
+      .flat();
+    const findings = phaseFindings.filter(
+      (finding: any) => finding.tool === tool,
+    );
+    const expected = tool === 'trivy' ? 2 : 1;
+    const truncated =
+      scans?.source?.findingsTruncated || scans?.image?.findingsTruncated;
+    const complete =
+      !truncated &&
+      entries.length === expected &&
+      entries.every((item: any) => item.status === 'OK');
+    reports.push({
+      tool,
+      sha: commitSha,
+      state: complete ? 'PASS' : 'ERROR',
+      ...(complete
+        ? {
+            findings: findings.map((finding: any) => ({
+              severity: finding.severity,
+            })),
+          }
+        : {}),
+    });
+  }
+  const hasSbom = Object.keys(scans?.image?.artifacts ?? {}).some(name =>
+    name.endsWith('.cdx.json'),
+  );
+  reports.push({
+    tool: 'sbom',
+    sha: commitSha,
+    state: result.image?.id && hasSbom ? 'PASS' : 'ERROR',
+  });
+  return reports;
+}
+
+export async function evaluateAndPublishQualityGate(
+  db: Knex,
+  job: any,
+  settings: GithubSettings,
+) {
+  const result = JSON.parse(job.result);
+  if (result.qualityGate?.published) return result.qualityGate;
+  const reports = collectRunnerGateTools(result);
+  const gate = evaluateGate(job.head_sha, result.image?.id ?? '', reports);
+  let state: 'success' | 'failure' | 'error' = 'error';
+  if (gate.decision === 'PASS') state = 'success';
+  if (gate.decision === 'FAIL') state = 'failure';
+  const payload = {
+    state,
+    context: 'chaski/quality-gate',
+    description: `H06 real local: ${gate.decision} (${
+      gate.reasons.slice(0, 3).join(', ') || 'sin hallazgos bloqueantes'
+    })`.slice(0, 140),
+  };
+  if (!settings.enabled || !settings.token || !settings.owner || !job.name)
+    return {
+      ...gate,
+      published: false,
+      reason: 'GitHub status no configurado.',
+    };
+  const client = new GithubClient(settings.token);
+  const pathPart = (s: string) => encodeURIComponent(s);
+  const statusRoute = `/repos/${pathPart(settings.owner)}/${pathPart(
+    job.name,
+  )}/statuses/${pathPart(job.head_sha)}`;
+  let latest: any;
+  try {
+    latest = await client.call('GET', `${statusRoute}?per_page=100`);
+  } catch {
+    // Status write permission remains useful even if the token cannot read history.
+  }
+  const existing = Array.isArray(latest)
+    ? latest.find(
+        (status: any) =>
+          status.context === payload.context &&
+          status.state === payload.state &&
+          status.description === payload.description,
+      )
+    : undefined;
+  const response =
+    existing ?? (await client.call('POST', statusRoute, payload));
+  const saved = {
+    ...gate,
+    published: true,
+    statusId: response?.id,
+    recovered: Boolean(existing),
+    state: payload.state,
+    context: payload.context,
+  };
+  await db('engine_job')
+    .where({ id: job.id })
+    .update({ result: JSON.stringify({ ...result, qualityGate: saved }) });
+  return saved;
+}
+export async function sealRunnerEvidence(
+  db: Knex,
+  root: string,
+  jobId: string,
+  now = Date.now(),
+) {
+  const job = await db('engine_job as j')
+    .join('bootstrap_operation as b', 'b.id', 'j.repository_id')
+    .where('j.id', jobId)
+    .select('j.*', 'b.actor_ref as repository_actor')
+    .first();
+  if (
+    !job ||
+    !['SUCCEEDED', 'FAILED', 'ERROR', 'TIMEOUT'].includes(job.state) ||
+    !job.result
+  )
+    return;
+  const existing = await db('runner_evidence').where({ job_id: jobId }).first();
+  if (existing) return;
+  const result = JSON.parse(job.result);
+  const reports = collectRunnerGateTools(result);
+  const decision = evaluateGate(
+    job.head_sha,
+    result.image?.id ?? `sha256:${'0'.repeat(64)}`,
+    reports,
+  );
+  const report = {
+    origin: 'REAL_LOCAL',
+    runId: jobId,
+    repositoryId: job.repository_id,
+    pullRequest: job.pull_request,
+    headSha: job.head_sha,
+    outcome: job.state,
+    decision: decision.decision,
+    reasons: decision.reasons,
+    policyDigest: decision.policyDigest,
+    deploymentAllowed: false,
+    statusPublication: 'NOT_REQUESTED_AT_SEAL',
+    runnerResult: {
+      classification: result.classification,
+      policy: result.policy,
+      checkout: { sha: result.checkout?.sha },
+      steps: (result.steps ?? []).map((step: any) => ({
+        name: step.name,
+        exitCode: step.exitCode,
+        timedOut: Boolean(step.timedOut),
+        durationMs: step.durationMs,
+      })),
+      tests: result.tests,
+      coverage: result.coverage,
+      image: { digest: result.image?.id ?? null },
+      scans: Object.fromEntries(
+        ['source', 'image'].map(phase => [
+          phase,
+          result.scans?.[phase]
+            ? {
+                status: result.scans[phase].status,
+                findingsTruncated: Boolean(
+                  result.scans[phase].findingsTruncated,
+                ),
+                findings: (result.scans[phase].findings ?? []).map(
+                  (finding: any) => ({
+                    tool: finding.tool,
+                    category: finding.category,
+                    ruleId: finding.ruleId,
+                    severity: finding.severity,
+                    location: finding.location,
+                  }),
+                ),
+              }
+            : null,
+        ]),
+      ),
+    },
+  };
+  const bundle = await sealEvidence(
+    root,
+    { runId: jobId, commitSha: job.head_sha, origin: 'REAL_LOCAL' },
+    {
+      'report.json': Buffer.from(JSON.stringify(report, null, 2)),
+      'summary.txt': Buffer.from(
+        `REAL_LOCAL\n${job.state} · ${decision.decision}\nSHA ${job.head_sha}\n`,
+      ),
+    },
+  );
+  const files: Record<string, Buffer> = {};
+  for (const name of ['manifest.json', 'report.json', 'summary.txt'])
+    files[name] = await fs.readFile(path.join(root, bundle.id, name));
+  const zip = zipFiles(files);
+  const zipHash = sha(zip);
+  await fs.writeFile(path.join(root, bundle.id, 'bundle.zip'), zip, {
+    flag: 'wx',
+  });
+  const row = {
+    job_id: jobId,
+    actor_ref: job.repository_actor,
+    repository_id: job.repository_id,
+    sha: job.head_sha,
+    origin: 'REAL_LOCAL',
+    outcome: job.state,
+    decision: decision.decision,
+    bundle_id: bundle.id,
+    manifest_hash: bundle.manifestHash,
+    zip_hash: zipHash,
+    created_at: now,
+  };
+  let persisted = false;
+  try {
+    await db.transaction(async trx => {
+      const head = await lockRow(
+        trx('simulation_audit_head').where({ id: 1 }),
+        trx,
+      ).first();
+      const duplicate = await trx('runner_evidence')
+        .where({ job_id: jobId })
+        .first();
+      if (duplicate) return;
+      await trx('runner_evidence').insert(row);
+      persisted = true;
+      const record = JSON.stringify({
+        sequence: head.sequence + 1,
+        action: 'evidence.sealed',
+        runId: jobId,
+        actor: job.repository_actor,
+        timestamp: now,
+        origin: 'REAL_LOCAL',
+        decision: decision.decision,
+        manifestHash: bundle.manifestHash,
+        zipHash,
+      });
+      const recordHash = sha(head.hash + record);
+      await trx('simulation_audit').insert({
+        sequence: head.sequence + 1,
+        previous_hash: head.hash,
+        record_hash: recordHash,
+        record,
+      });
+      await trx('simulation_audit_head')
+        .where({ id: 1 })
+        .update({ sequence: head.sequence + 1, hash: recordHash });
+    });
+    if (!persisted)
+      await fs.rm(path.join(root, bundle.id), { recursive: true, force: true });
+  } catch (error) {
+    await fs.rm(path.join(root, bundle.id), { recursive: true, force: true });
+    throw error;
+  }
+}
+export async function listRunnerEvidence(
+  db: Knex,
+  identity: BootstrapIdentity,
+) {
+  const query = db('runner_evidence as e')
+    .join('bootstrap_operation as b', 'b.id', 'e.repository_id')
+    .where('b.status', 'COMPLETED')
+    .whereNull('e.purged_at')
+    .modify(q => {
+      if (
+        !identity.ownershipEntityRefs.includes(
+          'group:default/chaski-operations',
+        )
+      )
+        q.where(inner =>
+          inner
+            .where('e.actor_ref', identity.userEntityRef)
+            .orWhereIn('b.group_ref', identity.ownershipEntityRefs),
+        );
+    });
+  return (
+    await query.select('e.*').orderBy('e.created_at', 'desc').limit(30)
+  ).map((row: any) => ({ ...row, deploymentAllowed: false }));
+}
+export async function exportRunnerEvidence(
+  db: Knex,
+  root: string,
+  identity: BootstrapIdentity,
+  id: string,
+) {
+  if (!/^[a-f0-9-]{36}$/.test(id))
+    throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no encontrada.');
+  const row = await db('runner_evidence as e')
+    .join('bootstrap_operation as b', 'b.id', 'e.repository_id')
+    .where('e.job_id', id)
+    .where('b.status', 'COMPLETED')
+    .modify(q => {
+      if (
+        !identity.ownershipEntityRefs.includes(
+          'group:default/chaski-operations',
+        )
+      )
+        q.where(inner =>
+          inner
+            .where('e.actor_ref', identity.userEntityRef)
+            .orWhereIn('b.group_ref', identity.ownershipEntityRefs),
+        );
+    })
+    .select('e.*')
+    .first();
+  if (!row)
+    throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no encontrada.');
+  if (row.purged_at)
+    throw new BootstrapError(410, 'PURGED', 'Evidencia purgada por retención.');
+  const manifest = await verifyEvidence(root, row.bundle_id, row.manifest_hash);
+  const file = path.join(root, row.bundle_id, 'bundle.zip');
+  const stat = await fs.lstat(file);
+  if (!stat.isFile() || stat.isSymbolicLink())
+    throw new BootstrapError(409, 'INTEGRITY_FAILED', 'ZIP inseguro.');
+  const zip = await fs.readFile(file);
+  if (sha(zip) !== row.zip_hash)
+    throw new BootstrapError(409, 'INTEGRITY_FAILED', 'ZIP alterado.');
+  return {
+    zip,
+    zipHash: row.zip_hash,
+    manifestHash: row.manifest_hash,
+    manifest,
+  };
+}
 export function requireOperator(identity: BootstrapIdentity) {
   if (!identity.ownershipEntityRefs.includes('group:default/chaski-operations'))
     throw new BootstrapError(
@@ -140,7 +506,7 @@ export async function auditSnapshot(db: Knex, identity: BootstrapIdentity) {
         'AUDIT_INTEGRITY_FAILED',
         'Cabecera de auditoría inválida.',
       );
-    return { scope: 'simulation', head, records, verified: true };
+    return { scope: 'chaski-evidence', head, records, verified: true };
   });
 }
 export async function retentionPlan(
@@ -155,12 +521,25 @@ export async function retentionPlan(
       'INVALID_RETENTION',
       'Retención entre 1 y 3650 días.',
     );
-  const rows = await db('simulation_run')
+  const cutoff = Date.now() - days * 86400000;
+  const simulated = await db('simulation_run')
     .whereNull('purged_at')
-    .where('created_at', '<', Date.now() - days * 86400000)
+    .where('created_at', '<', cutoff)
     .whereNotIn('id', db('evidence_hold').select('run_id'))
     .select('id', 'bundle_id', 'created_at');
-  return { days, candidates: rows, automaticDeletion: false };
+  const real = await db('runner_evidence')
+    .whereNull('purged_at')
+    .where('created_at', '<', cutoff)
+    .whereNotIn('job_id', db('runner_evidence_hold').select('job_id'))
+    .select('job_id as id', 'bundle_id', 'created_at');
+  return {
+    days,
+    candidates: [
+      ...simulated.map((row: any) => ({ ...row, origin: 'SIMULATED' })),
+      ...real.map((row: any) => ({ ...row, origin: 'REAL_LOCAL' })),
+    ],
+    automaticDeletion: false,
+  };
 }
 export async function holdEvidence(
   db: Knex,
@@ -189,6 +568,62 @@ export async function holdEvidence(
       .insert({ run_id: id, reason })
       .onConflict('run_id')
       .ignore();
+    return { protected: true };
+  });
+}
+export async function holdRunnerEvidence(
+  db: Knex,
+  identity: BootstrapIdentity,
+  id: string,
+  reason: string,
+) {
+  requireOperator(identity);
+  if (
+    !/^[a-f0-9-]{36}$/.test(id) ||
+    typeof reason !== 'string' ||
+    !reason.trim() ||
+    reason.length > 200
+  )
+    throw new BootstrapError(
+      400,
+      'INVALID_HOLD',
+      'Referencia de protección inválida.',
+    );
+  return db.transaction(async trx => {
+    const head = await lockRow(
+      trx('simulation_audit_head').where({ id: 1 }),
+      trx,
+    ).first();
+    const row = await trx('runner_evidence')
+      .where({ job_id: id })
+      .whereNull('purged_at')
+      .first();
+    if (!row)
+      throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no disponible.');
+    const existing = await trx('runner_evidence_hold')
+      .where({ job_id: id })
+      .first();
+    if (!existing) {
+      await trx('runner_evidence_hold').insert({ job_id: id, reason });
+      const record = JSON.stringify({
+        sequence: head.sequence + 1,
+        action: 'evidence.held',
+        runId: id,
+        actor: identity.userEntityRef,
+        timestamp: Date.now(),
+        origin: 'REAL_LOCAL',
+      });
+      const recordHash = sha(head.hash + record);
+      await trx('simulation_audit').insert({
+        sequence: head.sequence + 1,
+        previous_hash: head.hash,
+        record_hash: recordHash,
+        record,
+      });
+      await trx('simulation_audit_head')
+        .where({ id: 1 })
+        .update({ sequence: head.sequence + 1, hash: recordHash });
+    }
     return { protected: true };
   });
 }
@@ -254,6 +689,80 @@ export async function purgeEvidence(
         .where({ id: 1 })
         .update({ sequence: head.sequence + 1, hash });
       await trx('simulation_run').where({ id }).update({ purged_at: now });
+    }
+    return { purged: true, id };
+  });
+}
+
+export async function purgeRunnerEvidence(
+  db: Knex,
+  root: string,
+  identity: BootstrapIdentity,
+  id: string,
+  days: number,
+) {
+  requireOperator(identity);
+  if (!/^[a-f0-9-]{36}$/.test(id))
+    throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no encontrada.');
+  return db.transaction(async trx => {
+    const head = await lockRow(
+      trx('simulation_audit_head').where({ id: 1 }),
+      trx,
+    ).first();
+    const plan = await retentionPlan(trx, identity, days);
+    const row = await trx('runner_evidence').where({ job_id: id }).first();
+    if (!row)
+      throw new BootstrapError(404, 'NOT_FOUND', 'Evidencia no encontrada.');
+    if (
+      !row.purged_at &&
+      !plan.candidates.some(
+        candidate => candidate.id === id && candidate.origin === 'REAL_LOCAL',
+      )
+    )
+      throw new BootstrapError(
+        409,
+        'RETENTION_PROTECTED',
+        'Evidencia protegida o no vencida.',
+      );
+    if (!/^[a-f0-9-]{36}$/.test(row.bundle_id))
+      throw new BootstrapError(409, 'UNSAFE_PATH', 'ID de bundle inválido.');
+    const resolvedRoot = await fs.realpath(root);
+    const directory = path.join(resolvedRoot, row.bundle_id);
+    try {
+      const stat = await fs.lstat(directory);
+      if (
+        stat.isSymbolicLink() ||
+        !stat.isDirectory() ||
+        (await fs.realpath(directory)) !== directory
+      )
+        throw new BootstrapError(409, 'UNSAFE_PATH', 'Directorio inseguro.');
+      await fs.rm(directory, { recursive: true });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    }
+    if (!row.purged_at) {
+      const now = Date.now();
+      const record = JSON.stringify({
+        sequence: head.sequence + 1,
+        action: 'evidence.purged',
+        runId: id,
+        actor: identity.userEntityRef,
+        timestamp: now,
+        origin: 'REAL_LOCAL',
+      });
+      const recordHash = sha(head.hash + record);
+      await trx('simulation_audit').insert({
+        sequence: head.sequence + 1,
+        previous_hash: head.hash,
+        record_hash: recordHash,
+        record,
+      });
+      await trx('simulation_audit_head')
+        .where({ id: 1 })
+        .update({ sequence: head.sequence + 1, hash: recordHash });
+      await trx('runner_evidence')
+        .where({ job_id: id })
+        .update({ purged_at: now });
     }
     return { purged: true, id };
   });

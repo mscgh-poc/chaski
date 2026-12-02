@@ -1,6 +1,6 @@
 # H07 · Evidencia íntegra, auditoría y exportación
 
-> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+> Política vigente D021: H07 consume primero bundles de ejecuciones reales locales y gratuitas de H06. Mantener SIMULATED explícito para los escenarios de demostración; no atribuirles resultados reales ni usarlos para gate o despliegue. Consultar estado/DECISIONES.md y AGENTS.md.
 
 **Dependencias:** H06.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 07_PRUEBAS_Y_EVIDENCIAS.md · 04_CONTRATOS_Y_DATOS.md.
@@ -21,6 +21,8 @@ Auditoría append-only a nivel de aplicación, cadena de hashes y secuencia tran
 
 Crear ZIP según estructura definida, summary legible y comando verificador. UI con manifest, origen, fecha y descarga. Probar alteración de un archivo y rechazo de usuario no autorizado. Reiniciar plataforma y verificar recuperación. Establecer retención configurable sin borrar evidencia usada en releases protegidos; purga acotada y explícita.
 
+**Avance 2026-12-01:** implementado en rama el bundle `REAL_LOCAL` para jobs completados del runner, ZIP determinístico con hash en DB, auditoría encadenada y descarga con verificación de hashes/permisos. Existe ruta de recuperación autenticada para sellado fallido. Retención real usa holds y purga explícita, auditada, y comparte el plan con SIMULATED; no existe borrado automático. Pendiente aplicar migración y verificar reinicio/descarga/retención con runs reales.
+
 Entregables: bundle real de un run sano y uno fallido, verificador, auditoría y pruebas.
 
 ## Criterios de aceptación del hito
@@ -33,4 +35,4 @@ Entregables: bundle real de un run sano y uno fallido, verificador, auditoría y
 
 ## Cierre de cada sesión
 
-Resolver solo una subtarea (salvo H00). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+Avanzar por las subtareas comprobables consecutivas mientras exista trabajo autorizado e independiente. Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Si una aceptación depende de servicios ausentes, registrar qué hace falta y continuar lo independiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.

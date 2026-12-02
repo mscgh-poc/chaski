@@ -4,8 +4,9 @@
 
 El pipeline **real** local ya existe y es la ruta del gate H06: runner Docker local
 (no registrado en GitHub), build/lint/pruebas, imagen por SHA y Semgrep/Trivy/Gitleaks
-reales, sin Sonar y sin coste (D018–D020, guía [runner.md](runner.md)). Falta H06.4:
-evaluar con la política (reutilizando `gate.ts`) y publicar `chaski/quality-gate`.
+reales, sin Sonar y sin coste (D018–D021, guía [runner.md](runner.md)). En la rama
+`chaski/h06-h07-real-evidence` ya está conectado a `gate.ts` y al status
+`chaski/quality-gate`; falta validación real integrada de success/failure por SHA.
 El laboratorio de abajo se conserva como complemento demostrativo SIMULATED.
 
 ## Laboratorio demo simulado (D017)
@@ -38,6 +39,7 @@ imagen y hash de política. Las pruebas de esta función son fixtures aisladas.
 
 El evaluador `gate.ts` por sí solo no es un pipeline: el protocolo runner, checkout
 autorizado, contenedores aislados y escáneres normalizados ya están en el runner
-(H06.1–H06.3). Queda conectar sus resultados reales al evaluador y publicar el status
-(H06.4). No se publica success ni se habilita despliegue a partir de pruebas unitarias
-o escenarios simulados.
+(H06.1–H06.3). Los resultados incompletos/truncados y cualquier scanner ausente son
+ERROR. La integración está implementada en rama y no se considera verificada hasta
+observar el status real en GitHub. Nunca se publica success ni se habilita despliegue
+a partir de pruebas unitarias o escenarios simulados.

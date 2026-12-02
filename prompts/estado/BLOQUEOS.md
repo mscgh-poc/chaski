@@ -22,13 +22,13 @@ Resuelto en S008: token configurado, identidad verificada y publicación privada
 
 ## Datos que podrían requerirse en su momento
 
-| Dato | Cuándo | ¿Impide comenzar H01? |
-|---|---|---|
-| GitHub owner y token en entorno | H04 | No |
-| RAM/CPU/disco y Docker | H00–H01 | No; diagnosticado |
-| Credenciales locales generadas | H02 | No |
-| Modelo Ollama y recursos suficientes | H10 | No |
-| Capacidad de protección de rama en GitHub | H04–H06 | No |
+| Dato                                      | Cuándo  | ¿Impide comenzar H01? |
+| ----------------------------------------- | ------- | --------------------- |
+| GitHub owner y token en entorno           | H04     | No                    |
+| RAM/CPU/disco y Docker                    | H00–H01 | No; diagnosticado     |
+| Credenciales locales generadas            | H02     | No                    |
+| Modelo Ollama y recursos suficientes      | H10     | No                    |
+| Capacidad de protección de rama en GitHub | H04–H06 | No                    |
 
 ## Registro de condiciones detectadas
 
@@ -56,3 +56,9 @@ Resuelto en S008: token configurado, identidad verificada y publicación privada
 - Resolución: perfil Chaski usa PostgreSQL en 5433, backend 7008 y frontend 3000; los tres se comprobaron libres antes del arranque. PostgreSQL Chaski ahora ocupa 5433 como corresponde. Ningún proceso ajeno fue detenido.
 - El listener 11434 no confirma Ollama ni un modelo disponible.
 - Estado: CERRADO para H01.1; revisar de nuevo cada puerto en su hito correspondiente.
+
+## Activo · Validación local H06.4/H07
+
+- Docker Desktop no está disponible en el entorno (`dockerDesktopLinuxEngine` ausente); PostgreSQL 5433 y backend 7008 tampoco escuchan.
+- Impacto limitado a migración aplicada en backend activo, smoke de job real, reinicio y status GitHub PASS/FAIL.
+- Código, TypeScript, lint y pruebas dirigidas continúan sin esos servicios. Instrucciones para reanudar: [H06_H07_VALIDACION_SERVICIOS_LOCALES.md](../../bloqueante/H06_H07_VALIDACION_SERVICIOS_LOCALES.md).

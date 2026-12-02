@@ -2,47 +2,47 @@
 
 **Fecha:** 2026-12-01 (integración de líneas paralelas, D021).
 **Política vigente:** AGENTS.md: Free Tier y herramientas locales, demos públicas, Markdown sincronizado; D017 permite simulaciones etiquetadas SIMULATED y D021 fija que la ejecución real local disponible es la fuente del gate. Repositorio principal sin cambio de visibilidad.
-**Trabajo actual:** rama `chaski/s010-h04-h05` integrada con `origin/main` (`dd2420e`). H06.1–H06.3 reales y laboratorio SIMULATED conviven; H07 parcial de main conservado.
+**Trabajo actual:** checkout actualizado a `e0697a9` (main limpio tras pull); rama de trabajo `chaski/h06-h07-real-evidence`. H06.1–H06.3 reales y laboratorio SIMULATED conviven; H06.4 y H07 real en implementación.
 **Estado:** H00–H05 HECHO; H06 EN_CURSO (H06.1–H06.3 HECHO; laboratorio SIMULATED como complemento); H07 PARCIAL.
-**Siguiente subtarea:** H06.4 gate y status `chaski/quality-gate` reutilizando `gate.ts` con resultados reales del runner. Casos reales listos: `chaski-demo-items-v2` PR #1 (todo en verde) y `chaski-demo-items-s010` PR #1 (imagen v1 con 9 HIGH). Después, H07 pendientes de main (ZIP, verificador externo, retención/reinicio) sobre evidencia real.
-**Checkout:** Backstage 1.57.0; rama `chaski/s010-h04-h05` (merge de `origin/main` `dd2420e`); respaldo `backup/s010-pre-merge`.
+**Avance actual:** H06.4 implementa evaluación con `gate.ts`, publicación explícita de status y recuperación autenticada; TypeScript compila y lint no reporta errores. Falta aplicar migración, probar resultados reales PASS/FAIL en GitHub y comprobar el status asociado al SHA correcto. H07 ahora sella ZIP reproducible de jobs reales, registra auditoría encadenada y permite exportación/verificación con control de acceso; falta correr la migración y los smokes de persistencia, verificador externo y retención sobre runs reales.
+**Checkout:** Backstage 1.57.0; base `e0697a9`; rama `chaski/h06-h07-real-evidence`.
 **Gestor:** Yarn 4.13.0 fijado; Node portátil 24.22.0 en `%LOCALAPPDATA%/Chaski/toolchain/node-v24.22.0/node-v24.22.0-win-x64`. El Node global 22.17 no satisface engines.
 **Perfil:** local, PostgreSQL 5433, Keycloak 8080, backend 7008, frontend 3000; secretos solo en `.env` ignorado.
 
 ## Tablero de hitos
 
-| Hito | Estado | Evidencia / siguiente paso |
-|---|---|---|
-| H00 | HECHO | Diagnóstico inicial, sesión S001 |
-| H01 | HECHO | Arranque y persistencia, S002–S003 |
-| H02 | HECHO | Cuatro identidades OIDC, permisos y pruebas reales, S005 |
-| H03 | HECHO | Generación real Scaffolder, build/test/Docker/Helm y UI, S005 |
-| H04 | HECHO | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S012 y S010b |
-| H05 | HECHO | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b) |
-| H06 | EN_CURSO | H06.1–H06.3 HECHO (runner, pipeline, escáneres reales, D018–D020); laboratorio SIMULATED de D017 operativo como complemento; H06.4–H06.5 pendientes |
-| H07 | PARCIAL | Sellado, hashes en DB, auditoría encadenada y manifiesto con permisos (main, S011b); pendientes ZIP completo, verificador externo, retención/reinicio y bundles de runs reales |
-| H08 | PENDIENTE | Kubernetes y GitOps |
-| H09 | PENDIENTE | DAST, promociones y rollback |
-| H10 | PENDIENTE | Chaski Fix |
-| H11 | PENDIENTE | Operaciones |
-| H12 | PENDIENTE | Functions y APIOps |
-| H13 | PENDIENTE | Métricas |
-| H14 | PENDIENTE | Demo integral y entrega |
+| Hito | Estado    | Evidencia / siguiente paso                                                                                                                                                                                                              |
+| ---- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H00  | HECHO     | Diagnóstico inicial, sesión S001                                                                                                                                                                                                        |
+| H01  | HECHO     | Arranque y persistencia, S002–S003                                                                                                                                                                                                      |
+| H02  | HECHO     | Cuatro identidades OIDC, permisos y pruebas reales, S005                                                                                                                                                                                |
+| H03  | HECHO     | Generación real Scaffolder, build/test/Docker/Helm y UI, S005                                                                                                                                                                           |
+| H04  | HECHO     | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S012 y S010b                                                                                            |
+| H05  | HECHO     | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b)                                                                                           |
+| H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 implementado en rama, pendiente validación real de status PASS/FAIL; H06.5 omitido según D017/D021 (Sonar no requerido); simulaciones solo complemento SIMULATED                                               |
+| H07  | EN_CURSO  | Evidencia REAL_LOCAL con ZIP determinístico, hash persistido, auditoría, exportación/control de acceso y retención explícita con holds implementados en rama; faltan migración y smokes de reinicio/verificador externo con runs reales |
+| H08  | PENDIENTE | Kubernetes y GitOps                                                                                                                                                                                                                     |
+| H09  | PENDIENTE | DAST, promociones y rollback                                                                                                                                                                                                            |
+| H10  | PENDIENTE | Chaski Fix                                                                                                                                                                                                                              |
+| H11  | PENDIENTE | Operaciones                                                                                                                                                                                                                             |
+| H12  | PENDIENTE | Functions y APIOps                                                                                                                                                                                                                      |
+| H13  | PENDIENTE | Métricas                                                                                                                                                                                                                                |
+| H14  | PENDIENTE | Demo integral y entrega                                                                                                                                                                                                                 |
 
 ## Subtareas terminadas y límites
 
-| Subtarea | Estado | Resultado |
-|---|---|---|
-| H02.1 | HECHO | Catálogo local con relaciones y TechDocs, S004; TechDocs revalidado con OIDC en S005 |
-| H02.2.a | HECHO | Realm exportable sin contraseñas, cuatro cuentas, provisionamiento repetible y callbacks locales configurables |
-| H02.2.b | HECHO | Login/logout real con Chromium para cuatro sujetos distintos; sin guest, sin fallback fuera del catálogo |
-| H02.3 | HECHO | Política por nombre de permiso, roles, acciones Scaffolder limitadas, ownership de tareas/servicios y logs de decisiones; API 401/403 y UI comprobadas |
-| H03.1 | HECHO | Fastify/TypeScript, endpoints HTTP, OpenAPI, tests/cobertura, Dockerfile no root y lockfile |
-| H03.2 | HECHO | Template registrado; validación backend de slug, owner, sistema, runtime/visibilidad; generación real por developer/operator; formulario UI completo |
-| H03.3 | HECHO | Servicio generado instala con lockfile inmutable, compila y pasa 6 pruebas; 100% cobertura de lógica HTTP; Docker HTTP 200/UID1000/read-only; Helm lint/template; repetición equivalente |
-| H04.1 | HECHO | IDENTITY_VERIFIED real; creación pública/privada, Contents, Administration, PR borrador #1 y commit status `chaski/capability-probe` VERIFIED en GitHub real (S012); permisos mínimos documentados |
-| H04.2 | HECHO | Reserva/publicación durable conectada a Scaffolder, Catalog y replay reales; recuperación de fallos y conflictos con fixtures |
-| H04.3 | HECHO | Portal real (S012): PENDING sin regla y VERIFIED tras `protect-demo`, UI y API coinciden; viewer sin tarjeta y API 404. Código publicado compila y pasa 6/6 sin token. `chaski/quality-gate` requerido queda para H06.4 |
+| Subtarea | Estado | Resultado                                                                                                                                                                                                               |
+| -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| H02.1    | HECHO  | Catálogo local con relaciones y TechDocs, S004; TechDocs revalidado con OIDC en S005                                                                                                                                    |
+| H02.2.a  | HECHO  | Realm exportable sin contraseñas, cuatro cuentas, provisionamiento repetible y callbacks locales configurables                                                                                                          |
+| H02.2.b  | HECHO  | Login/logout real con Chromium para cuatro sujetos distintos; sin guest, sin fallback fuera del catálogo                                                                                                                |
+| H02.3    | HECHO  | Política por nombre de permiso, roles, acciones Scaffolder limitadas, ownership de tareas/servicios y logs de decisiones; API 401/403 y UI comprobadas                                                                  |
+| H03.1    | HECHO  | Fastify/TypeScript, endpoints HTTP, OpenAPI, tests/cobertura, Dockerfile no root y lockfile                                                                                                                             |
+| H03.2    | HECHO  | Template registrado; validación backend de slug, owner, sistema, runtime/visibilidad; generación real por developer/operator; formulario UI completo                                                                    |
+| H03.3    | HECHO  | Servicio generado instala con lockfile inmutable, compila y pasa 6 pruebas; 100% cobertura de lógica HTTP; Docker HTTP 200/UID1000/read-only; Helm lint/template; repetición equivalente                                |
+| H04.1    | HECHO  | IDENTITY_VERIFIED real; creación pública/privada, Contents, Administration, PR borrador #1 y commit status `chaski/capability-probe` VERIFIED en GitHub real (S012); permisos mínimos documentados                      |
+| H04.2    | HECHO  | Reserva/publicación durable conectada a Scaffolder, Catalog y replay reales; recuperación de fallos y conflictos con fixtures                                                                                           |
+| H04.3    | HECHO  | Portal real (S012): PENDING sin regla y VERIFIED tras `protect-demo`, UI y API coinciden; viewer sin tarjeta y API 404. Código publicado compila y pasa 6/6 sin token. `chaski/quality-gate` requerido queda para H06.4 |
 
 | H05.1 | HECHO | Migraciones, outbox transaccional, leases con heartbeat, resultado tardío rechazado, DLQ y reintento autorizado; job viejo SUPERSEDED (T06); concurrencia y duplicados en PostgreSQL real (T05) |
 | H05.2 | HECHO | Poller real: baseline, `pr.opened`, `pr.synchronized` con un job por SHA, `pr.closed` reconciliado tras reinicio sin duplicados; ETag/paginación/403/429/red con fixtures; merge solo fixtures (no se fusiona demo) |

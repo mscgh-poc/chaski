@@ -37,12 +37,18 @@ node chaski/scripts/verify-evidence.mjs audit auditoria.json
 El verificador no extrae ZIP ni ejecuta contenido y no requiere token. Rechaza
 bytes alterados, archivos ausentes/extra, rutas inseguras y cadenas truncadas frente
 a su cabecera. GET `/api/chaski/evidence/audit` entrega un snapshot consistente
-solo al operador; el alcance actual es creación/purga de simulaciones, no acciones
-de despliegue/Fix que todavía no existen.
+solo al operador; la cadena ya incluye sellado de bundles REAL_LOCAL y creación/purga
+de simulaciones. El status GitHub y las descargas no se registran como eventos aún;
+acciones de despliegue/Fix tampoco existen.
 
 ## Retención explícita
 
-GET `/api/chaski/evidence/retention?days=30` lista candidatos; days entre 1 y 3650.
+GET `/api/chaski/evidence/retention?days=30` lista candidatos SIMULATED y REAL_LOCAL;
+days entre 1 y 3650. Para `REAL_LOCAL`, `POST /api/chaski/evidence/runs/<jobId>/hold`
+con `{ "reason": "release:referencia" }` crea protección auditada y
+`POST /api/chaski/evidence/runs/<jobId>/purge` con `{ "days": 30 }` purga solo
+ese bundle vencido y sin hold. Ambas acciones requieren operador.
+La protección no se puede retirar mediante la API; no se ejecuta purga automática.
 POST `/api/chaski/simulations/<id>/hold` con `{ "reason": "release:referencia" }`
 protege evidencia; no hay endpoint para retirar esa protección.
 POST `/api/chaski/simulations/<id>/purge` con `{ "days": 30 }` purga únicamente
@@ -50,3 +56,17 @@ ese bundle vencido y sin hold. Solo operador; no hay purga automática. Las futu
 releases deberán crear un hold antes de usar evidencia. No se borran DB, recibos
 ni auditoría: las lecturas del bundle purgado devuelven 410. Reintentar purga es
 idempotente. Se validan rutas absolutas bajo la raíz y se rechazan enlaces.
+
+## Evidencia real del runner (rama de trabajo)
+
+La rama `chaski/h06-h07-real-evidence` agrega bundles `REAL_LOCAL` de jobs de
+pipeline terminados, con resultados estructurados (sin copiar stdout/stderr crudos),
+digest de imagen, resultado del gate, ZIP reproducible y hashes persistidos en
+`runner_evidence`. El sellado registra también un evento en la misma cadena de
+auditoría. El panel REAL_LOCAL en el portal lista bundles y permite descargar ZIP
+o recuperar el sellado. `GET /api/chaski/evidence/runs` lista solo ejecuciones visibles para la
+identidad; `GET /api/chaski/evidence/runs/:id/archive` verifica hashes antes de
+descargar. `POST /api/chaski/evidence/runs/:id/recover` permite al dueño del repo u
+operador reintentar el sellado idempotente. Migración y smokes tras reinicio aún
+pendientes. La retención/holds explícitos cubren SIMULATED y REAL_LOCAL, sin ejecución
+automática; el backend activo todavía debe aplicar la migración.

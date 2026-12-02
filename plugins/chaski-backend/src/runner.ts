@@ -2,6 +2,11 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Knex } from 'knex';
 import { BootstrapError } from './bootstrap';
 import { claimWork, heartbeatWork, lockRow, RUNNER_BUILD } from './engine';
+import {
+  evaluateAndPublishQualityGate,
+  sealRunnerEvidence,
+} from './evidenceExport';
+import type { GithubSettings } from './github';
 
 export type RunnerSettings = {
   enabled: boolean;
@@ -30,13 +35,18 @@ export function authenticateRunner(
   if (!settings.enabled || !settings.token || settings.token.length < 32)
     throw new BootstrapError(503, 'RUNNER_DISABLED', 'Runner no configurado.');
   const presented = /^Bearer (.+)$/.exec(authorization ?? '')?.[1];
-  if (
-    !presented ||
-    !timingSafeEqual(sha256(presented), sha256(settings.token))
-  )
-    throw new BootstrapError(401, 'RUNNER_UNAUTHORIZED', 'Runner no autorizado.');
+  if (!presented || !timingSafeEqual(sha256(presented), sha256(settings.token)))
+    throw new BootstrapError(
+      401,
+      'RUNNER_UNAUTHORIZED',
+      'Runner no autorizado.',
+    );
   if (!runnerId || !/^[a-z0-9][a-z0-9-]{2,63}$/.test(runnerId))
-    throw new BootstrapError(400, 'INVALID_RUNNER', 'Identificador de runner inválido.');
+    throw new BootstrapError(
+      400,
+      'INVALID_RUNNER',
+      'Identificador de runner inválido.',
+    );
   return runnerId;
 }
 
@@ -57,7 +67,8 @@ export async function claimRunnerJob(
     .insert({
       id: runnerId,
       capabilities: JSON.stringify(allowed),
-      version: typeof body?.version === 'string' ? body.version.slice(0, 32) : null,
+      version:
+        typeof body?.version === 'string' ? body.version.slice(0, 32) : null,
       first_seen_at: now,
       last_seen_at: now,
     })
@@ -80,10 +91,16 @@ export async function claimRunnerJob(
     .update({ runner_id: runnerId, started_at: now, heartbeat_at: now });
   if (!repository?.repo_id) {
     // A job without a managed repository is never handed out.
-    await finishRunnerJob(database, lease.id, lease.lease_token, {
-      outcome: 'ERROR',
-      result: { reason: 'UNMANAGED_REPOSITORY' },
-    }, now);
+    await finishRunnerJob(
+      database,
+      lease.id,
+      lease.lease_token,
+      {
+        outcome: 'ERROR',
+        result: { reason: 'UNMANAGED_REPOSITORY' },
+      },
+      now,
+    );
     return undefined;
   }
   // The runner only receives backend-validated references, never free URLs.
@@ -120,7 +137,10 @@ export async function heartbeatRunnerJob(
   if (!renewed)
     throw new BootstrapError(409, 'STALE_LEASE', 'Lease vencido o sustituido.');
   const job = await database('engine_job').where({ id }).first();
-  return { leaseUntil: Number(job.lease_until), cancel: Boolean(job.cancel_requested) };
+  return {
+    leaseUntil: Number(job.lease_until),
+    cancel: Boolean(job.cancel_requested),
+  };
 }
 
 function validateResult(body: any) {
@@ -131,7 +151,11 @@ function validateResult(body: any) {
     throw new BootstrapError(400, 'INVALID_RESULT', 'Resultado inválido.');
   const serialized = JSON.stringify(result);
   if (serialized.length > 64 * 1024)
-    throw new BootstrapError(413, 'RESULT_TOO_LARGE', 'Resultado demasiado grande.');
+    throw new BootstrapError(
+      413,
+      'RESULT_TOO_LARGE',
+      'Resultado demasiado grande.',
+    );
   return { outcome: body.outcome as string, serialized };
 }
 
@@ -150,7 +174,11 @@ async function finishRunnerJob(
     ).first();
     // Fencing: a late or replaced attempt cannot write a result.
     if (!job || Number(job.lease_until) <= now)
-      throw new BootstrapError(409, 'STALE_LEASE', 'Lease vencido o sustituido.');
+      throw new BootstrapError(
+        409,
+        'STALE_LEASE',
+        'Lease vencido o sustituido.',
+      );
     const snapshot = await trx('pull_request_snapshot')
       .where({ repository_id: job.repository_id, number: job.pull_request })
       .first();
@@ -171,7 +199,11 @@ async function finishRunnerJob(
         result: serialized,
       });
     await trx('engine_attempt')
-      .where({ object_id: id, object_type: 'engine_job', attempt: job.attempts })
+      .where({
+        object_id: id,
+        object_type: 'engine_job',
+        attempt: job.attempts,
+      })
       .update({ finished_at: now, outcome: state });
     return { state };
   });
@@ -183,8 +215,44 @@ export async function completeRunnerJob(
   token: string,
   body: any,
   now = Date.now(),
+  evidenceRoot?: string,
+  githubSettings?: GithubSettings,
 ) {
   if (!/^[a-f0-9-]{36}$/.test(id) || typeof token !== 'string')
     throw new BootstrapError(404, 'NOT_FOUND', 'Job no encontrado.');
-  return finishRunnerJob(database, id, token, body, now);
+  const completed = await finishRunnerJob(database, id, token, body, now);
+  let evidence: string | undefined;
+  let qualityGateStatus: string | undefined;
+  if (completed.state !== 'SUPERSEDED' && evidenceRoot) {
+    try {
+      await sealRunnerEvidence(database, evidenceRoot, id, now);
+      evidence = 'SEALED';
+    } catch {
+      // Job completion is durable; retrying the runner lease cannot recover it.
+      // The operator can re-seal it through the authenticated recovery path.
+      evidence = 'SEAL_FAILED';
+    }
+  }
+  if (completed.state !== 'SUPERSEDED' && githubSettings?.enabled && githubSettings.token) {
+    try {
+      const job = await database('engine_job as j')
+        .join('bootstrap_operation as b', 'b.id', 'j.repository_id')
+        .where('j.id', id)
+        .select('j.*', 'b.owner', 'b.name')
+        .first();
+      if (job && ['pipeline.pr', 'pipeline.merge'].includes(job.type)) {
+        const qualityGate = await evaluateAndPublishQualityGate(database, job, githubSettings);
+        qualityGateStatus = qualityGate.published ? 'PUBLISHED' : 'NOT_PUBLISHED';
+      }
+    } catch {
+      // A GitHub failure cannot roll back the durable runner result; the authenticated
+      // quality-gate endpoint can retry publication without rerunning the pipeline.
+      qualityGateStatus = 'PUBLISH_FAILED';
+    }
+  }
+  return {
+    ...completed,
+    ...(evidence ? { evidence } : {}),
+    ...(qualityGateStatus ? { qualityGate: qualityGateStatus } : {}),
+  };
 }

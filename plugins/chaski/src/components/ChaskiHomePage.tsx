@@ -5,6 +5,7 @@ import useAsync from 'react-use/esm/useAsync';
 import { RepositoriesPanel } from './RepositoriesPanel';
 import { EnginePanel } from './EnginePanel';
 import { SimulationPanel } from './SimulationPanel';
+import { RunnerEvidencePanel } from './RunnerEvidencePanel';
 
 type Capabilities = {
   service: 'chaski';
@@ -120,6 +121,7 @@ export const ChaskiHomePage = () => {
         <RepositoriesPanel />
         <EnginePanel />
         <SimulationPanel />
+        <RunnerEvidencePanel />
       </Container>
     </div>
   );

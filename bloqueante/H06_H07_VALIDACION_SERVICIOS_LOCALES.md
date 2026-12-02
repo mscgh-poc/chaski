@@ -1,0 +1,28 @@
+# Validación extremo a extremo H06.4 / H07
+
+**Alcance del bloqueo:** validación con servicios locales; no impide seguir implementando ni ejecutar pruebas unitarias.
+
+## Qué se observó
+
+- El pipe de Docker Desktop (`dockerDesktopLinuxEngine`) no existe: Docker Desktop está apagado o no disponible.
+- No hay servicios escuchando en PostgreSQL `5433` ni backend `7008`.
+- Sin esos servicios no puedo aplicar la nueva migración `runner_evidence`, reiniciar el backend con ella, sellar/descargar un job real, ni observar statuses reales en GitHub.
+- El token no se solicitó ni se leyó desde `.env`; no hace falta compartirlo.
+
+## Qué falta que hagas
+
+1. Inicia Docker Desktop con el engine Linux.
+2. Desde el repo, inicia los servicios locales con el comando habitual `chaski:dev` y espera a que PostgreSQL, Keycloak y backend respondan.
+3. Comprueba que el runner local está configurado y disponible, sin registrarlo en GitHub.
+4. Avísame: **“servicios locales arriba”**. No pegues el token ni el contenido de `.env`.
+
+## Qué continuaré después
+
+- Verificar que el backend aplicó la migración `20261208000000_real_evidence`.
+- Ejecutar el pipeline real local en un PR permitido y comprobar resultado PASS/FAIL asociado al SHA exacto en `chaski/quality-gate`.
+- Comprobar descarga del ZIP `REAL_LOCAL`, hashes, auditoría y acceso autorizado después de reinicio.
+- Registrar el resultado en `prompts/estado/SESIONES.md` y actualizar los estados H06/H07.
+
+## Alternativa si no puedes iniciar Docker
+
+Confírmalo y sigo con validaciones independientes (casos de permisos, recuperación idempotente, pruebas de backend/frontend y contrato de la API). H06.4 extremo a extremo y la recuperación H07 permanecerán pendientes; no los marcaré como HECHO.

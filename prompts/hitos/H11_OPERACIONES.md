@@ -1,6 +1,6 @@
 # H11 · Golden Path de mantenimiento y políticas IaC
 
-> Política vigente D017: el usuario prioriza una demo económica con simulaciones explícitas (SIMULATED), sin Sonar ni runner propio en GitHub. Esta decisión sustituye las restricciones anteriores contra simulación y los requisitos de scanners/runner reales del perfil demo. Se conservan las integraciones reales gratuitas; una simulación nunca aprueba un gate real ni autoriza despliegues reales. Consultar estado/DECISIONES.md y AGENTS.md.
+> Política vigente D021: priorizar Free Tier y herramientas locales gratuitas. H06/H07 usan resultados reales locales cuando están disponibles; los datos SIMULATED nunca autorizan operaciones reales.
 
 **Dependencias:** H10 (flujo completo), H09 para operaciones.  
 **Contexto mínimo:** este archivo, `prompts/estado/ESTADO.md`, reglas de trabajo y las secciones pertinentes de 05_SEGURIDAD_Y_GATES.md · 04_CONTRATOS_Y_DATOS.md.
