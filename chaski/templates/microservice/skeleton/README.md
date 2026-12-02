@@ -13,6 +13,8 @@ datos inválidos devuelven 400. Los items son de demostración en memoria y se
 pierden al reiniciar; no representan almacenamiento persistente.
 
 `docker build -t chaski-service:local .` construye la imagen con usuario no root.
+La etapa final aplica parches de `musl`/`zlib` y no incluye npm, corepack ni yarn
+(plantilla `microservice-v2`).
 `docker run --rm -p 127.0.0.1:8081:8080 chaski-service:local` permite probarla.
 `helm lint helm` y `helm template demo helm` validan los manifiestos sin desplegar.
 El chart referencia `chaski-demo-credentials`, que debe crear el operador local;

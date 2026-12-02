@@ -65,7 +65,12 @@ try {
   if (!fs.existsSync(yarnFile))
     throw new Error('No se encontró el Yarn fijado en .yarn/releases.');
 
-  const frontendEnv = { ...process.env };
+  // The Backstage dev server opens the default browser on every start; repeated
+  // restarts piled up tabs. Opt in with CHASKI_OPEN_BROWSER=1.
+  const frontendEnv = {
+    ...process.env,
+    ...(process.env.CHASKI_OPEN_BROWSER === '1' ? {} : { BROWSER: 'none' }),
+  };
   for (const name of Object.keys(frontendEnv)) {
     if (
       name.startsWith('POSTGRES_') ||

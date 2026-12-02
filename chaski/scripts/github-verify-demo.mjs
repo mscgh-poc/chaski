@@ -1,23 +1,21 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { readEnvFile, rootDir } from './common.mjs';
+import { demoTarget, readEnvFile, rootDir } from './common.mjs';
 
 // Keep the credential in this process only, never in downloaded sources or child environments.
 const env = readEnvFile();
+const target = demoTarget();
 const token = env.APP_CONFIG_chaski_github_token;
 const publication = JSON.parse(
   await fs.readFile(
-    path.join(
-      rootDir,
-      'chaski/evidence/dev-sessions/H04-free/publication.json',
-    ),
+    path.join(target.evidenceDir, 'publication.json'),
     'utf8',
   ),
 );
 assert.equal(publication.owner, 'mscgh-poc');
-assert.equal(publication.name, 'chaski-demo-items-free');
-const base = 'https://api.github.com/repos/mscgh-poc/chaski-demo-items-free';
+assert.equal(publication.name, target.name);
+const base = `https://api.github.com/repos/mscgh-poc/${target.name}`;
 async function get(url) {
   const response = await fetch(url, {
     headers: {
@@ -38,7 +36,9 @@ const tree = await get(
   `${base}/git/trees/${publication.commitSha}?recursive=1`,
 );
 assert.equal(tree.truncated, false);
-const destination = path.join(rootDir, 'chaski/runtime/published-free');
+const folder =
+  target.name === 'chaski-demo-items-free' ? 'published-free' : `published-${target.name}`;
+const destination = path.join(rootDir, 'chaski/runtime', folder);
 for (const entry of tree.tree) {
   if (entry.type === 'tree') continue;
   assert(entry.mode === '100644' && entry.type === 'blob');
@@ -53,5 +53,5 @@ for (const entry of tree.tree) {
   await fs.writeFile(target, Buffer.from(blob.content, 'base64'));
 }
 console.log(
-  `Verificado repo público, SHA ${publication.commitSha}; fuentes descargadas en chaski/runtime/published-free.`,
+  `Verificado repo público, SHA ${publication.commitSha}; fuentes descargadas en chaski/runtime/${folder}.`,
 );

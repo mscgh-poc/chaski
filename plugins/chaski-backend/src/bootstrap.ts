@@ -2,6 +2,12 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import type { GithubSettings } from './github';
 
+/**
+ * Template version for new reservations. v2 hardens the runtime image (D020);
+ * existing operations keep the version they were created with.
+ */
+export const CURRENT_TEMPLATE_VERSION = 'microservice-v2';
+
 export interface BootstrapIdentity {
   userEntityRef: string;
   ownershipEntityRefs: string[];
@@ -94,11 +100,13 @@ export async function reserveBootstrap(
     owner: settings.owner.toLowerCase(),
     name: body.name,
     groupOwner: body.groupOwner,
-    templateVersion: 'microservice-v1',
+    templateVersion: CURRENT_TEMPLATE_VERSION,
   };
-  const hash = createHash('sha256')
-    .update(JSON.stringify(request))
-    .digest('hex');
+  const requestHash = (templateVersion: string) =>
+    createHash('sha256')
+      .update(JSON.stringify({ ...request, templateVersion }))
+      .digest('hex');
+  const hash = requestHash(request.templateVersion);
   // A unique index arbitrates concurrent requests; do not use check-then-insert.
   const row = {
     id: randomUUID(),
@@ -117,7 +125,8 @@ export async function reserveBootstrap(
   const saved = await database('bootstrap_operation')
     .where({ actor_ref: identity.userEntityRef, idempotency_key: key })
     .first();
-  if (!saved || saved.request_hash !== hash) {
+  // A replay keeps the template version recorded when the key was first used.
+  if (!saved || saved.request_hash !== requestHash(saved.template_version)) {
     throw new BootstrapError(
       409,
       'BOOTSTRAP_CONFLICT',

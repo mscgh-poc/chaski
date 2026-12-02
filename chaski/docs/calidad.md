@@ -1,6 +1,14 @@
 # Calidad — H06 en desarrollo
 
-## Perfil vigente: demo simulada (D017)
+## Estado tras la integración (D021)
+
+El pipeline **real** local ya existe y es la ruta del gate H06: runner Docker local
+(no registrado en GitHub), build/lint/pruebas, imagen por SHA y Semgrep/Trivy/Gitleaks
+reales, sin Sonar y sin coste (D018–D020, guía [runner.md](runner.md)). Falta H06.4:
+evaluar con la política (reutilizando `gate.ts`) y publicar `chaski/quality-gate`.
+El laboratorio de abajo se conserva como complemento demostrativo SIMULATED.
+
+## Laboratorio demo simulado (D017)
 
 El usuario prioriza simulación económica. No instalar Sonar ni registrar runners
 en GitHub. Los escenarios de éxito/fallo/error usarán origen SIMULATED visible,
@@ -13,7 +21,7 @@ Una decisión simulada no publica success en `chaski/quality-gate`, no autoriza
 despliegues reales y no entra en métricas de análisis reales. Los repositorios,
 catálogo y protección ya funcionando siguen siendo reales.
 
-## Contrato del perfil real (fuera del alcance actual)
+## API del laboratorio y evaluador de política
 
 API demo: GET/POST `/api/chaski/simulations`, POST con `Idempotency-Key` y body
 `{repositoryId, scenario}`; scenario es success, failure o error. Solo developer
@@ -28,7 +36,8 @@ secreto detectado bloquea. Reportes ausentes, duplicados, de otro SHA, errores d
 scanner y severidades desconocidas producen ERROR. Se vinculan SHA, digest de
 imagen y hash de política. Las pruebas de esta función son fixtures aisladas.
 
-Esta función aún no constituye un pipeline operativo: faltan protocolo runner,
-checkout autorizado, contenedores aislados, ejecución/normalización de scanners,
-publicación del status de calidad y evidencia real de runs sano/fallido.
-No se publica success ni se habilita despliegue a partir de estas pruebas unitarias.
+El evaluador `gate.ts` por sí solo no es un pipeline: el protocolo runner, checkout
+autorizado, contenedores aislados y escáneres normalizados ya están en el runner
+(H06.1–H06.3). Queda conectar sus resultados reales al evaluador y publicar el status
+(H06.4). No se publica success ni se habilita despliegue a partir de pruebas unitarias
+o escenarios simulados.

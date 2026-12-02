@@ -20,6 +20,7 @@ export function normalizePullRequest(
     mergeSha: value.merged_at ? value.merge_commit_sha : null,
     state: value.merged_at ? 'merged' : value.state,
     updatedAt: value.updated_at,
+    headRepoId: value.head?.repo?.id ? String(value.head.repo.id) : null,
   };
   if (
     !Number.isSafeInteger(pr.number) ||

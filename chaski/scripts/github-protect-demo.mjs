@@ -1,16 +1,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { readEnvFile, rootDir } from './common.mjs';
+import { demoTarget, readEnvFile } from './common.mjs';
 
 // Real, narrowly scoped administration of the public Free Tier demo only.
 const env = readEnvFile();
-const evidence = path.join(rootDir, 'chaski/evidence/dev-sessions/H04-free');
+const target = demoTarget();
+const evidence = target.evidenceDir;
 const operation = JSON.parse(
   await fs.readFile(path.join(evidence, 'publication.json'), 'utf8'),
 );
 assert.equal(operation.owner, 'mscgh-poc');
-assert.equal(operation.name, 'chaski-demo-items-free');
+assert.equal(operation.name, target.name);
 assert.equal(operation.visibility, 'public');
 const base = `https://api.github.com/repos/${operation.owner}/${operation.name}`;
 async function call(method, url, body) {

@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {withLocalIdentity} from './local-identity.mjs';
+import {demoTarget} from './common.mjs';
+// --name=chaski-demo-x selects another registered demo (default: chaski-demo-items-free).
+const target=demoTarget();
 let protectedId;
 await withLocalIdentity('developer',async(token,{page})=>{
  const base=`http://localhost:${process.env.CHASKI_BACKEND_PORT}/api/chaski`;const headers={authorization:`Bearer ${token}`,'content-type':'application/json'};
  const list=await fetch(`${base}/repositories`,{headers});assert.equal(list.status,200);
- const repo=(await list.json()).items.find(r=>r.name==='chaski-demo-items-free');assert(repo);
+ const repo=(await list.json()).items.find(r=>r.name===target.name);assert(repo);
  const runs=[];
  for(const scenario of ['success','failure','error']){
   const request={method:'POST',headers:{...headers,'Idempotency-Key':`sim-demo-${scenario}-v1`},body:JSON.stringify({repositoryId:repo.id,scenario})};

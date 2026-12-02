@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { withLocalIdentity } from './local-identity.mjs';
+import { demoTarget } from './common.mjs';
+
+// --name=chaski-demo-x selects another registered demo (default: chaski-demo-items-free).
+const target = demoTarget();
 await withLocalIdentity('developer', async (token, { page }) => {
   const headers = { authorization: `Bearer ${token}` };
   const base = `http://localhost:${process.env.CHASKI_BACKEND_PORT}/api/chaski`;
   const repositories = await fetch(`${base}/repositories`, { headers });
   assert.equal(repositories.status, 200);
   const repo = (await repositories.json()).items.find(
-    r => r.name === 'chaski-demo-items-free',
+    r => r.name === target.name,
   );
   assert(repo, 'Publicación demo ausente');
   const protection = await fetch(`${base}/repositories/${repo.id}/protection`, {
@@ -41,7 +45,7 @@ await withLocalIdentity('developer', async (token, { page }) => {
     .waitFor();
   await page
     .getByRole('button', {
-      name: 'Consultar protección de chaski-demo-items-free',
+      name: `Consultar protección de ${target.name}`,
       exact: true,
     })
     .click();

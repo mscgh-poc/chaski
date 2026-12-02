@@ -1,0 +1,99 @@
+{
+  "id": "chaski-quality-gate",
+  "version": 1,
+  "profile": "strict",
+  "description": "Política única del gate Chaski. Fuente: prompts/05_SEGURIDAD_Y_GATES.md. Cambios solo por PR revisado.",
+  "templates": {
+    "microservice-v1": {
+      "packageManager": "yarn@4.13.0",
+      "install": [
+        "install",
+        "--immutable",
+        "--mode=skip-build"
+      ],
+      "lint": [
+        "lint"
+      ],
+      "build": [
+        "build"
+      ],
+      "test": [
+        "vitest",
+        "run",
+        "--coverage",
+        "--reporter=default",
+        "--reporter=junit",
+        "--outputFile.junit=/workspace/reports/junit.xml",
+        "--coverage.reportsDirectory=/workspace/reports/coverage",
+        "--coverage.reporter=json-summary",
+        "--coverage.reporter=text"
+      ]
+    },
+    "microservice-v2": {
+      "packageManager": "yarn@4.13.0",
+      "install": [
+        "install",
+        "--immutable",
+        "--mode=skip-build"
+      ],
+      "lint": [
+        "lint"
+      ],
+      "build": [
+        "build"
+      ],
+      "test": [
+        "vitest",
+        "run",
+        "--coverage",
+        "--reporter=default",
+        "--reporter=junit",
+        "--outputFile.junit=/workspace/reports/junit.xml",
+        "--coverage.reportsDirectory=/workspace/reports/coverage",
+        "--coverage.reporter=json-summary",
+        "--coverage.reporter=text"
+      ]
+    }
+  },
+  "tests": {
+    "minimum": 1,
+    "failuresAllowed": 0
+  },
+  "coverage": {
+    "lines": 80,
+    "branches": 80
+  },
+  "timeouts": {
+    "installSeconds": 300,
+    "stepSeconds": 300,
+    "imageSeconds": 600,
+    "scanSeconds": 600
+  },
+  "scanners": {
+    "semgrep": {
+      "image": "semgrep/semgrep:1.131.0@sha256:6bd07d7b166b097e1384f41b94a62d8c8a26a4fff8713992c296e053310da01f",
+      "rules": "semgrep/chaski-rules.v1.yml",
+      "severity": "metadata.chaski-severity"
+    },
+    "trivy": {
+      "image": "aquasec/trivy:0.65.0@sha256:a22415a38938a56c379387a8163fcb0ce38b10ace73e593475d3658d578b2436",
+      "scanners": [
+        "vuln",
+        "misconfig"
+      ],
+      "dbMaxAgeHours": 72,
+      "severity": {
+        "CRITICAL": "CRITICAL",
+        "HIGH": "HIGH",
+        "MEDIUM": "MEDIUM",
+        "LOW": "LOW",
+        "UNKNOWN": "UNCLASSIFIED"
+      }
+    },
+    "gitleaks": {
+      "image": "zricethezav/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854",
+      "severity": "HIGH",
+      "history": "all-reachable"
+    }
+  }
+}

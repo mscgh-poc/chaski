@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { withLocalIdentity } from './local-identity.mjs';
+import { demoTarget } from './common.mjs';
 
-// Explicit real write: fixed authorized demo repository, repeatable operation key.
+const target = demoTarget();
+
+// Explicit real write: authorized public demo repository, repeatable operation key.
 await withLocalIdentity('developer', async token => {
   const backend = `http://localhost:${process.env.CHASKI_BACKEND_PORT}`;
   const headers = {
@@ -10,14 +13,14 @@ await withLocalIdentity('developer', async token => {
     'content-type': 'application/json',
   };
   const values = {
-    name: 'chaski-demo-items-free',
+    name: target.name,
     description: 'Microservicio demo H04',
     owner: 'group:default/chaski-development',
     system: 'system:default/chaski-demo',
     runtime: 'node24',
     visibility: 'public',
     publish: true,
-    idempotencyKey: 'h04-free-bootstrap-v1',
+    idempotencyKey: target.key,
   };
   const response = await fetch(`${backend}/api/scaffolder/v2/tasks`, {
     method: 'POST',
@@ -58,11 +61,9 @@ await withLocalIdentity('developer', async token => {
       assert.equal(reserve.status, 200);
       const operation = (await reserve.json()).operation;
       assert.equal(operation.status, 'COMPLETED');
-      await fs.mkdir('chaski/evidence/dev-sessions/H04-free', {
-        recursive: true,
-      });
+      await fs.mkdir(target.evidenceDir, { recursive: true });
       await fs.writeFile(
-        'chaski/evidence/dev-sessions/H04-free/publication.json',
+        `${target.evidenceDir}/publication.json`,
         JSON.stringify({ taskId: id, ...operation }, null, 2),
       );
       console.log(JSON.stringify(operation, null, 2));

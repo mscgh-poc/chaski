@@ -2,6 +2,37 @@
 
 Las decisiones iniciales D001–D009 están definidas por este plan. La implementación debe confirmar compatibilidad y registrar cualquier cambio con evidencia. No reemplazar decisiones anteriores sin historial.
 
+### D021 · Integración de líneas paralelas (main `dd2420e` + rama `chaski/s010-h04-h05`)
+
+- 2026-12-01. Dos integrantes trabajaron en paralelo desde `8f81d93` sin sincronizar. Se integra con *merge* de `origin/main` en la rama local, sin reescribir historia publicada; se conserva el código de ambos.
+- Numeración: las decisiones locales D017–D019 pasan a D018–D020 (la D017 de main se mantiene); las sesiones paralelas de main se registran como S010b/S011b; la migración del runner pasa a `20261207000000_runner.js` para ordenarse después de simulaciones y exportaciones.
+- H06: el pipeline real local (runner Docker no registrado en GitHub, Semgrep/Trivy/Gitleaks, sin Sonar, sin coste) ya estaba implementado y verificado (D018–D020) y respeta las restricciones de D017. Es la ruta del gate H06. El laboratorio SIMULATED de D017 se conserva como complemento demostrativo etiquetado: no publica status ni autoriza despliegues. H06 queda EN_CURSO por subtareas reales, no «HECHO por perfil demo».
+- El evaluador puro `gate.ts` de main se reutilizará en H06.4 alimentado con resultados reales del runner, en lugar de duplicarlo.
+- H05 se marca HECHO con la verificación real de reinicio/concurrencia (S012). H07 conserva el avance PARCIAL de main.
+- Práctica acordada: `git pull --rebase` antes de empezar, una rama por bloque de trabajo y PR hacia `main`; no commitear directo en `main`.
+
+### D020 · Template microservice-v2 con imagen de ejecución endurecida
+
+- 2026-11-30, a pedido del usuario tras D019. La etapa final del Dockerfile instala versiones mínimas corregidas (`musl>=1.2.6-r3`, `musl-utils>=1.2.6-r3`, `zlib>=1.3.2-r1`; el build falla si no existen) y elimina npm, corepack y yarn del runtime. No se rebajó ningún umbral.
+- Resultado real: imagen de referencia de 9 HIGH a 0 HIGH/CRITICAL; el servicio arranca con sistema de solo lectura y UID 1000.
+- Versionado: nuevas reservas `microservice-v2`; el hash de petición se recalcula con la versión guardada, así una reserva v1 sigue siendo idempotente. Una operación COMPLETED responde con su resultado antes de comparar fuentes (no escribe en remoto), por lo que cambiar el skeleton no rompe replays históricos. La política admite ambas versiones con los mismos comandos.
+- Límite: `apk --upgrade` con mínimos no fija la versión exacta futura; el digest de la imagen construida queda registrado por SHA.
+
+### D019 · Escáneres locales fijados, reglas propias y severidad explícita
+
+- 2026-11-30, H06.3. Semgrep con conjunto propio versionado (6 reglas Node/TS con `chaski-severity`), sin descargar reglas del registro: reproducible y sin red. Ampliar reglas es un cambio revisable de la política.
+- Trivy cubre SCA (lockfile), IaC (Dockerfile/Helm) e imagen; base en volumen local con vigencia máxima de 72 h. Gitleaks recorre toda la historia alcanzable del clon completo.
+- Escáneres sobre el checkout limpio, antes de instalar dependencias, para no confundir `node_modules`/`dist` con el código del servicio; la imagen se escanea después de construirla.
+- Hallazgo real S015: la imagen de referencia (`node:24.22.0-alpine` + npm empaquetado) tiene 9 HIGH con corrección disponible (musl, zlib, brace-expansion, undici). Con el perfil estricto el gate la bloqueará; no se rebaja el umbral. Remediación pendiente de decisión: endurecer la etapa final del template (nueva versión) o campaña H11.
+
+### D018 · Runner local separado, sin dependencias y sin credenciales SCM
+
+- 2026-11-30, H06.1. El runner es `packages/chaski-runner` en Node puro (ESM, `node:test`), para no ampliar el lockfile ni el build de Backstage; solo registra el workspace.
+- Jobs del runner = filas `engine_job` con `capability`; el consumidor interno solo toma `capability IS NULL`. Se reutilizan leases, intentos y fencing de H05 en lugar de otra cola.
+- Autenticación propia (`chaski.runner.token`, comparación en tiempo constante), independiente de sesiones de usuario y del PAT. El backend entrega referencias validadas; el runner revalida forma de URL, owner, SHA y tipo.
+- Checkout de demos públicas sin credenciales (D016) y con configuración git aislada; clon completo para cubrir historia en Gitleaks. Contenedor `node:24.22.0-alpine` por digest, sin red, root de solo lectura, sin capacidades, usuario 1000 y límites fijos.
+- Alternativas descartadas: GitHub Actions alojado (fuera del alcance local), Docker-in-Docker o socket montado (rompe el aislamiento), runner dentro del backend (mezcla credenciales).
+
 ### D017 · Demo económica con simulación explícita — política vigente
 
 - El usuario cambia la prioridad: acepta y prioriza simulaciones para evitar complejidad y consumo de recursos. Sustituye la prohibición de simulaciones de D016; se mantienen Free Tier, seguridad y documentación sincronizada.

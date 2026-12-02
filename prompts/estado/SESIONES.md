@@ -2,14 +2,79 @@
 
 ## Formato de entrada
 
-### S011 · Perfil demo D017 conectado
+### S018 · 2026-12-01 · Hallazgos SonarCloud del PR #1
+
+- El PR #1 falló el check externo **SonarCloud Code Analysis** (proyecto `mscgh-poc_chaski2`, app instalada en la organización; no es un workflow del repo): «Security Rating on New Code» C. Cinco hallazgos de flujo de datos: S7044/S8476 en `packages/chaski-runner/src/main.mjs` y `chaski/scripts/engine-pr-demo.mjs` (URL con datos externos) y S6350 en `packages/chaski-runner/src/process.mjs` (argumentos de comandos).
+- Corrección en el punto de uso: URL del backend con host loopback fijo, puerto numérico, lista cerrada de rutas y `encodeURIComponent` del id (`runnerUrl`); nombre de repo codificado y rutas de API validadas en el script; `runCommand` limitado a `docker`/`git` y argumentos sin NUL; `git clone ... -- <url>` para impedir inyección de opciones.
+- Verificación: runner 14/14 (incluye sonda y timeout con Docker real y pruebas nuevas de rutas); runner arrancado contra el backend sin errores de comunicación.
+- Pendiente de decisión del equipo: README/D017 dicen «sin SonarCloud/Sonar», pero la app SonarCloud está conectada al repo principal como control del propio código de Chaski.
+- Segundo análisis: 4/5 resueltos; quedaba S6350 con origen en la respuesta del backend (`job.id` → nombre de contenedor → `docker kill`). Nuevo `jobTag` (hex en whitelist + intento solo dígitos) usado en todos los nombres de contenedores/volúmenes, y `docker kill --`. Unitarias del runner 13/13; pruebas Docker no ejecutadas (Docker Desktop apagado).
+- Decisión del equipo (2026-12-01): el perfil se mantiene en simulación por ahora (D017); pasar a GitHub Actions se evaluará si hay tiempo.
+- Tercer análisis: Sonar no acepta la whitelist como saneamiento (el valor sigue derivando del backend). `jobTag` pasa a ser un identificador aleatorio local por ejecución (`randomBytes`), de modo que ningún nombre de contenedor/volumen deriva de datos remotos; el id del job queda en logs.
+
+### S017 · 2026-12-01 · Integración de líneas paralelas
+
+- `origin/main` traía `dd2420e` (simulaciones D017, `gate.ts`, evidencias/exportación H07) creado desde `8f81d93` sin incluir la rama local (H04–H06.3 reales). Respaldo `backup/s010-pre-merge`; *merge* sin reescribir historia. Conflictos en `engine.ts` (mismas correcciones de lint; se conserva la versión con cola del runner), `router.ts` (imports de ambos) y estado/decisiones/sesiones (D021).
+- Sesiones locales renumeradas S012–S016 (antes S010–S014); las de main quedan S010b/S011b. Decisiones locales D018–D020. Migración del runner renombrada a `20261207000000_runner.js` (fila de `knex_migrations` local actualizada).
+- `chaski:dev` deja de abrir el navegador en cada arranque (`BROWSER=none`, opt-in `CHASKI_OPEN_BROWSER=1`): los reinicios habían acumulado pestañas.
+- Al fusionar, Git aplicó la eliminación del `return` final de `ingestPullRequest` hecha en main; se restauró (tsc lo detectó). `simulation-smoke` y `engine-smoke` de main fijaban `chaski-demo-items-free` (solo registrado en la base de otro equipo): ahora aceptan `--name`. `engine-ui-smoke` ajustado porque contrato y pipeline comparten correlationId.
+- Verificación tras el merge: tsc 0; plugin backend 56/56 con PostgreSQL (54 + 2 omitidas sin PG); plugin frontend 3/3; runner 12/12 unitarias; lint 0 errores. Backend reiniciado aplicó `20261205000000_simulations` y `20261206000000_evidence_exports`. Reales: `simulation-smoke --name=chaski-demo-items-v2`, `evidence-smoke`, `engine-smoke --name=chaski-demo-items-s010` y `engine-ui-smoke` código 0; claim del runner 204 con token y 401 sin él.
+
+### S016 · 2026-11-30 · Template microservice-v2 (imagen endurecida)
+
+- Usuario eligió endurecer ya. Dockerfile: `apk add --upgrade` con mínimos corregidos de musl/musl-utils/zlib y sin npm/corepack/yarn en runtime. Imagen local: 0 HIGH/CRITICAL, `/health/live` 200 con `--read-only`, UID 1000.
+- Backend: `CURRENT_TEMPLATE_VERSION = microservice-v2`; replay usa la versión guardada; operación COMPLETED responde antes de comparar fuentes. Política con `microservice-v2`. Pruebas nuevas: reserva v1 histórica idempotente y replay completado con skeleton cambiado sin escrituras.
+- Real: demo `chaski-demo-items-v2` publicada (`de7fca73`, templateVersion v2); replay de la operación v1 de s010 devuelve el mismo SHA. PR #1 v2 → runner PASSED 6/6 100 %, imagen `sha256:7f97af49…` con 0 HIGH/CRITICAL (6 MEDIUM, 4 LOW); los cuatro escáneres OK. Evidencia `H06-v2/runner-result.json`.
+- Verificación: plugin backend 44/44 (+2 PG omitidas), lint 0 errores, tsc 0. Siguiente: H06.4.
+
+### S015 · 2026-11-30 · H06.3 escáneres y normalización
+
+- Imágenes fijadas: semgrep 1.131.0, trivy 0.65.0, gitleaks v8.28.0 (~360 MB); base Trivy en volumen `chaski-trivy-cache` (UpdatedAt 2026-11-30T18:59Z).
+- `scanners.mjs`: fase fuente antes de install (Semgrep, Trivy fs, Gitleaks `--all --redact`) y fase imagen (Trivy sobre `docker save`); salida en volumen propio; JSON nativo + SARIF + CycloneDX con digest; normalización con mapeo de la política; job ERROR si falta/rompe un escáner.
+- Ajustes encontrados al probar: `exec("...")` de Semgrep abarca template literals y `$RE.exec` excluía el `exec` importado (regla reescrita); Trivy requiere caché escribible (BoltDB); Semgrep antepone `rules.` al id.
+- Fixtures Docker 3/3 (todos los controles disparan; secreto solo en historia detectado y no expuesto; skeleton sin HIGH; escáner ausente = ERROR) + 3 unitarias de normalización.
+- Real en PR (SHA 7db2ccf0): PASSED, fuente 0 HIGH (1 MEDIUM, 4 LOW de IaC), Gitleaks 10 commits sin fugas, imagen `sha256:b6e546a6…` con 9 HIGH corregibles heredados de la base. Evidencia `H06-s010/runner-h063-result.json`.
+- Pendiente de decisión antes de H06.4: endurecer el template o aceptar que el gate bloquee la referencia.
+
+### S014 · 2026-11-30 · H06.2 build, lint y pruebas
+
+- Pipeline del runner (`pipeline.mjs`): pasos por contenedor según política versionada; Yarn del repo Chaski montado de solo lectura; install con red y `--mode=skip-build`, resto sin red. Workspace movido a volumen Docker por intento (`volume.mjs`): el bind mount de Windows y el `noexec` por defecto de `--tmpfs` daban `permission denied: tsc`; tmpfs ahora con `exec`.
+- Hallazgo corregido: el primer intento clasificaba un exit 128 de permisos como LINT_FAILED; ahora solo 1/2 son hallazgos y el resto es TECHNICAL_ERROR (prueba unitaria).
+- Real: un job quedó ERROR/INVALID_JOB porque el backend en marcha no había recargado `templateVersion` (validación defensiva del runner); tras reiniciar, push sano → PASSED (6/6, 100 %, imagen `chaski-local/chaski-demo-items-s010:7cc3361d0e7f` = `sha256:eaa422e7…`, revisión = SHA); push `failing-test` → TESTS_FAILED (7 pruebas, 1 fallida), sin imagen. Evidencia `H06-s010/pipeline-jobs.json`.
+- Verificación: runner 16/16 con Docker real (5 fixtures del pipeline, sonda, timeout) y 9/9 unitarias sin Docker; plugin backend 42/42 (+2 PG omitidas); lint 0 errores; tsc 0.
+- Siguiente: H06.3.
+
+### S013 · 2026-11-30 · H06.1 runner y aislamiento
+
+- Commit previo de H04–H05 en rama `chaski/s010-h04-h05` (5405c3a), sin push.
+- Backend: migración `engine_job.capability/runner_id/cancel_requested/started_at/finished_at` y tabla `chaski_runner`; `runner.ts` con token propio, claim por capacidad, heartbeat con cancelación y resultado con fencing; `pipeline.pr/merge` por SHA; fork → REJECTED; nuevo head → SUPERSEDED/cancel. Poller guarda `headRepoId`.
+- Runner: `packages/chaski-runner` (Node puro), checkout aislado por SHA, contenedor `node:24.22.0-alpine@sha256:44fce696…` sin red/no root/read-only/cap-drop/límites, sonda de aislamiento, timeout/cancel con `docker kill`, redacción y limpieza del workspace. Lanzador `chaski/scripts/runner.mjs`.
+- Real: rutas runner 401 sin token o con token falso; PR #1 de `chaski-demo-items-s010` reabierto → job ejecutado por `runner-local-1`, ISOLATION_VERIFIED (sin variables secretas, sin montajes extra, red BLOCKED). Dos pushes con runner detenido → SHA intermedio SUPERSEDED (HEAD_CHANGED); runner tomó solo el vigente. Evidencia `H06-s010/runner-jobs.json`.
+- Verificación: plugin backend 44/44 con PostgreSQL; runner 8/8 incluidas 2 con Docker real (sonda y timeout); lint 0 errores; tsc 0; `yarn.lock` +8 líneas (workspace).
+- Límites: cancelación de un job en ejecución no se forzó en real (heartbeat 10 s vs. sonda ~6 s); cubierta por pruebas. Siguiente: H06.2.
+
+### S012 · 2026-11-30 · H04.1 escritura PR/status
+
+- Clon distinto al de S009: sin `chaski/evidence` (ignorado), sin `node_modules`, Node global 22.18 y Docker detenido. `publication.json` reconstruido desde GET públicos (descripción del repo = operationId, HEAD main = SHA publicado).
+- `node chaski/scripts/github-capabilities-demo.mjs` código 0: PR borrador #1 (`chaski/capability-probe`, head `e268b69f`) y status `chaski/capability-probe` success leído por GET. pullRequests/commitStatuses VERIFIED, qualityGate PENDING_H06, merged=false. Evidencia `H04-free/capabilities.json`.
+- Permisos mínimos por operación documentados en `chaski/docs/publicacion-github.md`. Hallazgo: el token local es PAT clásico con scopes amplios (admin:org, admin:enterprise, delete_repo…); se recomienda fine-grained mínimo. No bloquea.
+- Observado: `8f81d93` ya contiene código H05 (engine, poller, webhook, EnginePanel) y RepositoriesPanel para H04.3 sin registro de verificación en ESTADO.
+- Entorno preparado con autorización del usuario: Node portátil 24.22.0 (SHA-256 oficial OK), `yarn install --immutable` (cpu-features opcional y better-sqlite3 YN0009; este último resuelto con prebuilt oficial), Docker Desktop recuperado renombrando carpetas de sockets AF_UNIX huérfanos, secreto OIDC regenerado contra el Keycloak local. Detalle en `chaski/docs/arranque-local.md`.
+- H04.3: scripts demo parametrizados (`--name/--key/--evidence`, valores por defecto S009). Demo pública nueva `chaski-demo-items-s010`, operación `dfdc7a70-45b0-4823-882b-126ddd4689b7`, SHA `35022d92`. `repositories-ui-smoke` código 0: PENDING antes y VERIFIED después de `protect-demo`, UI = API, qualityGate PENDING_H06; viewer sin tarjeta y 404. Replay con otra tarea Scaffolder: misma operación/SHA, un solo repo en la org. Catalog 200, owner/system correctos, location fijada al SHA. Código descargado: install/build código 0, 6/6 pruebas, 100% cobertura, sin token en el entorno.
+- Verificación: plugin backend 36/36, plugin frontend 3/3, backend 24/24, `yarn tsc` 0, lint frontend 0. Lint plugin backend código 1: 6 errores (no-nested-ternary, newline-after-import, consistent-return) en archivos H05; se corrigen en H05.1.
+- H04 HECHO. Fallo real de Catalog no inducido; su reanudación se cubre con fixtures (H04.2). Siguiente: H05.1.
+- H05 (código de `8f81d93`): lint corregido (no-nested-ternary, consistent-return, newline-after-import), job obsoleto CANCELLED→SUPERSEDED según contrato, claim ordenado por next_attempt_at. Nueva `engine.pg.test.ts` contra PostgreSQL local (base temporal creada y eliminada): T05 y concurrencia de 8 workers pasan.
+- PR real #1 en `chaski-demo-items-s010` (rama `chaski/engine-probe`, borrador, no fusionado): opened → job SUCCEEDED; push → synchronized y segundo job; backend detenido, PR cerrado, reinicio → un `pr.closed`, 3 eventos/3 entregas DONE/2 jobs. `engine-ui-smoke` código 0 (developer ve eventos con correlationId, sin lease tokens, sin reintento; viewer 0 eventos).
+- Verificación: plugin backend 38/38 con PG (36 + 2 omitidas sin PG), lint plugin backend 0 errores, tsc 0. H05 HECHO; merge real no probado por regla de no fusionar la demo. Siguiente: H06.1.
+
+### S011b · 2026-11-30 · Perfil demo D017 conectado (línea paralela en main)
 
 - Laboratorio en portal: escenarios success/failure/error, origen SIMULATED, sin scanners, status GitHub ni despliegue. PostgreSQL, claves idempotentes y conflicto 409.
 - Bundles report.json/summary.txt sellados; hash externo en DB y auditoría transaccional encadenada de creación. API verifica integridad/alcance; UI descarga manifiesto JSON etiquetado.
 - simulation-smoke OIDC real: tres escenarios, replay, integridad y descarga UI pasan; viewer ejecución 403 y lectura ajena 404. Evidencia H06-demo/runs.json. Primer intento expiró durante compilación; repetición tras arranque pasó.
 - 43 pruebas backend y TypeScript pasan. Lint sin errores, con advertencia Supertest en prueba webhook. H06 demo cumplido; H07 parcial: faltan ZIP, verificador externo de auditoría, retención y prueba de reinicio.
 
-### S010 · 2026-11-30 · Continuidad hasta H07 en curso
+### S010b · 2026-11-30 · Continuidad hasta H07 en curso (línea paralela en main)
 
 - H04: PR real https://github.com/mscgh-poc/chaski-demo-items-free/pull/1 y commit status chaski/capability-probe verificados, sin merge ni quality gate ficticio. Repositorios/protección consultables en portal y API con alcance de identidad.
 - H05: migraciones, eventos/outbox transaccionales, jobs de contrato, leases/heartbeat/fencing, DLQ/reintento operador, historial, poller paginado/ETag/backoff y webhook HMAC sobre bytes crudos. Scheduler real conectado; nunca se enumeran repos ajenos.

@@ -31,7 +31,10 @@ Los permisos de promoción/Fix/rollback son contratos: esas operaciones aún no 
    Publicar y registrar en catálogo no despliega el servicio ni aprueba su calidad.
 
 La plantilla incluye Fastify 5.12.8, TypeScript 5.9.3, Vitest 5.1.2, Vite 8.4.0,
-Yarn 4.13.0 y Node 24.22.0 para Docker. El lockfile del workload es independiente
+Yarn 4.13.0 y Node 24.22.0 para Docker. Versión vigente `microservice-v2` (D020): la etapa
+final de la imagen sube `musl`/`zlib` a versiones corregidas y elimina npm, corepack y
+yarn, que no se usan en ejecución; Trivy pasó de 9 HIGH a 0 HIGH/CRITICAL. Las
+operaciones creadas con `microservice-v1` conservan su versión y su replay. El lockfile del workload es independiente
 porque es un artefacto destinado a un repositorio nuevo, no otra app Backstage.
 Helm 3.19.0 se valida mediante contenedor; no exige instalar Helm en Windows.
 HPA e Ingress son opcionales; activar sus flags no instala sus controladores.
@@ -67,7 +70,8 @@ que pueda crear repositorios o proteger ramas. En `mscgh-poc` se comprobó creac
 privada, escritura del servicio, registro en catálogo y replay con igual SHA.
 La demo histórica privada devolvió 403 para protección. La política vigente usa
 demos nuevas públicas y protección gratuita, comprobada con `chaski:github:protect-demo`.
-La escritura de PR y commit statuses sigue pendiente de prueba real.
+La escritura de PR y commit statuses se probó realmente en S012 (ver la tabla de
+permisos mínimos en [publicacion-github.md](publicacion-github.md)).
 Para el flujo completo se necesitan permisos de creación en
 el owner, Contents y Pull requests de escritura y Commit statuses de escritura;
 Administration solo si se pretende configurar protección. No se requieren
@@ -77,4 +81,4 @@ según PAT clásico/fine-grained o GitHub App y políticas de la organización.
 Sin owner/prefijo/token no se crea ningún repositorio. El bootstrap idempotente y
 registro remoto están implementados; sus comandos y límites están en
 [publicacion-github.md](publicacion-github.md). La protección se describe en
-[el bloqueo 02](../../bloqueante/02_PROTECCION_RAMA.md). H05–H14 siguen pendientes.
+[el bloqueo 02](../../bloqueante/02_PROTECCION_RAMA.md). H04–H05 están cerrados; H06–H14 siguen pendientes.

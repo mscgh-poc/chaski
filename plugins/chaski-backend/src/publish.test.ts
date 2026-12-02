@@ -166,6 +166,16 @@ describe('bootstrap publication recovery (FIXTURE_TEST GitHub)', () => {
     );
     await expect(run()).rejects.toMatchObject({ code: 'SOURCE_CHANGED' });
   });
+  it('replays a completed operation even if the trusted template changed since', async () => {
+    expect(await run()).toMatchObject({ status: 'COMPLETED' });
+    const writes = call.mock.calls.length;
+    await writeFile(
+      path.join(root, 'runtime/generated', taskId, 'package.json'),
+      JSON.stringify({ name, template: 'microservice-v2' }),
+    );
+    expect(await run()).toMatchObject({ status: 'COMPLETED' });
+    expect(call.mock.calls.length).toBe(writes);
+  });
   it('preserves private visibility for historical reservations', async () => {
     await database('bootstrap_operation')
       .where({ id: operationId })

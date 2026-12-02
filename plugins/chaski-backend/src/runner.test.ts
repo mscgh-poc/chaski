@@ -1,0 +1,205 @@
+import knex, { Knex } from 'knex';
+import path from 'node:path';
+import os from 'node:os';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { reserveBootstrap } from './bootstrap';
+import {
+  deliverEvent,
+  claimWork,
+  ingestPullRequest,
+  ObservedPullRequest,
+  runEngine,
+} from './engine';
+import {
+  authenticateRunner,
+  claimRunnerJob,
+  completeRunnerJob,
+  heartbeatRunnerJob,
+} from './runner';
+
+describe('runner protocol with real SQL (H06.1)', () => {
+  let db: Knex;
+  let root: string;
+  let repoId: string;
+  const settings = {
+    enabled: true,
+    token: 'r'.repeat(40),
+    capabilities: ['build'],
+  };
+  const identity = {
+    userEntityRef: 'user:default/developer',
+    ownershipEntityRefs: ['group:default/chaski-development'],
+  };
+  const pr = (headSha: string, extra: Partial<ObservedPullRequest> = {}) => ({
+    number: 7,
+    headSha,
+    baseSha: 'b'.repeat(40),
+    mergeSha: null,
+    state: 'open' as const,
+    updatedAt: '2026-11-30T10:00:00Z',
+    headRepoId: '4242',
+    ...extra,
+  });
+  const ingestAndDeliver = async (value: ObservedPullRequest) => {
+    await db.transaction(trx => ingestPullRequest(trx, repoId, value, false));
+    for (;;) {
+      const lease = await claimWork(db, 'outbox_delivery');
+      if (!lease) break;
+      await deliverEvent(db, lease.id, lease.lease_token);
+    }
+  };
+  const pipelineJobs = () =>
+    db('engine_job').whereNotNull('capability').orderBy('created_at');
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), 'chaski-runner-'));
+    db = knex({
+      client: 'better-sqlite3',
+      connection: { filename: path.join(root, 'runner.db') },
+      useNullAsDefault: true,
+    });
+    await db.migrate.latest({ directory: path.join(__dirname, '../migrations') });
+    repoId = (
+      await reserveBootstrap(
+        db,
+        { enabled: false, owner: 'mscgh-poc', repoPrefix: 'chaski-demo-' },
+        identity,
+        'runner-test-01',
+        { name: 'chaski-demo-runner', groupOwner: identity.ownershipEntityRefs[0] },
+      )
+    ).operation.id;
+    await db('bootstrap_operation').where({ id: repoId }).update({
+      status: 'COMPLETED',
+      repo_id: '4242',
+      commit_sha: 'c'.repeat(40),
+    });
+  });
+  afterEach(async () => {
+    await db.destroy();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('authenticates runners with their own token only', () => {
+    expect(() => authenticateRunner({ enabled: false }, 'Bearer x', 'r1')).toThrow(
+      expect.objectContaining({ status: 503 }),
+    );
+    expect(() =>
+      authenticateRunner(settings, `Bearer ${'x'.repeat(40)}`, 'runner-1'),
+    ).toThrow(expect.objectContaining({ status: 401 }));
+    expect(() => authenticateRunner(settings, undefined, 'runner-1')).toThrow(
+      expect.objectContaining({ status: 401 }),
+    );
+    expect(() =>
+      authenticateRunner(settings, `Bearer ${settings.token}`, '../etc'),
+    ).toThrow(expect.objectContaining({ status: 400 }));
+    expect(
+      authenticateRunner(settings, `Bearer ${settings.token}`, 'runner-1'),
+    ).toBe('runner-1');
+  });
+
+  it('queues one pipeline job per SHA that only the external runner can claim', async () => {
+    await ingestAndDeliver(pr('a'.repeat(40)));
+    await runEngine(db);
+    const [job] = await pipelineJobs();
+    expect(job).toMatchObject({ type: 'pipeline.pr', state: 'QUEUED', capability: 'build' });
+    expect(
+      await claimRunnerJob(db, settings, 'runner-1', { capabilities: ['scan'] }),
+    ).toBeUndefined();
+    const claimed = await claimRunnerJob(db, settings, 'runner-1', {
+      capabilities: ['build'],
+    });
+    expect(claimed).toMatchObject({
+      sha: 'a'.repeat(40),
+      repository: {
+        cloneUrl: 'https://github.com/mscgh-poc/chaski-demo-runner.git',
+      },
+      limits: { cpus: 1 },
+    });
+    expect(await db('chaski_runner').first()).toMatchObject({ id: 'runner-1' });
+    expect(
+      await completeRunnerJob(db, claimed!.id, claimed!.leaseToken, {
+        outcome: 'SUCCEEDED',
+        result: { isolation: 'VERIFIED' },
+      }),
+    ).toEqual({ state: 'SUCCEEDED' });
+    await expect(
+      completeRunnerJob(db, claimed!.id, claimed!.leaseToken, {
+        outcome: 'SUCCEEDED',
+      }),
+    ).rejects.toMatchObject({ status: 409 });
+  });
+
+  it('never runs code from a fork or unknown head repository', async () => {
+    await ingestAndDeliver(pr('d'.repeat(40), { headRepoId: '999' }));
+    expect(await pipelineJobs()).toEqual([
+      expect.objectContaining({ state: 'REJECTED' }),
+    ]);
+    expect(
+      await claimRunnerJob(db, settings, 'runner-1', { capabilities: ['build'] }),
+    ).toBeUndefined();
+  });
+
+  it('cancels running and supersedes queued jobs when the head changes (T06)', async () => {
+    await ingestAndDeliver(pr('a'.repeat(40)));
+    const running = await claimRunnerJob(db, settings, 'runner-1', {
+      capabilities: ['build'],
+    });
+    expect(
+      await heartbeatRunnerJob(db, running!.id, running!.leaseToken),
+    ).toMatchObject({ cancel: false });
+    await ingestAndDeliver(pr('e'.repeat(40), { updatedAt: '2026-11-30T10:05:00Z' }));
+    expect(
+      await heartbeatRunnerJob(db, running!.id, running!.leaseToken),
+    ).toMatchObject({ cancel: true });
+    // Even a "success" for the old head is kept only as history.
+    expect(
+      await completeRunnerJob(db, running!.id, running!.leaseToken, {
+        outcome: 'SUCCEEDED',
+      }),
+    ).toEqual({ state: 'SUPERSEDED' });
+    await ingestAndDeliver(pr('f'.repeat(40), { updatedAt: '2026-11-30T10:06:00Z' }));
+    const states = (await pipelineJobs()).map(j => [j.head_sha[0], j.state]);
+    expect(states).toEqual([
+      ['a', 'SUPERSEDED'],
+      ['e', 'SUPERSEDED'],
+      ['f', 'QUEUED'],
+    ]);
+  });
+
+  it('fences late results after a lease expires and is reclaimed', async () => {
+    await ingestAndDeliver(pr('a'.repeat(40)));
+    const first = await claimRunnerJob(db, settings, 'runner-1', {
+      capabilities: ['build'],
+    }, 1000);
+    const second = await claimRunnerJob(db, settings, 'runner-2', {
+      capabilities: ['build'],
+    }, 1000 + 31000);
+    expect(second!.id).toBe(first!.id);
+    expect(second!.attempt).toBe(2);
+    await expect(
+      heartbeatRunnerJob(db, first!.id, first!.leaseToken, 32000),
+    ).rejects.toMatchObject({ status: 409 });
+    await expect(
+      completeRunnerJob(db, first!.id, first!.leaseToken, { outcome: 'SUCCEEDED' }, 32000),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(
+      await completeRunnerJob(db, second!.id, second!.leaseToken, { outcome: 'FAILED' }, 32000),
+    ).toEqual({ state: 'FAILED' });
+  });
+
+  it('validates outcomes and result size', async () => {
+    await ingestAndDeliver(pr('a'.repeat(40)));
+    const job = await claimRunnerJob(db, settings, 'runner-1', {
+      capabilities: ['build'],
+    });
+    await expect(
+      completeRunnerJob(db, job!.id, job!.leaseToken, { outcome: 'PASS' }),
+    ).rejects.toMatchObject({ status: 400 });
+    await expect(
+      completeRunnerJob(db, job!.id, job!.leaseToken, {
+        outcome: 'ERROR',
+        result: { log: 'x'.repeat(70 * 1024) },
+      }),
+    ).rejects.toMatchObject({ status: 413 });
+  });
+});

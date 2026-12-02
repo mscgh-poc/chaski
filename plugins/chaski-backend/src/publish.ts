@@ -171,6 +171,9 @@ export async function publishBootstrap(options: {
     const sourceHash = createHash('sha256')
       .update(JSON.stringify(entries))
       .digest('hex');
+    // A completed operation performs no remote writes on replay: return its result
+    // even if the trusted template changed since (e.g. microservice-v1 -> v2).
+    if (row.status === 'COMPLETED') return { operation: presentBootstrap(row) };
     if (row.source_hash && row.source_hash !== sourceHash)
       throw new BootstrapError(
         409,
@@ -182,7 +185,6 @@ export async function publishBootstrap(options: {
       await trx('bootstrap_operation').where({ id: row.id }).update(values);
     };
     await update({ source_hash: sourceHash });
-    if (row.status === 'COMPLETED') return { operation: presentBootstrap(row) };
     const repoPath = `/repos/${row.owner}/${row.name}`;
     const marker = `Chaski bootstrap ${row.id}`;
     try {
