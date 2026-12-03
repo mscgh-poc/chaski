@@ -40,6 +40,22 @@ describe('quality policy (isolated fixtures, not scanner results)', () => {
     input[3].state = 'ERROR';
     expect(evaluateGate(sha, digest, input).decision).toBe('ERROR');
   });
+  it('supports NOT_APPLICABLE only when an explicit reason is provided (H12)', () => {
+    const withReason = reports().map(r =>
+      r.tool === 'sbom'
+        ? {
+            ...r,
+            state: 'NOT_APPLICABLE' as const,
+            notApplicableReason: 'Contrato APIOps sin imagen de contenedor',
+          }
+        : r,
+    );
+    expect(evaluateGate(sha, digest, withReason).decision).toBe('PASS');
+    const withoutReason = reports().map(r =>
+      r.tool === 'sbom' ? { ...r, state: 'NOT_APPLICABLE' as const } : r,
+    );
+    expect(evaluateGate(sha, digest, withoutReason).decision).toBe('ERROR');
+  });
 });
 
 describe('runner gate report mapping (fixtures only)', () => {

@@ -17,7 +17,8 @@ export const qualityPolicy = {
 export type ToolResult = {
   tool: string;
   sha: string;
-  state: 'PASS' | 'FAIL' | 'ERROR';
+  state: 'PASS' | 'FAIL' | 'ERROR' | 'NOT_APPLICABLE';
+  notApplicableReason?: string;
   testCount?: number;
   coverage?: number;
   findings?: { severity: string }[];
@@ -45,6 +46,16 @@ export function evaluateGate(
       continue;
     }
     const report = matches[0];
+    if (report.state === 'NOT_APPLICABLE') {
+      if (
+        report.sha !== sha ||
+        typeof report.notApplicableReason !== 'string' ||
+        report.notApplicableReason.trim().length < 5
+      ) {
+        errors.push(`${tool}:INVALID_NOT_APPLICABLE`);
+      }
+      continue;
+    }
     if (
       report.sha !== sha ||
       !['PASS', 'FAIL', 'ERROR'].includes(report.state) ||

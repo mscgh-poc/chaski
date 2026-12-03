@@ -7,6 +7,7 @@ import {
   BootstrapIdentity,
   presentBootstrap,
 } from './bootstrap';
+import { appendAuditRecord } from './evidenceExport';
 import type { GithubSettings } from './github';
 
 type FileEntry = {
@@ -311,6 +312,16 @@ export async function publishBootstrap(options: {
         status: 'COMPLETED',
         phase: 'COMPLETED',
         last_error: null,
+      });
+      await appendAuditRecord(trx, {
+        action: 'repository.published',
+        actor: identity.userEntityRef,
+        repositoryId: row.id,
+        owner: row.owner,
+        name: row.name,
+        sha: row.commit_sha,
+        visibility: row.visibility,
+        origin: 'REAL_LOCAL',
       });
       return { operation: presentBootstrap(row) };
     } catch (error) {

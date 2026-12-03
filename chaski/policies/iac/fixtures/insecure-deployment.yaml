@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chaski-demo-insecure
+  namespace: default
+spec:
+  replicas: 1
+  template:
+    spec:
+      hostNetwork: true
+      volumes:
+        - name: rootfs
+          hostPath:
+            path: /
+      containers:
+        - name: app
+          image: node:latest
+          securityContext:
+            privileged: true

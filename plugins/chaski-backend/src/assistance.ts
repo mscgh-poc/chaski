@@ -1,4 +1,10 @@
+import { createHash, randomUUID } from 'node:crypto';
+import type { Knex } from 'knex';
 import { BootstrapError, BootstrapIdentity } from './bootstrap';
+import { appendAuditRecord } from './evidenceExport';
+import type { GithubSettings } from './github';
+import { GithubClient } from './publish';
+import { accessibleRepositories } from './repositories';
 
 export function requireDeveloper(identity: BootstrapIdentity) {
   if (
@@ -275,5 +281,237 @@ export function validateManifests(input: unknown) {
     violations,
     applied: false,
     admissionController: false,
+  };
+}
+
+/**
+ * Pure, strict unified-diff applier (H10.3). Verifies every context/removed line
+ * against the base file content; fails closed with BASE_CHANGED on any mismatch.
+ */
+export function applyUnifiedDiffToFiles(
+  originals: Record<string, string>,
+  diff: string,
+): Record<string, string> {
+  validateFixDiff(diff);
+  const lines = diff.replace(/\r\n/g, '\n').trimEnd().split('\n');
+  const updated: Record<string, string> = {};
+  let i = 0;
+  while (i < lines.length) {
+    const header = /^--- a\/(src\/[a-zA-Z0-9_-]+\.ts)$/.exec(lines[i++]);
+    if (!header) throw new BootstrapError(400, 'INVALID_DIFF', 'Cabecera inválida.');
+    const file = header[1];
+    i++; // +++ b/<file>
+    if (typeof originals[file] !== 'string')
+      throw new BootstrapError(409, 'BASE_CHANGED', `Archivo base ausente: ${file}`);
+    const baseLines = originals[file].replace(/\r\n/g, '\n').split('\n');
+    const out: string[] = [];
+    let cursor = 0;
+    while (i < lines.length && !lines[i].startsWith('--- ')) {
+      const hunk = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(lines[i++]);
+      if (!hunk) throw new BootstrapError(400, 'INVALID_DIFF', 'Hunk inválido.');
+      const startOld = Number(hunk[1]) - 1;
+      if (startOld < cursor || startOld > baseLines.length)
+        throw new BootstrapError(409, 'BASE_CHANGED', 'La base cambió respecto al diff.');
+      while (cursor < startOld) out.push(baseLines[cursor++]);
+      while (
+        i < lines.length &&
+        !lines[i].startsWith('@@ ') &&
+        !lines[i].startsWith('--- ')
+      ) {
+        const line = lines[i++];
+        const prefix = line[0];
+        const text = line.slice(1);
+        if (prefix === ' ') {
+          if (baseLines[cursor] !== text)
+            throw new BootstrapError(409, 'BASE_CHANGED', 'Contexto del diff no coincide.');
+          out.push(baseLines[cursor++]);
+        } else if (prefix === '-') {
+          if (baseLines[cursor] !== text)
+            throw new BootstrapError(409, 'BASE_CHANGED', 'Línea a eliminar no coincide.');
+          cursor++;
+        } else if (prefix === '+') {
+          out.push(text);
+        }
+      }
+    }
+    while (cursor < baseLines.length) out.push(baseLines[cursor++]);
+    updated[file] = out.join('\n');
+  }
+  return updated;
+}
+
+/**
+ * H10.3: Applies a validated Fix diff onto an isolated branch `chaski/fix/<id>`
+ * and opens a human-reviewed PR (never automerge, escalates after failed attempt).
+ */
+export async function applyFixProposal(
+  db: Knex,
+  identity: BootstrapIdentity,
+  githubSettings: GithubSettings,
+  input: {
+    repositoryId: string;
+    jobId?: string;
+    baseSha: string;
+    targetBranch: string;
+    diff: string;
+    provider: 'ollama' | 'fixture';
+    explanation?: string;
+    originalPrNumber?: number;
+  },
+  client?: GithubClient,
+) {
+  requireDeveloper(identity);
+  if (
+    !/^[a-f0-9-]{36}$/.test(input.repositoryId ?? '') ||
+    !/^[a-f0-9]{40}$/.test(input.baseSha ?? '') ||
+    !/^[a-zA-Z0-9._/-]{1,120}$/.test(input.targetBranch ?? '') ||
+    !['ollama', 'fixture'].includes(input.provider)
+  )
+    throw new BootstrapError(400, 'INVALID_INPUT', 'Parámetros de aplicación inválidos.');
+  const validated = validateFixDiff(input.diff);
+  const diffHash = createHash('sha256').update(input.diff).digest('hex');
+  const origin = input.provider === 'ollama' ? 'REAL_LOCAL' : 'SIMULATED';
+
+  const repo = await accessibleRepositories(db, identity)
+    .where({ id: input.repositoryId, status: 'COMPLETED' })
+    .first();
+  if (!repo)
+    throw new BootstrapError(404, 'NOT_FOUND', 'Repositorio no accesible.');
+
+  const previousAttempts = await db('fix_attempt')
+    .where({ repository_id: repo.id, base_sha: input.baseSha })
+    .orderBy('attempt_number', 'desc');
+  if (previousAttempts.length >= 1) {
+    const attemptId = randomUUID();
+    await db.transaction(async trx => {
+      await trx('fix_attempt').insert({
+        id: attemptId,
+        repository_id: repo.id,
+        job_id: input.jobId ?? null,
+        base_sha: input.baseSha,
+        actor_ref: identity.userEntityRef,
+        provider: input.provider,
+        origin,
+        status: 'ESCALATED',
+        attempt_number: previousAttempts.length + 1,
+        diff_hash: diffHash,
+        created_at: Date.now(),
+      });
+      await appendAuditRecord(trx, {
+        action: 'fix.escalated',
+        actor: identity.userEntityRef,
+        repositoryId: repo.id,
+        baseSha: input.baseSha,
+        provider: input.provider,
+        origin,
+        reason: 'MAX_ATTEMPTS_PER_SHA',
+      });
+    });
+    throw new BootstrapError(
+      409,
+      'FIX_ESCALATED',
+      'Ya existe un intento previo para este SHA; escalado a revisión humana sin reintento automático.',
+    );
+  }
+
+  if (!client && (!githubSettings.enabled || !githubSettings.token))
+    throw new BootstrapError(503, 'SCM_DISABLED', 'GitHub no habilitado para abrir PR.');
+  const gh = client ?? new GithubClient(githubSettings.token!);
+  const repoPath = `/repos/${encodeURIComponent(repo.owner)}/${encodeURIComponent(repo.name)}`;
+
+  const originals: Record<string, string> = {};
+  for (const file of validated.files) {
+    const content = await gh.call(
+      'GET',
+      `${repoPath}/contents/${file.split('/').map(encodeURIComponent).join('/')}?ref=${encodeURIComponent(input.baseSha)}`,
+    );
+    if (!content?.content)
+      throw new BootstrapError(409, 'BASE_CHANGED', `No se pudo leer ${file} en ${input.baseSha}.`);
+    originals[file] = Buffer.from(content.content, 'base64').toString('utf8');
+  }
+  const patched = applyUnifiedDiffToFiles(originals, input.diff);
+
+  const attemptId = randomUUID();
+  const branchName = `chaski/fix/${attemptId.slice(0, 8)}`;
+  const baseCommit = await gh.call('GET', `${repoPath}/git/commits/${encodeURIComponent(input.baseSha)}`);
+  const tree = await gh.call('POST', `${repoPath}/git/trees`, {
+    base_tree: baseCommit.tree.sha,
+    tree: Object.entries(patched).map(([filePath, content]) => ({
+      path: filePath,
+      mode: '100644',
+      type: 'blob',
+      content,
+    })),
+  });
+  const commit = await gh.call('POST', `${repoPath}/git/commits`, {
+    message: `fix(chaski): propuesta acotada [${attemptId.slice(0, 8)}]`,
+    tree: tree.sha,
+    parents: [input.baseSha],
+  });
+  await gh.call('POST', `${repoPath}/git/refs`, {
+    ref: `refs/heads/${branchName}`,
+    sha: commit.sha,
+  });
+  const pr = await gh.call('POST', `${repoPath}/pulls`, {
+    title: `[Chaski Fix][${origin}] Remediación acotada (${validated.files.join(', ')})`,
+    head: branchName,
+    base: input.targetBranch,
+    draft: true,
+    body: [
+      `Origen: **${origin}** (provider: \`${input.provider}\`)`,
+      `SHA base: \`${input.baseSha}\``,
+      input.originalPrNumber ? `PR original vinculado: #${input.originalPrNumber}` : '',
+      `Líneas cambiadas: ${validated.changedLines} · Archivos: ${validated.files.join(', ')}`,
+      '',
+      input.explanation ?? 'Propuesta revisable generada bajo guardrails determinísticos.',
+      '',
+      '> Nunca se fusiona automáticamente; requiere revisión humana y reanálisis completo.',
+    ]
+      .filter(Boolean)
+      .join('\n'),
+  });
+
+  await db.transaction(async trx => {
+    await trx('fix_attempt').insert({
+      id: attemptId,
+      repository_id: repo.id,
+      job_id: input.jobId ?? null,
+      base_sha: input.baseSha,
+      actor_ref: identity.userEntityRef,
+      provider: input.provider,
+      origin,
+      branch_name: branchName,
+      pr_number: pr.number,
+      pr_url: pr.html_url,
+      status: 'APPLIED',
+      attempt_number: 1,
+      diff_hash: diffHash,
+      created_at: Date.now(),
+    });
+    await appendAuditRecord(trx, {
+      action: 'fix.applied',
+      actor: identity.userEntityRef,
+      attemptId,
+      repositoryId: repo.id,
+      baseSha: input.baseSha,
+      branchName,
+      prNumber: pr.number,
+      provider: input.provider,
+      origin,
+      diffHash,
+    });
+  });
+
+  return {
+    attemptId,
+    origin,
+    provider: input.provider,
+    branchName,
+    commitSha: commit.sha,
+    prNumber: pr.number,
+    prUrl: pr.html_url,
+    autoMerge: false,
+    requiresReview: true,
+    reanalysis: 'PENDING_NEW_SHA',
   };
 }

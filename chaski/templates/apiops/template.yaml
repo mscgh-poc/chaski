@@ -1,0 +1,59 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: chaski-apiops
+  title: Contrato APIOps local Chaski
+  description: OpenAPI 3.0.3 con Spectral, oasdiff, política de versionado explícito y API HTTP de referencia.
+spec:
+  owner: group:default/chaski-development
+  type: api
+  parameters:
+    - title: Contrato APIOps local
+      required: [name, description, owner, system, visibility, runtime]
+      properties:
+        name:
+          title: Nombre
+          type: string
+          pattern: '^chaski-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'
+          maxLength: 48
+        description: { title: Descripción, type: string, minLength: 1, maxLength: 200 }
+        owner:
+          title: Grupo propietario
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter: { kind: Group }
+        system: { type: string, enum: ['system:default/chaski-demo'], default: 'system:default/chaski-demo' }
+        visibility: { type: string, enum: [public], default: public }
+        runtime: { type: string, enum: [node24], default: node24 }
+        publish:
+          title: Publicar en GitHub y registrar en el catálogo
+          type: boolean
+          default: false
+          description: Repositorio público en mscgh-poc (prefijo chaski-demo-).
+        idempotencyKey:
+          title: Clave de operación (obligatoria al publicar)
+          type: string
+          pattern: '^[a-zA-Z0-9_-]{8,128}$'
+  steps:
+    - id: generateService
+      name: Validar permisos y generar contrato APIOps local
+      action: chaski:service:generate
+      input:
+        archetype: apiops
+        name: ${{ parameters.name }}
+        description: ${{ parameters.description }}
+        owner: ${{ parameters.owner }}
+        system: ${{ parameters.system }}
+        visibility: ${{ parameters.visibility }}
+        runtime: ${{ parameters.runtime }}
+        publish: ${{ parameters.publish or false }}
+        idempotencyKey: ${{ parameters.idempotencyKey or '' }}
+  output:
+    text:
+      - title: Resultado de generación APIOps
+        content: |
+          Contrato APIOps generado en:
+          `${{ steps.generateService.output.directory }}`
+          Ejecuta `Test-Contract.ps1` para validar Spectral y oasdiff.
+          ${{ steps.generateService.output.publication }}

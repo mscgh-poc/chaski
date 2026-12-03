@@ -1,6 +1,15 @@
+import path from 'node:path';
 import express from 'express';
-import { planMaintenance } from './maintenance';
-import { proposeFix, validateManifests } from './assistance';
+import {
+  executeMaintenancePlan,
+  planMaintenance,
+  rotateWorkloadSecret,
+} from './maintenance';
+import {
+  applyFixProposal,
+  proposeFix,
+  validateManifests,
+} from './assistance';
 import {
   listDeliveryDemos,
   createDeliveryDemo,
@@ -8,6 +17,11 @@ import {
 } from './deliveryDemo';
 import Router from 'express-promise-router';
 import type { Knex } from 'knex';
+import {
+  formatMetricsCsv,
+  queryLaboratoryMetrics,
+  validateMetricsFormat,
+} from './metrics';
 import { publishBootstrap } from './publish';
 import { githubPreflight, GithubSettings } from './github';
 import { listRepositories, repositoryProtection } from './repositories';
@@ -19,6 +33,7 @@ import {
   completeRunnerJob,
   heartbeatRunnerJob,
   RunnerSettings,
+  stageRunnerArtifacts,
 } from './runner';
 import {
   exportEvidence,
@@ -138,6 +153,19 @@ export async function createRouter({
     ),
   );
   router.post(
+    '/runner/jobs/:id/artifacts',
+    express.json({ limit: '4mb' }),
+    runnerRoute(req =>
+      stageRunnerArtifacts(
+        database,
+        evidenceRoot,
+        req.params.id,
+        req.body?.leaseToken,
+        req.body,
+      ),
+    ),
+  );
+  router.post(
     '/runner/jobs/:id/result',
     runnerJson,
     runnerRoute(req =>
@@ -166,6 +194,63 @@ export async function createRouter({
       }
     };
   router.get(
+    '/metrics',
+    respond(async req =>
+      queryLaboratoryMetrics(database, await identify(req), {
+        windowDays: Number(req.query.windowDays) || 7,
+        environment:
+          typeof req.query.environment === 'string'
+            ? req.query.environment
+            : 'prod-local',
+        origin:
+          typeof req.query.origin === 'string'
+            ? req.query.origin
+            : 'REAL_LOCAL',
+        page: Number(req.query.page) || 1,
+        pageSize: Number(req.query.pageSize) || 20,
+      }),
+    ),
+  );
+  router.get('/metrics/export', async (req, res) => {
+    try {
+      const format = validateMetricsFormat(req.query.format);
+      const snapshot = await queryLaboratoryMetrics(
+        database,
+        await identify(req),
+        {
+          windowDays: Number(req.query.windowDays) || 7,
+          environment:
+            typeof req.query.environment === 'string'
+              ? req.query.environment
+              : 'prod-local',
+          origin:
+            typeof req.query.origin === 'string'
+              ? req.query.origin
+              : 'REAL_LOCAL',
+        },
+      );
+      if (format === 'csv') {
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader(
+          'Content-Disposition',
+          `attachment; filename="chaski-metrics-${snapshot.origin.toLowerCase()}.csv"`,
+        );
+        res.send(formatMetricsCsv(snapshot));
+        return;
+      }
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="chaski-metrics-${snapshot.origin.toLowerCase()}.json"`,
+      );
+      res.json(snapshot);
+    } catch (error) {
+      if (!(error instanceof BootstrapError)) throw error;
+      res
+        .status(error.status)
+        .json({ code: error.code, message: error.message });
+    }
+  });
+  router.get(
     '/evidence/audit',
     respond(async req => auditSnapshot(database, await identify(req))),
   );
@@ -180,6 +265,31 @@ export async function createRouter({
       ),
     ),
   );
+  router.post(
+    '/operations/campaign-plans/:id/execute',
+    respond(async req =>
+      executeMaintenancePlan(
+        database,
+        await identify(req),
+        githubSettings.enabled ? githubSettings : github,
+        req.params.id,
+      ),
+    ),
+  );
+  router.post(
+    '/operations/secrets/rotate',
+    respond(async req => {
+      const secretsRoot = evidenceRoot
+        ? path.resolve(evidenceRoot, '..', 'secrets')
+        : path.resolve(process.cwd(), 'chaski/runtime/secrets');
+      return rotateWorkloadSecret(
+        database,
+        await identify(req),
+        secretsRoot,
+        String(req.body?.serviceName ?? ''),
+      );
+    }),
+  );
   router.get(
     '/delivery-demos',
     respond(async req => ({
@@ -190,6 +300,17 @@ export async function createRouter({
     '/fix/proposals',
     respond(async req =>
       proposeFix(await identify(req), req.body, fixSettings),
+    ),
+  );
+  router.post(
+    '/fix/apply',
+    respond(async req =>
+      applyFixProposal(
+        database,
+        await identify(req),
+        githubSettings.enabled ? githubSettings : github,
+        req.body ?? {},
+      ),
     ),
   );
   router.post(

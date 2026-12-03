@@ -12,6 +12,52 @@ import { sealEvidence, verifyEvidence } from './evidence';
 
 const sha = (value: Buffer | string) =>
   createHash('sha256').update(value).digest('hex');
+
+const NATIVE_ARTIFACT_WHITELIST = new Set([
+  'junit.xml',
+  'coverage-summary.json',
+  'semgrep.json',
+  'semgrep.sarif',
+  'trivy-fs.json',
+  'trivy-fs.cdx.json',
+  'trivy-fs.sarif',
+  'trivy-image.json',
+  'trivy-image.cdx.json',
+  'trivy-image.sarif',
+  'gitleaks.json',
+  'gitleaks.sarif',
+  'findings.source.json',
+  'findings.image.json',
+]);
+
+/** Append a tamper-evident record to the shared audit chain inside an active transaction. */
+export async function appendAuditRecord(
+  trx: Knex,
+  fields: Record<string, unknown>,
+) {
+  const head = await lockRow(
+    trx('simulation_audit_head').where({ id: 1 }),
+    trx,
+  ).first();
+  if (!head) return undefined;
+  const sequence = Number(head.sequence) + 1;
+  const record = JSON.stringify({
+    sequence,
+    ...fields,
+    timestamp: fields.timestamp ?? Date.now(),
+  });
+  const recordHash = sha(head.hash + record);
+  await trx('simulation_audit').insert({
+    sequence,
+    previous_hash: head.hash,
+    record_hash: recordHash,
+    record,
+  });
+  await trx('simulation_audit_head')
+    .where({ id: 1 })
+    .update({ sequence, hash: recordHash });
+  return { sequence, recordHash };
+}
 function crc32(bytes: Buffer) {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -256,9 +302,22 @@ export async function evaluateAndPublishQualityGate(
     state: payload.state,
     context: payload.context,
   };
-  await db('engine_job')
-    .where({ id: job.id })
-    .update({ result: JSON.stringify({ ...result, qualityGate: saved }) });
+  await db.transaction(async trx => {
+    await trx('engine_job')
+      .where({ id: job.id })
+      .update({ result: JSON.stringify({ ...result, qualityGate: saved }) });
+    await appendAuditRecord(trx, {
+      action: 'quality_gate.published',
+      runId: job.id,
+      repositoryId: job.repository_id,
+      sha: job.head_sha,
+      origin: 'REAL_LOCAL',
+      decision: gate.decision,
+      state: payload.state,
+      context: payload.context,
+      statusId: response?.id ?? null,
+    });
+  });
   return saved;
 }
 export async function sealRunnerEvidence(
@@ -332,24 +391,43 @@ export async function sealRunnerEvidence(
       ),
     },
   };
+  const bundleFiles: Record<string, Buffer> = {
+    'report.json': Buffer.from(JSON.stringify(report, null, 2)),
+    'summary.txt': Buffer.from(
+      `REAL_LOCAL\n${job.state} · ${decision.decision}\nSHA ${job.head_sha}\n`,
+    ),
+  };
+  const stageDir = path.join(root, '.staging', jobId);
+  const nativeArtifactNames: string[] = [];
+  try {
+    const stagedEntries = await fs.readdir(stageDir, { withFileTypes: true });
+    for (const entry of stagedEntries.sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      if (!NATIVE_ARTIFACT_WHITELIST.has(entry.name)) continue;
+      const filePath = path.join(stageDir, entry.name);
+      const stat = await fs.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      bundleFiles[entry.name] = await fs.readFile(filePath);
+      nativeArtifactNames.push(entry.name);
+    }
+  } catch {
+    // Staging directory is optional (e.g., probe-only or failed pre-artifact jobs).
+  }
   const bundle = await sealEvidence(
     root,
     { runId: jobId, commitSha: job.head_sha, origin: 'REAL_LOCAL' },
-    {
-      'report.json': Buffer.from(JSON.stringify(report, null, 2)),
-      'summary.txt': Buffer.from(
-        `REAL_LOCAL\n${job.state} · ${decision.decision}\nSHA ${job.head_sha}\n`,
-      ),
-    },
+    bundleFiles,
   );
   const files: Record<string, Buffer> = {};
-  for (const name of ['manifest.json', 'report.json', 'summary.txt'])
+  for (const name of ['manifest.json', ...Object.keys(bundleFiles).sort()])
     files[name] = await fs.readFile(path.join(root, bundle.id, name));
   const zip = zipFiles(files);
   const zipHash = sha(zip);
   await fs.writeFile(path.join(root, bundle.id, 'bundle.zip'), zip, {
     flag: 'wx',
   });
+  await fs.rm(stageDir, { recursive: true, force: true }).catch(() => undefined);
   const row = {
     job_id: jobId,
     actor_ref: job.repository_actor,
@@ -386,6 +464,7 @@ export async function sealRunnerEvidence(
         decision: decision.decision,
         manifestHash: bundle.manifestHash,
         zipHash,
+        nativeArtifacts: nativeArtifactNames,
       });
       const recordHash = sha(head.hash + record);
       await trx('simulation_audit').insert({

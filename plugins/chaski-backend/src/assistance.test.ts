@@ -1,4 +1,10 @@
-import { proposeFix, validateFixDiff, validateManifests } from './assistance';
+import {
+  applyUnifiedDiffToFiles,
+  proposeFix,
+  validateFixDiff,
+  validateManifests,
+} from './assistance';
+import { updateDockerfileBaseImage } from './maintenance';
 
 const dev = {
   userEntityRef: 'user:default/developer',
@@ -80,5 +86,30 @@ describe('local manifest policy (not admission)', () => {
     host.spec.volumes = [{ name: 'host', hostPath: { path: '/' } }];
     expect(validateManifests([host]).decision).toBe('FAIL');
     expect(() => validateManifests([])).toThrow();
+  });
+});
+
+describe('H10.3 deterministic unified-diff applier and H11.1 Dockerfile updater', () => {
+  it('applies valid unified diffs strictly and rejects base drift', () => {
+    const result = applyUnifiedDiffToFiles(
+      { 'src/app.ts': 'const x = 1;\nexport const y = x;\n' },
+      patch,
+    );
+    expect(result['src/app.ts']).toBe('const x = 2;\nexport const y = x;\n');
+    expect(() =>
+      applyUnifiedDiffToFiles({ 'src/app.ts': 'const x = 99;\n' }, patch),
+    ).toThrow(expect.objectContaining({ code: 'BASE_CHANGED' }));
+  });
+
+  it('updates Dockerfile FROM lines deterministically with pinned digest', () => {
+    const digest = `node:24.22.0-alpine@sha256:${'b'.repeat(64)}`;
+    const { changed, updated } = updateDockerfileBaseImage(
+      'FROM node:24.22.0-alpine AS build\nWORKDIR /app\nFROM node:24.22.0-alpine\n',
+      digest,
+    );
+    expect(changed).toBe(true);
+    expect(updated).toContain(`FROM ${digest} AS build`);
+    expect(updated).toContain(`\nFROM ${digest}\n`);
+    expect(updateDockerfileBaseImage(updated, digest).changed).toBe(false);
   });
 });

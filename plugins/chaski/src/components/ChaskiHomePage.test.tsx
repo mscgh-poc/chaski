@@ -9,6 +9,24 @@ import { ChaskiHomePage } from './ChaskiHomePage';
 
 describe('ChaskiHomePage', () => {
   const server = setupServer(
+    http.get('*/api/chaski/metrics', () =>
+      HttpResponse.json({
+        title: 'Métricas de entrega del laboratorio',
+        definitionVersion: 'chaski-metrics-v1',
+        caveat: 'Laboratorio local',
+        windowDays: 7,
+        environment: 'prod-local',
+        origin: 'REAL_LOCAL',
+        metrics: {
+          deploymentFrequency: { status: 'NO_DATA', value: null, count: 0, unit: 'despliegues/día' },
+          leadTime: { status: 'NO_DATA', value: null, sampleSize: 0, unit: 'minutos' },
+          changeFailureRate: { status: 'NO_DATA', value: null, failedCount: 0, eligibleCount: 0, provisional: false, unit: '%' },
+          recoveryTime: { status: 'NO_DATA', value: null, recoveredCount: 0, openIncidents: [], unit: 'minutos' },
+        },
+        auxiliary: { note: 'Auxiliares', pipelineMedianSeconds: null, fixRequested: 0, fixVerified: 0, provisionsCompleted: 0 },
+        records: { deployments: [] },
+      }),
+    ),
     http.get('*/api/chaski/delivery-demos', () => HttpResponse.json({ items: [] })),
     http.get('*/api/chaski/simulations', () =>
       HttpResponse.json({ items: [] }),
