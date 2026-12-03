@@ -75,22 +75,29 @@ export function runnerUrl(port, action, jobId) {
 export async function collectNativeArtifacts(artifactsDir) {
   const files = [];
   let totalBytes = 0;
-  let entries;
-  try {
-    entries = await fs.readdir(artifactsDir, { withFileTypes: true });
-  } catch {
-    return files;
-  }
-  for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
-    if (!entry.isFile() || entry.isSymbolicLink() || !RUNNER_ARTIFACT_WHITELIST.has(entry.name)) continue;
-    const data = await fs.readFile(path.join(artifactsDir, entry.name));
-    if (data.length > MAX_ARTIFACT_BYTES || totalBytes + data.length > MAX_TOTAL_ARTIFACT_BYTES) continue;
-    totalBytes += data.length;
-    files.push({
-      name: entry.name,
-      sha256: createHash('sha256').update(data).digest('hex'),
-      contentBase64: data.toString('base64'),
-    });
+  const baseDir = path.resolve(artifactsDir);
+  const dirs = [baseDir, path.resolve(baseDir, 'scans')];
+  const allowedNames = [...RUNNER_ARTIFACT_WHITELIST].sort((a, b) => a.localeCompare(b));
+  for (const dir of dirs) {
+    for (const name of allowedNames) {
+      const candidate = path.resolve(dir, name);
+      if (!candidate.startsWith(`${dir}${path.sep}`)) continue;
+      let stat;
+      try {
+        stat = await fs.lstat(candidate);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      const data = await fs.readFile(candidate);
+      if (data.length > MAX_ARTIFACT_BYTES || totalBytes + data.length > MAX_TOTAL_ARTIFACT_BYTES) continue;
+      totalBytes += data.length;
+      files.push({
+        name,
+        sha256: createHash('sha256').update(data).digest('hex'),
+        contentBase64: data.toString('base64'),
+      });
+    }
   }
   return files;
 }
@@ -228,7 +235,7 @@ export async function runOnce(config) {
   if (!job) return undefined;
   log(config, 'job reclamado', { job: job.id, attempt: job.attempt, sha: job.sha, type: job.type });
   const { outcome, result } = await executeJob(config, job);
-  const artifactsDir = path.join(config.artifactsRoot, `${job.id}-${job.attempt}`);
+  const artifactsDir = path.join(config.artifactsRoot, jobTag(job));
   const nativeArtifacts = await collectNativeArtifacts(artifactsDir);
   if (nativeArtifacts.length > 0) {
     try {

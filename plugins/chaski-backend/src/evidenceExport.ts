@@ -420,7 +420,10 @@ export async function sealRunnerEvidence(
     bundleFiles,
   );
   const files: Record<string, Buffer> = {};
-  for (const name of ['manifest.json', ...Object.keys(bundleFiles).sort()])
+  for (const name of [
+    'manifest.json',
+    ...Object.keys(bundleFiles).sort((a, b) => a.localeCompare(b)),
+  ])
     files[name] = await fs.readFile(path.join(root, bundle.id, name));
   const zip = zipFiles(files);
   const zipHash = sha(zip);

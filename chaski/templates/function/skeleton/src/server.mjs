@@ -96,9 +96,16 @@ export function createFunctionServer({ queueBaseUrl, queueName = 'chaski-events'
     if (!textMatch || !idMatch || !popMatch) return 0;
     const item = processQueuePayload(textMatch[1]);
     processed.push(item);
+    const messageId = idMatch[1];
+    const popReceipt = popMatch[1];
+    if (!/^[a-zA-Z0-9-]{1,64}$/.test(messageId) || !/^[a-zA-Z0-9+/=_-]{1,128}$/.test(popReceipt)) {
+      return 1;
+    }
     const delDate = new Date().toUTCString();
-    const delPath = `/${queueName}/messages/${encodeURIComponent(idMatch[1])}`;
-    await fetcher(`${queueBaseUrl}${delPath}?popreceipt=${encodeURIComponent(popMatch[1])}`, {
+    const delPath = `/${queueName}/messages/${messageId}`;
+    const deleteUrl = new URL(`${queueBaseUrl}${delPath}`);
+    deleteUrl.searchParams.set('popreceipt', popReceipt);
+    await fetcher(deleteUrl.toString(), {
       method: 'DELETE',
       headers: signAzuriteQueueRequest({ method: 'DELETE', pathAndQuery: delPath, date: delDate }),
     });

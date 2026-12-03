@@ -151,7 +151,7 @@ export async function runPipeline({ job, workspace, image, yarnPath, policyFile,
   } catch { /* idem */ }
   const verdict = classify({ steps, tests, coverage, policy });
   // Keep reports beyond the ephemeral workspace, with checksums for later evidence (H07).
-  const keep = path.join(artifactsRoot, `${job.id}-${job.attempt}`);
+  const keep = path.join(artifactsRoot, jobTag(job));
   await fs.mkdir(keep, { recursive: true });
   for (const [label, file] of [['junit', junit], ['coverageSummary', summary]]) {
     try {
