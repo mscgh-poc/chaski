@@ -12,6 +12,7 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 
 export type ServiceInput = {
+  archetype?: string;
   name: string;
   description: string;
   owner: string;
@@ -50,6 +51,12 @@ export function validateService(input: ServiceInput, ownership: string[]) {
     );
   }
   if (
+    input.archetype &&
+    !['microservice', 'apiops', 'function'].includes(input.archetype)
+  ) {
+    throw new Error('Arquetipo fuera del perfil permitido.');
+  }
+  if (
     input.system !== 'system:default/chaski-demo' ||
     input.runtime !== 'node24' ||
     input.visibility !== 'public'
@@ -80,6 +87,7 @@ export const chaskiGenerateModule = createBackendModule({
               'Genera un microservicio de un grupo propio y permite publicación pública recuperable.',
             schema: {
               input: {
+                archetype: z => z.string().optional(),
                 name: z => z.string(),
                 description: z => z.string(),
                 owner: z => z.string(),
@@ -110,12 +118,13 @@ export const chaskiGenerateModule = createBackendModule({
                 'runtime/generated',
                 ctx.task.id,
               );
+              const archetype = ctx.input.archetype ?? 'microservice';
               await ctx.checkpoint({
                 key: 'generate-service-v1',
                 fn: async () => {
                   await fs.mkdir(destination, { recursive: true });
                   await fs.cp(
-                    path.join(root, 'templates/microservice/skeleton'),
+                    path.join(root, `templates/${archetype}/skeleton`),
                     destination,
                     {
                       recursive: true,
@@ -136,35 +145,61 @@ export const chaskiGenerateModule = createBackendModule({
                     `${JSON.stringify(pkg, null, 2)}\n`,
                   );
                   const lockFile = path.join(destination, 'yarn.lock');
-                  const lock = await fs.readFile(lockFile, 'utf8');
-                  await fs.writeFile(
-                    lockFile,
-                    lock.replaceAll(
-                      'chaski-service@workspace:.',
-                      `${ctx.input.name}@workspace:.`,
-                    ),
-                  );
+                  try {
+                    const lock = await fs.readFile(lockFile, 'utf8');
+                    await fs.writeFile(
+                      lockFile,
+                      lock.replaceAll(
+                        'chaski-service@workspace:.',
+                        `${ctx.input.name}@workspace:.`,
+                      ),
+                    );
+                  } catch {
+                    // APIOps and Function skeletons run on Node built-ins without a Yarn lockfile.
+                  }
                   // JSON is valid YAML and preserves untrusted descriptions as data.
+                  const componentEntity: Record<string, unknown> = {
+                    apiVersion: 'backstage.io/v1alpha1',
+                    kind: 'Component',
+                    metadata: {
+                      name: ctx.input.name,
+                      description: ctx.input.description,
+                    },
+                    spec: {
+                      type: archetype === 'function' ? 'function' : 'service',
+                      lifecycle: 'experimental',
+                      owner: ctx.input.owner,
+                      system: ctx.input.system,
+                      ...(archetype === 'apiops'
+                        ? { providesApis: [`${ctx.input.name}-api`] }
+                        : {}),
+                    },
+                  };
+                  const catalogContent =
+                    archetype === 'apiops'
+                      ? `${JSON.stringify(componentEntity, null, 2)}\n---\n${JSON.stringify(
+                          {
+                            apiVersion: 'backstage.io/v1alpha1',
+                            kind: 'API',
+                            metadata: {
+                              name: `${ctx.input.name}-api`,
+                              description: ctx.input.description,
+                            },
+                            spec: {
+                              type: 'openapi',
+                              lifecycle: 'experimental',
+                              owner: ctx.input.owner,
+                              system: ctx.input.system,
+                              definition: { $text: './openapi.json' },
+                            },
+                          },
+                          null,
+                          2,
+                        )}\n`
+                      : JSON.stringify(componentEntity, null, 2);
                   await fs.writeFile(
                     path.join(destination, 'catalog-info.yaml'),
-                    JSON.stringify(
-                      {
-                        apiVersion: 'backstage.io/v1alpha1',
-                        kind: 'Component',
-                        metadata: {
-                          name: ctx.input.name,
-                          description: ctx.input.description,
-                        },
-                        spec: {
-                          type: 'service',
-                          lifecycle: 'experimental',
-                          owner: ctx.input.owner,
-                          system: ctx.input.system,
-                        },
-                      },
-                      null,
-                      2,
-                    ),
+                    catalogContent,
                   );
                   await fs.writeFile(
                     path.join(destination, 'chaski-generation.json'),

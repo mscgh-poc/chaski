@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,13 +44,62 @@ export function loadConfig(env = process.env) {
 
 // Closed set of backend routes; ids are UUIDs and are URL-encoded at the sink.
 const UUID = /^[a-f0-9-]{36}$/;
+export const RUNNER_ARTIFACT_WHITELIST = new Set([
+  'junit.xml',
+  'coverage-summary.json',
+  'semgrep.json',
+  'semgrep.sarif',
+  'trivy-fs.json',
+  'trivy-fs.cdx.json',
+  'trivy-fs.sarif',
+  'trivy-image.json',
+  'trivy-image.cdx.json',
+  'trivy-image.sarif',
+  'gitleaks.json',
+  'gitleaks.sarif',
+  'findings.source.json',
+  'findings.image.json',
+]);
+const MAX_ARTIFACT_BYTES = 512 * 1024;
+const MAX_TOTAL_ARTIFACT_BYTES = 2 * 1024 * 1024;
+
 export function runnerUrl(port, action, jobId) {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Puerto inválido.');
   const base = new URL(`http://127.0.0.1:${port}/api/chaski/runner/jobs/`);
   if (action === 'claim') return new URL('claim', base);
-  if (!['heartbeat', 'result'].includes(action) || !UUID.test(String(jobId)))
+  if (!['heartbeat', 'result', 'artifacts'].includes(action) || !UUID.test(String(jobId)))
     throw new Error('Ruta del runner no permitida.');
   return new URL(`${encodeURIComponent(jobId)}/${action}`, base);
+}
+
+export async function collectNativeArtifacts(artifactsDir) {
+  const files = [];
+  let totalBytes = 0;
+  const baseDir = path.resolve(artifactsDir);
+  const dirs = [baseDir, path.resolve(baseDir, 'scans')];
+  const allowedNames = [...RUNNER_ARTIFACT_WHITELIST].sort((a, b) => a.localeCompare(b));
+  for (const dir of dirs) {
+    for (const name of allowedNames) {
+      const candidate = path.resolve(dir, name);
+      if (!candidate.startsWith(`${dir}${path.sep}`)) continue;
+      let stat;
+      try {
+        stat = await fs.lstat(candidate);
+      } catch {
+        continue;
+      }
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      const data = await fs.readFile(candidate);
+      if (data.length > MAX_ARTIFACT_BYTES || totalBytes + data.length > MAX_TOTAL_ARTIFACT_BYTES) continue;
+      totalBytes += data.length;
+      files.push({
+        name,
+        sha256: createHash('sha256').update(data).digest('hex'),
+        contentBase64: data.toString('base64'),
+      });
+    }
+  }
+  return files;
 }
 
 async function api(config, action, jobId, body) {
@@ -184,6 +235,16 @@ export async function runOnce(config) {
   if (!job) return undefined;
   log(config, 'job reclamado', { job: job.id, attempt: job.attempt, sha: job.sha, type: job.type });
   const { outcome, result } = await executeJob(config, job);
+  const artifactsDir = path.join(config.artifactsRoot, jobTag(job));
+  const nativeArtifacts = await collectNativeArtifacts(artifactsDir);
+  if (nativeArtifacts.length > 0) {
+    try {
+      await api(config, 'artifacts', job.id, { leaseToken: job.leaseToken, files: nativeArtifacts });
+      log(config, 'artefactos nativos subidos', { job: job.id, count: nativeArtifacts.length });
+    } catch (error) {
+      log(config, 'error subiendo artefactos nativos', { job: job.id, error: error.message });
+    }
+  }
   try {
     const saved = await api(config, 'result', job.id, { leaseToken: job.leaseToken, outcome, result });
     log(config, 'resultado registrado', { job: job.id, outcome, state: saved.state });

@@ -1,0 +1,11 @@
+{
+  "name": "chaski-function-reference",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Function local Chaski con trigger HTTP y cola Storage Queue mediante Azurite.",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/function.test.mjs"
+  }
+}

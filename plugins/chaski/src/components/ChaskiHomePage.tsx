@@ -8,6 +8,7 @@ import { SimulationPanel } from './SimulationPanel';
 import { RunnerEvidencePanel } from './RunnerEvidencePanel';
 import { DeliveryDemoPanel } from './DeliveryDemoPanel';
 import { AssistancePanel } from './AssistancePanel';
+import { MetricsPanel } from './MetricsPanel';
 
 type Capabilities = {
   service: 'chaski';
@@ -126,6 +127,7 @@ export const ChaskiHomePage = () => {
         <RunnerEvidencePanel />
         <DeliveryDemoPanel />
         <AssistancePanel />
+        <MetricsPanel />
       </Container>
     </div>
   );

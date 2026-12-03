@@ -1,0 +1,59 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: chaski-function
+  title: Function local Chaski (HTTP + Azurite Queue)
+  description: Arquetipo serverless local con trigger HTTP y cola Storage Queue mediante Azurite gratuito.
+spec:
+  owner: group:default/chaski-development
+  type: function
+  parameters:
+    - title: Function local
+      required: [name, description, owner, system, visibility, runtime]
+      properties:
+        name:
+          title: Nombre
+          type: string
+          pattern: '^chaski-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'
+          maxLength: 48
+        description: { title: Descripción, type: string, minLength: 1, maxLength: 200 }
+        owner:
+          title: Grupo propietario
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter: { kind: Group }
+        system: { type: string, enum: ['system:default/chaski-demo'], default: 'system:default/chaski-demo' }
+        visibility: { type: string, enum: [public], default: public }
+        runtime: { type: string, enum: [node24], default: node24 }
+        publish:
+          title: Publicar en GitHub y registrar en el catálogo
+          type: boolean
+          default: false
+          description: Repositorio público en mscgh-poc (prefijo chaski-demo-).
+        idempotencyKey:
+          title: Clave de operación (obligatoria al publicar)
+          type: string
+          pattern: '^[a-zA-Z0-9_-]{8,128}$'
+  steps:
+    - id: generateService
+      name: Validar permisos y generar Function local
+      action: chaski:service:generate
+      input:
+        archetype: function
+        name: ${{ parameters.name }}
+        description: ${{ parameters.description }}
+        owner: ${{ parameters.owner }}
+        system: ${{ parameters.system }}
+        visibility: ${{ parameters.visibility }}
+        runtime: ${{ parameters.runtime }}
+        publish: ${{ parameters.publish or false }}
+        idempotencyKey: ${{ parameters.idempotencyKey or '' }}
+  output:
+    text:
+      - title: Resultado de generación Function
+        content: |
+          Function local generada en:
+          `${{ steps.generateService.output.directory }}`
+          Ejecuta `docker compose up` o `chaski/scripts/function-smoke.ps1` para probar HTTP + Azurite Queue.
+          ${{ steps.generateService.output.publication }}

@@ -2,7 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { containerArgs, jobTag, redact, sanitizedEnv, validateJob, DEFAULT_IMAGE } from '../src/isolation.mjs';
 import { evaluateProbe } from '../src/steps.mjs';
-import { loadConfig, runnerUrl } from '../src/main.mjs';
+import { loadConfig, runnerUrl, collectNativeArtifacts } from '../src/main.mjs';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 const job = {
   id: '11111111-2222-3333-4444-555555555555',
@@ -72,7 +75,24 @@ test('config only accepts a local backend and a real token', () => {
   assert.throws(() => loadConfig({ CHASKI_RUNNER_TOKEN: 'short' }));
   assert.equal(loadConfig({ CHASKI_RUNNER_TOKEN: 'x'.repeat(40) }).port, 7008);
   assert.equal(runnerUrl(7008, 'claim').href, 'http://127.0.0.1:7008/api/chaski/runner/jobs/claim');
+  assert.equal(runnerUrl(7008, 'artifacts', job.id).href, `http://127.0.0.1:7008/api/chaski/runner/jobs/${job.id}/artifacts`);
   assert.equal(runnerUrl(7008, 'result', job.id).href, `http://127.0.0.1:7008/api/chaski/runner/jobs/${job.id}/result`);
   assert.throws(() => runnerUrl(7008, 'result', '../../admin'));
   assert.throws(() => runnerUrl(7008, 'delete', job.id));
+});
+
+test('collectNativeArtifacts only includes whitelisted native reports with valid sha256', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'chaski-art-'));
+  try {
+    await fs.writeFile(path.join(dir, 'junit.xml'), '<testsuites tests="1"/>');
+    await fs.writeFile(path.join(dir, 'trivy-image.cdx.json'), '{"bomFormat":"CycloneDX"}');
+    await fs.writeFile(path.join(dir, '.env'), 'SECRET=1');
+    await fs.writeFile(path.join(dir, 'stdout.log'), 'raw logs');
+    const collected = await collectNativeArtifacts(dir);
+    assert.deepEqual(collected.map(f => f.name), ['junit.xml', 'trivy-image.cdx.json']);
+    assert.match(collected[0].sha256, /^[a-f0-9]{64}$/);
+    assert.equal(Buffer.from(collected[0].contentBase64, 'base64').toString('utf8'), '<testsuites tests="1"/>');
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });

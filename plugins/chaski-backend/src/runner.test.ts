@@ -13,11 +13,13 @@ import {
   ObservedPullRequest,
   runEngine,
 } from './engine';
+import { createHash } from 'node:crypto';
 import {
   authenticateRunner,
   claimRunnerJob,
   completeRunnerJob,
   heartbeatRunnerJob,
+  stageRunnerArtifacts,
 } from './runner';
 import {
   exportRunnerEvidence,
@@ -378,5 +380,38 @@ describe('runner protocol with real SQL (H06.1)', () => {
         result: { log: 'x'.repeat(70 * 1024) },
       }),
     ).rejects.toMatchObject({ status: 413 });
+  });
+
+  it('stages verified native artifacts and seals them into the REAL_LOCAL bundle', async () => {
+    await ingestAndDeliver(pr('a'.repeat(40)));
+    const job = await claimRunnerJob(db, settings, 'runner-1', {
+      capabilities: ['build'],
+    });
+    const junit = Buffer.from('<testsuites tests="6" failures="0"/>');
+    const sha = createHash('sha256').update(junit).digest('hex');
+    await expect(
+      stageRunnerArtifacts(db, root, job!.id, job!.leaseToken, {
+        files: [{ name: '../.env', sha256: sha, contentBase64: junit.toString('base64') }],
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'INVALID_ARTIFACT' });
+    await expect(
+      stageRunnerArtifacts(db, root, job!.id, job!.leaseToken, {
+        files: [{ name: 'junit.xml', sha256: '0'.repeat(64), contentBase64: junit.toString('base64') }],
+      }),
+    ).rejects.toMatchObject({ status: 400, code: 'ARTIFACT_HASH_MISMATCH' });
+    const staged = await stageRunnerArtifacts(db, root, job!.id, job!.leaseToken, {
+      files: [{ name: 'junit.xml', sha256: sha, contentBase64: junit.toString('base64') }],
+    });
+    expect(staged.staged).toHaveLength(1);
+    await completeRunnerJob(
+      db,
+      job!.id,
+      job!.leaseToken,
+      { outcome: 'SUCCEEDED', result: { checkout: { sha: 'a'.repeat(40) } } },
+      Date.now(),
+      root,
+    );
+    const exported = await exportRunnerEvidence(db, root, identity, job!.id);
+    expect(exported.zip.includes(Buffer.from('junit.xml'))).toBe(true);
   });
 });

@@ -2,6 +2,16 @@
 
 ## Formato de entrada
 
+### S024 · 2026-12-02 · Avance secuencial H06.4/H07, H10/H11, H12 y H13 (sin Docker Desktop)
+
+- Rama `chaski/h06-h13-avance` creada desde `main` (`b3450b0`) sin modificar `main` (D021).
+- **Bloque 1 (H06.4/H07):** transporte autenticado de reportes nativos del runner (`POST /runner/jobs/:id/artifacts`, whitelist de JUnit/Coverage/Semgrep/Trivy/Gitleaks/CycloneDX, verificación SHA-256 y fencing de lease), sellado de esos artefactos dentro del ZIP `REAL_LOCAL` y auditoría encadenada compartida (`appendAuditRecord`) en publicación de repositorio y quality-gate.
+- **Bloque 2 (H10/H11):** migración `20261211000000_fix_and_ops.js`; `applyUnifiedDiffToFiles` y `applyFixProposal` (`POST /fix/apply`: PR borrador en `chaski/fix/<id>`, sin automerge, escalado tras intento previo); `executeMaintenancePlan` (`POST /operations/campaign-plans/:id/execute`, concurrency=1, PRs idempotentes); `rotateWorkloadSecret` (`POST /operations/secrets/rotate`, secreto fuera de Git, solo ID/versión/hash en DB y auditoría); políticas reales OPA/Conftest (`chaski/policies/iac/workload.rego` + fixtures + `chaski/scripts/iac-policy-smoke.ps1`). Se respeta bloqueo de Ollama ausente.
+- **Bloque 3 (H12):** templates `chaski-apiops` (con entidad `API` OpenAPI) y `chaski-function` (HTTP + Azurite Storage Queue + `function-smoke.ps1`) registrados en `app-config.chaski.yaml` y soportados en `chaski:service:generate`; `gate.ts` admite `NOT_APPLICABLE` solo con razón explícita; generador controlado de Gateway Nginx (`chaski/infra/gateway/render-nginx.mjs` + `gateway-smoke.ps1` con `nginx -t` y rollback).
+- **Bloque 4 (H13):** motor `metrics.ts` (`chaski-metrics-v1`), endpoints `GET /metrics` y `GET /metrics/export` (CSV/JSON), pruebas exactas del caso numérico de `H13_METRICAS.md` y panel `MetricsPanel.tsx` («Métricas de entrega del laboratorio», aislamiento `REAL_LOCAL` vs `SIMULATED`, «Sin datos» en vez de `0%`).
+- **Verificación ejecutada:** `yarn tsc` código 0; pruebas backend puras (`gate`, `assistance`, `metrics`) 13/13; runner/function/gateway (`node --test`) 19/19; frontend `ChaskiHomePage` y lint comprobados.
+- **No ejecutado (pendiente Docker Desktop):** pruebas SQLite con Node 24/Docker (`runner.test.ts`), migración en PostgreSQL, runner real H06.4/H07, `iac-policy-smoke.ps1`, `function-smoke.ps1` y `gateway-smoke.ps1`. Hitos se mantienen en `EN_CURSO`/`PARCIAL` hasta correr los smokes en vivo.
+
 ### S023 · 2026-12-02 · H12.2 base APIOps local
 
 - Se continúa por petición explícita con una unidad independiente de H12 sin dar

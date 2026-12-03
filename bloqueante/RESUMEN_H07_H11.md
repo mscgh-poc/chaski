@@ -133,3 +133,25 @@ Spectral base/revisión, compatibilidad, eliminación incompatible rechazada,
 ejemplo inválido rechazado y ejecución Node (2 tests: HTTP y política de versión).
 La eliminación falló por `api-path-removed-without-deprecation`, no por ausencia de
 la herramienta. Todo ejecutado en Docker; sin publicación de status ni despliegue.
+
+## Avance S024 (2026-12-02 · rama `chaski/h06-h13-avance`, sin Docker Desktop)
+
+- **H06.4 / H07:** implementado transporte de artefactos nativos (`POST /api/chaski/runner/jobs/:id/artifacts`, whitelist de reportes JUnit/Coverage/Semgrep/Trivy/Gitleaks/CycloneDX, verificación SHA-256), sellado en ZIP `REAL_LOCAL` y auditoría encadenada compartida (`repository.published`, `quality_gate.published`, `fix.*`, `maintenance.*`, `secret.rotated`).
+- **H10 / H11:** migración `20261211000000_fix_and_ops.js`; aplicación estricta de unified diff y PR borrador en `chaski/fix/<id>` sin automerge (`POST /fix/apply`, con escalado anti-bucle); ejecución secuencial idempotente de campañas (`POST /operations/campaign-plans/:id/execute`, concurrency=1); rotación local de credencial de workload (`POST /operations/secrets/rotate`, secreto fuera de Git); políticas reales OPA/Conftest (`chaski/policies/iac/workload.rego` + `chaski/scripts/iac-policy-smoke.ps1`). Se respeta bloqueo de Ollama ausente.
+- **H12:** registrados los 3 templates en Scaffolder (`chaski-microservice`, `chaski-apiops` con entidad `API` OpenAPI, `chaski-function` HTTP + Azurite Queue); soporte `NOT_APPLICABLE` con razón explícita en `gate.ts`; generador controlado de Gateway Nginx (`chaski/infra/gateway/render-nginx.mjs` + `chaski/scripts/gateway-smoke.ps1`).
+- **H13:** motor trazable `metrics.ts` (`chaski-metrics-v1`), API `GET /metrics` y `GET /metrics/export` (CSV/JSON), pruebas exactas del caso numérico de `H13_METRICAS.md` y panel `MetricsPanel.tsx` en el portal.
+
+### Comandos pendientes al encender Docker Desktop (PowerShell)
+
+```powershell
+# 1) Levantar pila y aplicar migraciones (incluye 20261211000000_fix_and_ops)
+docker compose --env-file .env up -d --build
+
+# 2) Correr pruebas SQLite/Node 24 completas en contenedor (incluye runner.test.ts)
+docker compose exec -T -e CI=true backstage node .yarn/releases/yarn-4.13.0.cjs --cwd plugins/chaski-backend backstage-cli package test --runInBand --watch=false
+
+# 3) Smokes reales H11.3 (Conftest), H12.1 (Function + Azurite) y H12.3 (Gateway Nginx)
+& ./chaski/scripts/iac-policy-smoke.ps1
+& ./chaski/scripts/function-smoke.ps1
+& ./chaski/scripts/gateway-smoke.ps1
+```

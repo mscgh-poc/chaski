@@ -1,4 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { promises as fs } from 'node:fs';
+import path from 'node:path';
 import type { Knex } from 'knex';
 import { BootstrapError } from './bootstrap';
 import { claimWork, heartbeatWork, lockRow, RUNNER_BUILD } from './engine';
@@ -25,6 +27,84 @@ export const RUNNER_LIMITS = {
 };
 const OUTCOMES = ['SUCCEEDED', 'FAILED', 'ERROR', 'TIMEOUT', 'CANCELLED'];
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
+const sha256Hex = (value: Buffer) =>
+  createHash('sha256').update(value).digest('hex');
+
+export const RUNNER_ARTIFACT_WHITELIST = new Set([
+  'junit.xml',
+  'coverage-summary.json',
+  'semgrep.json',
+  'semgrep.sarif',
+  'trivy-fs.json',
+  'trivy-fs.cdx.json',
+  'trivy-fs.sarif',
+  'trivy-image.json',
+  'trivy-image.cdx.json',
+  'trivy-image.sarif',
+  'gitleaks.json',
+  'gitleaks.sarif',
+  'findings.source.json',
+  'findings.image.json',
+]);
+const MAX_ARTIFACT_BYTES = 512 * 1024;
+const MAX_TOTAL_ARTIFACT_BYTES = 2 * 1024 * 1024;
+
+export async function stageRunnerArtifacts(
+  database: Knex,
+  evidenceRoot: string | undefined,
+  id: string,
+  token: string,
+  body: any,
+  now = Date.now(),
+) {
+  if (!/^[a-f0-9-]{36}$/.test(id) || typeof token !== 'string')
+    throw new BootstrapError(404, 'NOT_FOUND', 'Job no encontrado.');
+  if (!evidenceRoot)
+    throw new BootstrapError(
+      503,
+      'EVIDENCE_DISABLED',
+      'Almacenamiento de evidencia no configurado.',
+    );
+  const job = await database('engine_job')
+    .where({ id, lease_token: token, state: 'RUNNING' })
+    .first();
+  if (!job || Number(job.lease_until) <= now)
+    throw new BootstrapError(
+      409,
+      'STALE_LEASE',
+      'Lease vencido o sustituido.',
+    );
+  if (!Array.isArray(body?.files) || body.files.length === 0 || body.files.length > 20)
+    throw new BootstrapError(400, 'INVALID_ARTIFACTS', 'Lista de artefactos inválida.');
+  const verified: Array<{ name: string; bytes: Buffer; sha256: string }> = [];
+  let totalBytes = 0;
+  for (const item of body.files) {
+    if (
+      typeof item?.name !== 'string' ||
+      !RUNNER_ARTIFACT_WHITELIST.has(item.name) ||
+      typeof item?.sha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(item.sha256) ||
+      typeof item?.contentBase64 !== 'string'
+    )
+      throw new BootstrapError(400, 'INVALID_ARTIFACT', 'Artefacto no permitido o formato inválido.');
+    const bytes = Buffer.from(item.contentBase64, 'base64');
+    if (bytes.length > MAX_ARTIFACT_BYTES || totalBytes + bytes.length > MAX_TOTAL_ARTIFACT_BYTES)
+      throw new BootstrapError(413, 'ARTIFACT_TOO_LARGE', 'Artefacto excede límite de tamaño.');
+    if (sha256Hex(bytes) !== item.sha256)
+      throw new BootstrapError(400, 'ARTIFACT_HASH_MISMATCH', 'Hash de artefacto no coincide.');
+    totalBytes += bytes.length;
+    verified.push({ name: item.name, bytes, sha256: item.sha256 });
+  }
+  const stageDir = path.join(evidenceRoot, '.staging', id);
+  await fs.mkdir(stageDir, { recursive: true });
+  for (const file of verified) {
+    await fs.writeFile(path.join(stageDir, file.name), file.bytes);
+  }
+  return {
+    jobId: id,
+    staged: verified.map(f => ({ name: f.name, bytes: f.bytes.length, sha256: f.sha256 })),
+  };
+}
 
 /** Runner-to-backend authentication, independent of user identities and of the GitHub PAT. */
 export function authenticateRunner(

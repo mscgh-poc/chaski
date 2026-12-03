@@ -164,7 +164,7 @@ export async function runScanners({ job, workspace, policy, policyDir, artifacts
   const tools = [];
   const findings = [];
   await createVolume(out, helperImage);
-  const keep = path.join(artifactsRoot, `${job.id}-${job.attempt}`, 'scans');
+  const keep = path.join(artifactsRoot, tag, 'scans');
   await fs.mkdir(keep, { recursive: true });
   const artifacts = {};
   const collect = async file => {

@@ -40,6 +40,14 @@ catalog:
       rules:
         - allow: [Template]
     - type: file
+      target: ../../chaski/templates/apiops/template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
+      target: ../../chaski/templates/function/template.yaml
+      rules:
+        - allow: [Template]
+    - type: file
       target: ../../chaski/catalog/catalog-info.yaml
       rules:
         - allow: [Component, System, API, Resource, User, Group]
