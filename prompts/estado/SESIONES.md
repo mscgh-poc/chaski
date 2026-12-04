@@ -252,3 +252,7 @@ Mantener una entrada breve y útil para retomar; no copiar logs completos ni tod
 - Verificación: TypeScript sin errores; lint backend 0 errores (una advertencia preexistente en `webhook.test.ts`); backend 6 suites/20 pruebas pasan con Node 24 antes de ampliar; luego `runner.test.ts` 7/7 (incluye sellado REAL_LOCAL, ZIP, hold idempotente, retención y purga) y gate mapping 5/5; portal `ChaskiHomePage` 2/2. Node 22 global no es compatible con el módulo nativo SQLite ya instalado; se usó el Node 24 portátil del repo. `git diff --check` limpio.
 - Pendiente: aplicar migración en el backend activo y validar status real PASS/FAIL, recuperación y reinicio con PostgreSQL/runner. Docker Desktop no está disponible y no hay servicios escuchando en 5433/7008.
 - Estado: H06.4 implementado, aún no verificado extremo a extremo; H07 real en curso. Próximo trabajo al tener Docker: iniciar perfil local, comprobar migración, ejecutar smokes reales y revisar status GitHub; mientras tanto continuar validaciones independientes.
+
+## Verificación local del 4 de diciembre de 2026
+
+Bloque H11/H12. Pruebas reales de Conftest, Function/Azurite y configuración/rollback de Nginx satisfactorias. Reproducción en PowerShell con los tres scripts de smoke de chaski/scripts documentados en el informe de bloqueantes.

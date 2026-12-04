@@ -1,5 +1,7 @@
 package main
 
+import rego.v1
+
 # H11.3: Políticas IaC locales con Conftest/OPA (validación estática, no admission controller).
 
 allowed_namespaces := {"chaski-dev", "chaski-qa", "chaski-prod-local"}
@@ -95,7 +97,7 @@ deny contains msg if {
   is_workload
   some c in all_containers
   sec := object.get(c, "securityContext", {})
-  sec.allowPrivilegeEscalation != false
+  not sec.allowPrivilegeEscalation == false
   msg := sprintf("Contenedor %s requiere allowPrivilegeEscalation: false", [c.name])
 }
 

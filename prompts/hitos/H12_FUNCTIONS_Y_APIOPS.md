@@ -41,3 +41,7 @@ Entregables: dos templates nuevos, imágenes/configuración local, tests por arq
 ## Cierre de cada sesión
 
 Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+
+## Verificación local del 4 de diciembre de 2026
+
+La Function procesó un mensaje HTTP con Azurite 3.33.0 y confirmó el borrado en la cola. Nginx 1.27.3 validó la configuración, rechazó la variante inválida y aceptó el archivo restaurado. La prueba del Gateway comprueba la configuración, no tráfico de aplicaciones.

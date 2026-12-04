@@ -39,3 +39,7 @@ Entregables: pantalla de operaciones, plan/ejecución de campaña, flujo de rota
 ## Cierre de cada sesión
 
 Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+
+## Verificación local del 4 de diciembre de 2026
+
+Conftest 0.56.0 ejecutó las 13 reglas sobre el Deployment válido. El caso negativo devolvió las denegaciones esperadas de hostNetwork, hostPath, privileged y allowPrivilegeEscalation.
