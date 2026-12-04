@@ -1,5 +1,9 @@
 # H07 · Evidencia íntegra, auditoría y exportación
 
+## Actualización del 4 de diciembre de 2026
+
+S025: cuatro paquetes reales incluyen el SHA y sus reportes; recibos y ZIP iguales tras reiniciar Backstage. Verificación externa positiva, alteración local rechazada y cadena de 11 registros válida. Retención sobre releases reales pendiente.
+
 > Política vigente D021: H07 consume primero bundles de ejecuciones reales locales y gratuitas de H06. Mantener SIMULATED explícito para los escenarios de demostración; no atribuirles resultados reales ni usarlos para gate o despliegue. Consultar estado/DECISIONES.md y AGENTS.md.
 
 **Dependencias:** H06.  

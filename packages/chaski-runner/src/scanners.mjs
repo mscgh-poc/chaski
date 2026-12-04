@@ -220,7 +220,7 @@ export async function runScanners({ job, workspace, policy, policyDir, artifacts
       const targets = phase === 'source' ? [{ target: 'fs', args: ['fs', '/workspace/src'], mounts: [], scanners: trivy.scanners }] : [];
       let imageTar;
       if (phase === 'image' && imageTag) {
-        imageTar = path.join(artifactsRoot, `${job.id}-${job.attempt}`, 'image.tar');
+        imageTar = path.join(artifactsRoot, tag, 'image.tar');
         const save = await runCommand('docker', ['save', '--output', imageTar, imageTag], { env, timeoutMs: 300000 });
         if (save.exitCode === 0)
           targets.push({ target: 'image', args: ['image', '--input', '/images/image.tar'],

@@ -208,6 +208,9 @@ describe('runner protocol with real SQL (H06.1)', () => {
     const archive = await exportRunnerEvidence(db, root, identity, claimed!.id);
     expect(archive.zip.readUInt32LE(0)).toBe(0x04034b50);
     expect(archive.manifest.origin).toBe('REAL_LOCAL');
+    expect(await db('runner_evidence').where({ job_id: claimed!.id }).first()).toMatchObject({
+      decision: 'ERROR',
+    });
     const app = express().use(
       await createRouter({
         database: db,

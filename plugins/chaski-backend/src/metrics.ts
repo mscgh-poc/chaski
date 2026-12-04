@@ -369,10 +369,15 @@ export async function queryLaboratoryMetrics(
     }
   }
 
-  const jobs = await db('engine_job')
-    .whereIn('repository_id', repoIds)
-    .whereNotNull('started_at')
-    .whereNotNull('finished_at');
+  const jobs = origin === 'REAL_LOCAL'
+    ? await db('engine_job')
+        .whereIn('repository_id', repoIds)
+        .whereIn('type', ['pipeline.pr', 'pipeline.merge'])
+        .whereIn('state', ['SUCCEEDED', 'FAILED', 'ERROR', 'TIMEOUT'])
+        .whereNotNull('started_at')
+        .whereBetween('finished_at', [nowMs - windowDays * 86400000, nowMs])
+        .select('started_at', 'finished_at')
+    : [];
   const pipelineDurationsMs = jobs
     .map((j: any) => Number(j.finished_at) - Number(j.started_at))
     .filter((d: number) => d >= 0);

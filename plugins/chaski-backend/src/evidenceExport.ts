@@ -154,7 +154,7 @@ export async function exportEvidence(
   });
 }
 
-export function collectRunnerGateTools(result: any): ToolResult[] {
+export function collectRunnerGateTools(result: any, sourceOnly = false): ToolResult[] {
   const reports: ToolResult[] = [];
   const commitSha = result?.checkout?.sha;
   if (typeof commitSha !== 'string') return reports;
@@ -208,20 +208,20 @@ export function collectRunnerGateTools(result: any): ToolResult[] {
     const findings = phaseFindings.filter(
       (finding: any) => finding.tool === tool,
     );
-    const expected = tool === 'trivy' ? 2 : 1;
+    const expected = tool === 'trivy' && !sourceOnly ? 2 : 1;
     const truncated =
       scans?.source?.findingsTruncated || scans?.image?.findingsTruncated;
     const complete =
       !truncated &&
       Array.isArray(scans?.source?.findings) &&
       (tool !== 'trivy' ||
-        (Array.isArray(scans?.image?.findings) &&
+        ((sourceOnly || Array.isArray(scans?.image?.findings)) &&
           sourceTools.filter(
             (item: any) => item.tool === 'trivy' && item.target === 'fs',
           ).length === 1 &&
           imageTools.filter(
             (item: any) => item.tool === 'trivy' && item.target === 'image',
-          ).length === 1)) &&
+          ).length === (sourceOnly ? 0 : 1))) &&
       entries.length === expected &&
       entries.every((item: any) => item.status === 'OK');
     reports.push({
@@ -237,26 +237,62 @@ export function collectRunnerGateTools(result: any): ToolResult[] {
         : {}),
     });
   }
-  const hasSbom = Object.keys(scans?.image?.artifacts ?? {}).some(name =>
-    name.endsWith('.cdx.json'),
-  );
+  const hasSbom = sourceOnly ? scans?.source?.artifacts?.['trivy-fs.cdx.json'] : result.image?.id && scans?.image?.artifacts?.['trivy-image.cdx.json'];
   reports.push({
     tool: 'sbom',
     sha: commitSha,
-    state: result.image?.id && hasSbom ? 'PASS' : 'ERROR',
+    state: hasSbom ? 'PASS' : 'ERROR',
   });
   return reports;
+}
+
+function runnerDecision(job: any, result: any, hashes: Record<string, string>) {
+  // A failing test stops the pipeline before an image exists. Its JUnit and
+  // source scanner reports still identify and explain this negative decision.
+  const sourceOnly = job.state === 'FAILED' && result.classification === 'TESTS_FAILED' &&
+    !result.image && !result.scans?.image &&
+    result.tests?.failures + result.tests?.errors > 0;
+  const subject = sourceOnly ? result.reports?.junit?.digest : result.image?.id;
+  const gate = evaluateGate(job.head_sha, subject ?? '', collectRunnerGateTools(result, sourceOnly));
+  const reports = {
+    ...result.scans?.source?.artifacts,
+    ...result.scans?.image?.artifacts,
+    'junit.xml': result.reports?.junit,
+    'coverage-summary.json': result.reports?.coverageSummary,
+  };
+  for (const name of NATIVE_ARTIFACT_WHITELIST) {
+    if (sourceOnly && (name.includes('image') || (name === 'coverage-summary.json' && !result.coverage))) continue;
+    if (!hashes[name] || reports[name]?.digest !== `sha256:${hashes[name]}`) {
+      gate.reasons.push(`INVALID_NATIVE_REPORT:${name}`);
+      gate.decision = 'ERROR';
+    }
+  }
+  if (gate.decision === 'PASS' && (job.state !== 'SUCCEEDED' || result.classification !== 'PASSED')) {
+    gate.reasons.push('INCONSISTENT_RUNNER_OUTCOME');
+    gate.decision = 'ERROR';
+  }
+  return gate;
 }
 
 export async function evaluateAndPublishQualityGate(
   db: Knex,
   job: any,
   settings: GithubSettings,
+  evidenceRoot?: string,
 ) {
   const result = JSON.parse(job.result);
-  if (result.qualityGate?.published) return result.qualityGate;
-  const reports = collectRunnerGateTools(result);
-  const gate = evaluateGate(job.head_sha, result.image?.id ?? '', reports);
+  const evidence = await db('runner_evidence').where({ job_id: job.id }).first();
+  let hashes: Record<string, string> = {};
+  if (evidenceRoot && evidence && !evidence.purged_at) {
+    try {
+      const manifest = await verifyEvidence(evidenceRoot, evidence.bundle_id, evidence.manifest_hash);
+      if (manifest.origin === 'REAL_LOCAL' && manifest.runId === job.id && manifest.commitSha === job.head_sha)
+        hashes = Object.fromEntries(manifest.files.map(file => [file.name, file.sha256]));
+    } catch {
+      // Unverifiable evidence yields ERROR through the same decision as sealing.
+    }
+  }
+  const gate = runnerDecision(job, result, hashes);
   let state: 'success' | 'failure' | 'error' = 'error';
   if (gate.decision === 'PASS') state = 'success';
   if (gate.decision === 'FAIL') state = 'failure';
@@ -275,25 +311,22 @@ export async function evaluateAndPublishQualityGate(
     };
   const client = new GithubClient(settings.token);
   const pathPart = (s: string) => encodeURIComponent(s);
-  const statusRoute = `/repos/${pathPart(settings.owner)}/${pathPart(
-    job.name,
-  )}/statuses/${pathPart(job.head_sha)}`;
+  const repoRoute = `/repos/${pathPart(settings.owner)}/${pathPart(job.name)}`;
+  const commit = pathPart(job.head_sha);
+  const statusRoute = `${repoRoute}/statuses/${commit}`;
   let latest: any;
   try {
-    latest = await client.call('GET', `${statusRoute}?per_page=100`);
+    latest = await client.call('GET', `${repoRoute}/commits/${commit}/statuses?per_page=100`);
   } catch {
     // Status write permission remains useful even if the token cannot read history.
   }
-  const existing = Array.isArray(latest)
-    ? latest.find(
-        (status: any) =>
-          status.context === payload.context &&
-          status.state === payload.state &&
-          status.description === payload.description,
-      )
+  const latestGate = Array.isArray(latest)
+    ? latest.find(status => status.context === payload.context)
     : undefined;
-  const response =
-    existing ?? (await client.call('POST', statusRoute, payload));
+  const existing = latestGate?.state === payload.state &&
+    latestGate.description === payload.description ? latestGate : undefined;
+  if (existing && result.qualityGate?.statusId === existing.id) return result.qualityGate;
+  const response = existing ?? (await client.call('POST', statusRoute, payload));
   const saved = {
     ...gate,
     published: true,
@@ -340,8 +373,27 @@ export async function sealRunnerEvidence(
   const existing = await db('runner_evidence').where({ job_id: jobId }).first();
   if (existing) return;
   const result = JSON.parse(job.result);
-  const reports = collectRunnerGateTools(result);
-  const decision = evaluateGate(job.head_sha, result.image?.id ?? '', reports);
+  const nativeFiles: Record<string, Buffer> = {};
+  const stageDir = path.join(root, '.staging', jobId);
+  const nativeArtifactNames: string[] = [];
+  try {
+    const stagedEntries = await fs.readdir(stageDir, { withFileTypes: true });
+    for (const entry of stagedEntries.sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
+      if (!NATIVE_ARTIFACT_WHITELIST.has(entry.name)) continue;
+      const filePath = path.join(stageDir, entry.name);
+      const stat = await fs.lstat(filePath);
+      if (!stat.isFile() || stat.isSymbolicLink()) continue;
+      nativeFiles[entry.name] = await fs.readFile(filePath);
+      nativeArtifactNames.push(entry.name);
+    }
+  } catch {
+    // Staging directory is optional (e.g., probe-only or failed pre-artifact jobs).
+  }
+  const decision = runnerDecision(job, result, Object.fromEntries(
+    Object.entries(nativeFiles).map(([name, bytes]) => [name, sha(bytes)]),
+  ));
   const report = {
     origin: 'REAL_LOCAL',
     runId: jobId,
@@ -392,28 +444,12 @@ export async function sealRunnerEvidence(
     },
   };
   const bundleFiles: Record<string, Buffer> = {
+    ...nativeFiles,
     'report.json': Buffer.from(JSON.stringify(report, null, 2)),
     'summary.txt': Buffer.from(
       `REAL_LOCAL\n${job.state} · ${decision.decision}\nSHA ${job.head_sha}\n`,
     ),
   };
-  const stageDir = path.join(root, '.staging', jobId);
-  const nativeArtifactNames: string[] = [];
-  try {
-    const stagedEntries = await fs.readdir(stageDir, { withFileTypes: true });
-    for (const entry of stagedEntries.sort((a, b) =>
-      a.name.localeCompare(b.name),
-    )) {
-      if (!NATIVE_ARTIFACT_WHITELIST.has(entry.name)) continue;
-      const filePath = path.join(stageDir, entry.name);
-      const stat = await fs.lstat(filePath);
-      if (!stat.isFile() || stat.isSymbolicLink()) continue;
-      bundleFiles[entry.name] = await fs.readFile(filePath);
-      nativeArtifactNames.push(entry.name);
-    }
-  } catch {
-    // Staging directory is optional (e.g., probe-only or failed pre-artifact jobs).
-  }
   const bundle = await sealEvidence(
     root,
     { runId: jobId, commitSha: job.head_sha, origin: 'REAL_LOCAL' },
@@ -430,7 +466,7 @@ export async function sealRunnerEvidence(
   await fs.writeFile(path.join(root, bundle.id, 'bundle.zip'), zip, {
     flag: 'wx',
   });
-  await fs.rm(stageDir, { recursive: true, force: true }).catch(() => undefined);
+
   const row = {
     job_id: jobId,
     actor_ref: job.repository_actor,
@@ -480,6 +516,7 @@ export async function sealRunnerEvidence(
         .where({ id: 1 })
         .update({ sequence: head.sequence + 1, hash: recordHash });
     });
+    await fs.rm(stageDir, { recursive: true, force: true }).catch(() => undefined);
     if (!persisted)
       await fs.rm(path.join(root, bundle.id), { recursive: true, force: true });
   } catch (error) {
