@@ -6,7 +6,7 @@ New-Item -ItemType Directory -Force -Path $work | Out-Null
 $nginxImage = 'nginx:1.27.3-alpine'
 
 # 1) Generar configuración v1 controlada y validar con nginx -t
-node -e "import('./chaski/infra/gateway/render-nginx.mjs').then(m => console.log(m.renderGatewayConfig([{prefix:'/v1/', upstream:'host.docker.internal:4010'}])))" | Set-Content (Join-Path $work 'nginx.conf') -Encoding ascii
+node -e "import('./chaski/infra/gateway/render-nginx.mjs').then(m => console.log(m.renderGatewayConfig([{prefix:'/v1/', upstream:'127.0.0.1:4010'}])))" | Set-Content (Join-Path $work 'nginx.conf') -Encoding ascii
 Copy-Item (Join-Path $work 'nginx.conf') (Join-Path $work 'nginx.prev.conf') -Force
 
 Write-Host '[H12.3] Validando configuración Nginx v1 con nginx -t...'

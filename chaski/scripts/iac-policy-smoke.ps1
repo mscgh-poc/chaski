@@ -35,7 +35,11 @@ spec:
 Set-Content (Join-Path $runtimeDir 'insecure-deployment.yaml') $insecureYaml -Encoding utf8
 
 Write-Host '[H11.3] Validando rechazo de manifiesto inseguro...'
-docker run --rm --network none -v "${policyDir}:/policy:ro" -v "${runtimeDir}:/runtime:ro" $conftestImage test /runtime/insecure-deployment.yaml -p /policy/workload.rego
-if ($LASTEXITCODE -eq 0) { throw 'El manifiesto inseguro fue aceptado inesperadamente.' }
+$result = docker run --rm --network none -v "${policyDir}:/policy:ro" -v "${runtimeDir}:/runtime:ro" $conftestImage test /runtime/insecure-deployment.yaml -p /policy/workload.rego --output json
+if ($LASTEXITCODE -ne 1) { throw 'Se esperaba un rechazo de política de Conftest.' }
+$messages = ($result | ConvertFrom-Json).failures.msg
+foreach ($expected in 'hostNetwork','hostPath','privileged','allowPrivilegeEscalation') {
+  if (-not ($messages -match $expected)) { throw "Falta el rechazo esperado: $expected" }
+}
 
 Write-Host '[H11.3] OK: Conftest/OPA acepta manifiesto sano y bloquea manifiesto inseguro.'

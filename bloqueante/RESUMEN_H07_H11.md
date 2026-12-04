@@ -155,3 +155,7 @@ docker compose exec -T -e CI=true backstage node .yarn/releases/yarn-4.13.0.cjs 
 & ./chaski/scripts/function-smoke.ps1
 & ./chaski/scripts/gateway-smoke.ps1
 ```
+
+## Verificación local del 4 de diciembre de 2026
+
+Ejecutados iac-policy-smoke.ps1, function-smoke.ps1 y gateway-smoke.ps1. Se corrigieron la compatibilidad Rego, la firma local de Azurite y la resolución del upstream durante nginx -t sin red. Los pendientes de campañas, Scaffolder y tráfico del Gateway permanecen abiertos.

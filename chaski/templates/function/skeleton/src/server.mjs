@@ -9,12 +9,12 @@ const DEV_KEY = Buffer.from(
 );
 
 export function signAzuriteQueueRequest({ method, pathAndQuery, date, contentLength = '' }) {
-  const canonicalResource = `/${DEV_ACCOUNT}${pathAndQuery.split('?')[0]}`;
+  const canonicalResource = `/${DEV_ACCOUNT}/${DEV_ACCOUNT}${pathAndQuery.split('?')[0]}`;
   const stringToSign = [
     method,
     '',
+    contentLength ? 'application/xml' : '',
     '',
-    date,
     `x-ms-date:${date}`,
     'x-ms-version:2021-12-02',
     canonicalResource,
@@ -51,10 +51,11 @@ export function createFunctionServer({ queueBaseUrl, queueName = 'chaski-events'
     if (!queueBaseUrl) return;
     const date = new Date().toUTCString();
     const path = `/${queueName}`;
-    await fetcher(`${queueBaseUrl}${path}`, {
+    const res = await fetcher(`${queueBaseUrl}${path}`, {
       method: 'PUT',
       headers: signAzuriteQueueRequest({ method: 'PUT', pathAndQuery: path, date }),
     });
+    if (!res.ok) throw new Error(`Azurite create queue HTTP ${res.status}`);
   }
 
   async function enqueueMessage(payload) {
@@ -88,27 +89,28 @@ export function createFunctionServer({ queueBaseUrl, queueName = 'chaski-events'
       method: 'GET',
       headers: signAzuriteQueueRequest({ method: 'GET', pathAndQuery: path, date }),
     });
-    if (!res.ok) return 0;
+    if (!res.ok) throw new Error(`Azurite poll HTTP ${res.status}`);
     const xml = await res.text();
     const textMatch = /<MessageText>([^<]+)<\/MessageText>/.exec(xml);
     const idMatch = /<MessageId>([^<]+)<\/MessageId>/.exec(xml);
     const popMatch = /<PopReceipt>([^<]+)<\/PopReceipt>/.exec(xml);
     if (!textMatch || !idMatch || !popMatch) return 0;
     const item = processQueuePayload(textMatch[1]);
-    processed.push(item);
     const messageId = idMatch[1];
     const popReceipt = popMatch[1];
     if (!/^[a-zA-Z0-9-]{1,64}$/.test(messageId) || !/^[a-zA-Z0-9+/=_-]{1,128}$/.test(popReceipt)) {
-      return 1;
+      throw new Error('Identificador o recibo de Azurite inválido');
     }
     const delDate = new Date().toUTCString();
     const delPath = `/${queueName}/messages/${messageId}`;
     const deleteUrl = new URL(`${queueBaseUrl}${delPath}`);
     deleteUrl.searchParams.set('popreceipt', popReceipt);
-    await fetcher(deleteUrl.toString(), {
+    const deleted = await fetcher(deleteUrl.toString(), {
       method: 'DELETE',
       headers: signAzuriteQueueRequest({ method: 'DELETE', pathAndQuery: delPath, date: delDate }),
     });
+    if (!deleted.ok) throw new Error(`Azurite delete HTTP ${deleted.status}`);
+    processed.push(item);
     return 1;
   }
 
