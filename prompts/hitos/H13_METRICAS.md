@@ -1,5 +1,9 @@
 # H13 · Métricas del informe con datos trazables
 
+## Actualización del 4 de diciembre de 2026
+
+S025: cuatro métricas consistentes entre CSV y JSON REAL_LOCAL. Mediana operativa de pipelines terminados (excluye contratos, otras ventanas y SIMULATED) de 48,79 s, reproducida en PostgreSQL para 11 jobs. Falta una muestra de despliegues reales para las métricas de entrega.
+
 **Avance 2026-12-02 — PARCIAL:** motor puro y consultas (`plugins/chaski-backend/src/metrics.ts`), API `GET /metrics` y `GET /metrics/export` (CSV/JSON), pruebas unitarias que verifican el caso numérico exacto de este documento (frecuencia `1.5`, CFR `50%`, lead time `20 min`, recuperación `10 min`, `NO_DATA`, cohorte provisional e incidentes abiertos) y panel `MetricsPanel.tsx` («Métricas de entrega del laboratorio») implementados en rama `chaski/h06-h13-avance`. Pendiente validación en vivo en el portal con Docker Desktop activo.
 
 > Política vigente D021: priorizar Free Tier y herramientas locales gratuitas; no mezclar métricas SIMULATED con resultados reales de H06/H07.

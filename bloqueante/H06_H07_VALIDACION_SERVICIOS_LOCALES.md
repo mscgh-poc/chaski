@@ -1,5 +1,9 @@
 # Validación extremo a extremo H06.4 / H07
 
+## Actualización del 4 de diciembre de 2026
+
+Verificación S025: servicios, migraciones, login y status por SHA comprobados. Los cuatro ZIP REAL_LOCAL y sus recibos persistieron tras reiniciar Backstage.
+
 **Actualización 2026-12-02: bloqueo de servicios RESUELTO.** Docker Linux responde;
 PostgreSQL, Keycloak y Backstage saludables. Frontend/backend HTTP 200 y discovery
 OIDC interno HTTP 200; pruebas H06/H07 15/15 dentro del contenedor. La guía vigente

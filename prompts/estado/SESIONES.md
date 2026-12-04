@@ -1,5 +1,20 @@
 ﻿# Historial de sesiones de implementación
 
+### S025 · 2026-12-04 · Gate real, persistencia y exportación
+
+Base 5485976 en main tras pull --rebase. Docker Desktop Linux, PostgreSQL, Keycloak y Backstage activos; login OIDC operator, migraciones hasta 20261211000000_fix_and_ops y preflight GitHub IDENTITY_VERIFIED. Demo pública chaski-demo-items-v2, PR 1. El runner local procesó estos cuatro SHA:
+
+| SHA | Estado de calidad | Evidencia |
+| --- | --- | --- |
+| f4550169083c4e2805d03a4e811875e06fc58f6a | ERROR | Faltaban tres reportes de Trivy de imagen por ruta incorrecta de docker save. |
+| 4d6cb0e8942f3f60497e803a09a45ac80f4e6c53 | FAIL | Siete hallazgos HIGH reales en BusyBox y bibliotecas OpenSSL. |
+| 243b732cd8d1b375f478414afce53bd071708bfc | PASS | Paquetes de runtime corregidos; los 14 reportes nativos llegaron al sellado. |
+| 1e9f9f91d73460328a6845998e01e60cf2812181 | FAIL | Variante de prueba fallida; JUnit y controles de fuente, sin imagen. |
+
+Backend Node 24: 18 suites y 71 pruebas aprobadas, incluidas las dos de concurrencia en PostgreSQL. TypeScript y seis pruebas de clasificación/normalización del runner pasaron. Cuatro ZIP REAL_LOCAL y recibos idénticos antes/después de reiniciar Backstage; verificador independiente rechazó la copia alterada. Auditoría de 11 registros verificada. El CSV y JSON coinciden en las cuatro métricas de entrega; mediana auxiliar de pipelines 48,79 s sobre 11 jobs de siete días, confirmada con PostgreSQL. Evidencia local en chaski/evidence/dev-sessions/H06-H07-S025/. H11/H12 verificados en PR #3.
+
+Pendiente del hito completo: estado pending y enforcement de rama en la demo v2 (GET de protección devuelve 404 Branch not protected); retención sobre releases reales y aceptación integral posterior. Ollama inaccesible en 127.0.0.1:11434. Continuar con los criterios pendientes del tablero.
+
 ## Formato de entrada
 
 ### S024 · 2026-12-02 · Avance secuencial H06.4/H07, H10/H11, H12 y H13 (sin Docker Desktop)

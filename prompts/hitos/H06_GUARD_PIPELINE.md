@@ -1,5 +1,9 @@
 # H06 · Runner local, análisis reales y quality gate
 
+## Actualización del 4 de diciembre de 2026
+
+S025: GitHub recibió ERROR por reporte ausente, FAIL por hallazgos HIGH, PASS tras parchear la imagen y FAIL por prueba fallida. Falta verificar pending y enforcement: la demo v2 carece de protección de main.
+
 > Política vigente D021: el gate H06 se basa en la ejecución real local gratuita (runner Docker no registrado en GitHub, Semgrep/Trivy/Gitleaks). SIMULATED es solo complemento demostrativo. No instalar Sonar ni runner alojado/registrado en GitHub; un resultado simulado nunca sustituye una ejecución real disponible, publica gate real o autoriza despliegues.
 
 **Dependencias:** H05 y H03.  

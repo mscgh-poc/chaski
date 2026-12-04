@@ -40,6 +40,4 @@ imagen y hash de política. Las pruebas de esta función son fixtures aisladas.
 El evaluador `gate.ts` por sí solo no es un pipeline: el protocolo runner, checkout
 autorizado, contenedores aislados y escáneres normalizados ya están en el runner
 (H06.1–H06.3). Los resultados incompletos/truncados y cualquier scanner ausente son
-ERROR. La integración está implementada en rama y no se considera verificada hasta
-observar el status real en GitHub. Nunca se publica success ni se habilita despliegue
-a partir de pruebas unitarias o escenarios simulados.
+ERROR. El sellado contrasta los SHA-256 de los reportes nativos con los declarados por el runner. La publicación comprueba el manifiesto persistido del mismo job y SHA. Si la prueba falla antes de construir la imagen, la evidencia de esa decisión negativa utiliza el JUnit y los análisis de fuente. El estado real se publica al terminar el job y puede reintentarse mediante la ruta autenticada. El ZIP y las simulaciones mantienen `deploymentAllowed: false`.

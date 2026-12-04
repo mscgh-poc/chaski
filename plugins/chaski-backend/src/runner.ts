@@ -321,7 +321,7 @@ export async function completeRunnerJob(
         .select('j.*', 'b.owner', 'b.name')
         .first();
       if (job && ['pipeline.pr', 'pipeline.merge'].includes(job.type)) {
-        const qualityGate = await evaluateAndPublishQualityGate(database, job, githubSettings);
+        const qualityGate = await evaluateAndPublishQualityGate(database, job, githubSettings, evidenceRoot);
         qualityGateStatus = qualityGate.published ? 'PUBLISHED' : 'NOT_PUBLISHED';
       }
     } catch {

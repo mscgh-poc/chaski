@@ -1,5 +1,9 @@
 # Registro de decisiones
 
+## Actualización del 4 de diciembre de 2026
+
+Aplicación de D020/D021 en S025: mínimos de BusyBox 1.37.0-r32 y bibliotecas OpenSSL 3.5.10-r0 en el runtime del microservicio. Trivy confirmó la resolución sobre el SHA parcheado. El SHA anterior conserva su FAIL.
+
 Las decisiones iniciales D001–D009 están definidas por este plan. La implementación debe confirmar compatibilidad y registrar cualquier cambio con evidencia. No reemplazar decisiones anteriores sin historial.
 
 ### D021 · Integración de líneas paralelas (main `dd2420e` + rama `chaski/s010-h04-h05`)

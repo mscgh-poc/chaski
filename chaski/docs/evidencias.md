@@ -63,9 +63,9 @@ releases deberán crear un hold antes de usar evidencia. No se borran DB, recibo
 ni auditoría: las lecturas del bundle purgado devuelven 410. Reintentar purga es
 idempotente. Se validan rutas absolutas bajo la raíz y se rechazan enlaces.
 
-## Evidencia real del runner (rama de trabajo)
+## Evidencia real del runner
 
-La rama `chaski/h06-h07-real-evidence` agrega bundles `REAL_LOCAL` de jobs de
+El backend genera bundles `REAL_LOCAL` de jobs de
 pipeline terminados, con resultados estructurados (sin copiar stdout/stderr crudos),
 digest de imagen, resultado del gate, ZIP reproducible y hashes persistidos en
 `runner_evidence`. El sellado registra también un evento en la misma cadena de
@@ -73,6 +73,6 @@ auditoría. El panel REAL_LOCAL en el portal lista bundles y permite descargar Z
 o recuperar el sellado. `GET /api/chaski/evidence/runs` lista solo ejecuciones visibles para la
 identidad; `GET /api/chaski/evidence/runs/:id/archive` verifica hashes antes de
 descargar. `POST /api/chaski/evidence/runs/:id/recover` permite al dueño del repo u
-operador reintentar el sellado idempotente. Migración y smokes tras reinicio aún
-pendientes. La retención/holds explícitos cubren SIMULATED y REAL_LOCAL, sin ejecución
-automática; el backend activo todavía debe aplicar la migración.
+operador reintentar el sellado idempotente. La migración se comprobó en PostgreSQL. Los holds y la purga son explícitos.
+
+Con la pila activa, desde PowerShell, usar `node chaski/scripts/verify-runner-run.mjs before <jobId>@<sha>` y repetir con `after` tras `docker compose restart backstage` y la recuperación de OIDC. Se pueden pasar varios pares en una ejecución. El comando descarga el ZIP y el recibo, comprueba los hashes con el verificador independiente, rechaza un byte alterado y contrasta los bytes y el recibo después del reinicio. La copia local queda en `chaski/evidence/dev-sessions/H06-H07-S025/`, ignorada por Git.

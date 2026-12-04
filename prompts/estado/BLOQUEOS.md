@@ -1,5 +1,9 @@
 # Bloqueos y requisitos pendientes
 
+## Actualización del 4 de diciembre de 2026
+
+Docker y OIDC operativos; la base sí contiene pipelines, el runner está habilitado y GitHub recibe sus status. Ver S025 para los cuatro SHA. La regla de protección de main en la demo v2 está ausente (HTTP 404); revisar su configuración para demostrar enforcement. Ollama no responde en 11434.
+
 B004 RESUELTO: identidad/publicación verificadas. B005 RESUELTO con alternativa gratuita: demo pública y protección VERIFIED por GET. La limitación del repo privado se conserva como historial; no bloquea el desarrollo ni requiere planes de pago o credenciales nuevas.
 
 ## B005 · Protección de rama privada no disponible — RESUELTO CON DEMO PÚBLICA

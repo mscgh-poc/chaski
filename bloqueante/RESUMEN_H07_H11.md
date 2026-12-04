@@ -1,5 +1,9 @@
 # Bloqueos encontrados y trabajo pendiente · H07–H12
 
+## Actualización del 4 de diciembre de 2026
+
+S025 reemplaza el diagnóstico de runner ausente: PostgreSQL y Docker están activos y se verificaron cuatro jobs de demo. Continúa pendiente Ollama para H10. Los detalles de SHA, estados y pendientes de rama figuran en prompts/estado/SESIONES.md.
+
 Fecha: 2026-12-02. Este documento distingue funciones implementadas de aceptación
 real pendiente. Avanzar hasta H11 no significa que los cinco hitos estén HECHO.
 No se cambiaron visibilidades de repositorios, no se borraron volúmenes y no se

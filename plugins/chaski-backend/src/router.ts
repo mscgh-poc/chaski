@@ -591,12 +591,11 @@ export async function createRouter({
           'RESULT_PENDING',
           'El runner aún no registra resultados.',
         );
-      const result = JSON.parse(job.result);
-      if (result.qualityGate?.published) return result.qualityGate;
       const gate = await evaluateAndPublishQualityGate(
         database,
         job,
         githubSettings,
+        evidenceRoot,
       );
       return gate;
     }),
