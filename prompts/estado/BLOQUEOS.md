@@ -1,5 +1,7 @@
 # Bloqueos y requisitos pendientes
 
+S026 resolvió la falta de protección de la demo v2 y verificó el estado pending. La prueba de retención ligada a un release publicado sigue pendiente del despliegue real.
+
 ## Actualización del 4 de diciembre de 2026
 
 Docker y OIDC operativos; la base sí contiene pipelines, el runner está habilitado y GitHub recibe sus status. Ver S025 para los cuatro SHA. La regla de protección de main en la demo v2 está ausente (HTTP 404); revisar su configuración para demostrar enforcement. Ollama no responde en 11434.

@@ -1,8 +1,8 @@
 # Estado persistente de implementación
 
-**Vigente el 4 de diciembre de 2026 (S025).** Base `5485976`, actualizada con `git pull --rebase`. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC operativos. La base contiene la demo pública `chaski-demo-items-v2`. Las migraciones alcanzan `20261211000000_fix_and_ops.js`.
+**Vigente el 4 de diciembre de 2026 (S026).** Base `be104b4`, actualizada con `git pull --rebase`. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC operativos. La base contiene la demo pública `chaski-demo-items-v2`. Las migraciones alcanzan `20261211000000_fix_and_ops.js`.
 
-**Próxima continuación.** El gate terminal real, la recuperación de los cuatro ZIP y el contraste CSV/JSON están verificados en S025. Para cerrar H06.4, validar pending y la protección en la demo v2. Para H07, completar las pruebas de retención con releases. H08/H09 siguen parciales y H14 pendiente.
+**Próxima continuación.** El gate terminal real, la recuperación de los cuatro ZIP y el contraste CSV/JSON están verificados en S025. S026 comprobó pending → success por SHA, el gate obligatorio y la revisión humana en la demo v2. El hold de un ZIP real quedó comprobado con un candidato de release; la integración con releases publicados depende del despliegue real. H08/H09 siguen parciales y H14 pendiente.
 
 ## Tablero de hitos
 
@@ -14,7 +14,7 @@
 | H03  | HECHO     | Generación real Scaffolder, build/test/Docker/Helm y UI, S005                                                                                                                                                                           |
 | H04  | HECHO     | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S012 y S010b                                                                                            |
 | H05  | HECHO     | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b)                                                                                           |
-| H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 + transporte de artefactos nativos (`POST /runner/jobs/:id/artifacts`) implementados; ejecución real sobre el PR 1 de items-v2 (ver S025); pendiente comprobar pending y enforcement de rama; H06.5 omitido (D017/D021) |
+| H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 + transporte de artefactos nativos (`POST /runner/jobs/:id/artifacts`) implementados; ejecución real sobre el PR 1 de items-v2 (ver S025); pending → success y configuración de rama exigida comprobados en S026; H06.5 omitido (D017/D021) |
 | H07  | EN_CURSO  | Evidencia REAL_LOCAL ahora sella reportes nativos (JUnit/SARIF/CycloneDX/Gitleaks) dentro del ZIP determinístico y amplía auditoría encadenada (`repository.published`, `quality_gate.published`, `fix.*`, `maintenance.*`, `secret.rotated`); migración aplicada en PostgreSQL; ver comprobaciones de S025 |
 | H08  | PARCIAL | Entregas demo persistentes comprobadas; Kubernetes/GitOps real pendiente |
 | H09  | PARCIAL | Promoción/aprobación demo comprobada; ZAP y rollback real pendientes |

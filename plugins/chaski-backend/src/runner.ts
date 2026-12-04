@@ -9,6 +9,7 @@ import {
   sealRunnerEvidence,
 } from './evidenceExport';
 import type { GithubSettings } from './github';
+import { GithubClient } from './publish';
 
 export type RunnerSettings = {
   enabled: boolean;
@@ -136,6 +137,7 @@ export async function claimRunnerJob(
   runnerId: string,
   body: any,
   now = Date.now(),
+  github?: GithubSettings,
 ) {
   const requested: string[] = Array.isArray(body?.capabilities)
     ? body.capabilities.filter((c: unknown) => typeof c === 'string')
@@ -183,12 +185,45 @@ export async function claimRunnerJob(
     );
     return undefined;
   }
+  let leaseUntil = Number(lease.lease_until);
+  if (
+    github?.enabled && github.token &&
+    repository.owner === github.owner && github.repoPrefix &&
+    repository.name.startsWith(github.repoPrefix) &&
+    ['pipeline.pr', 'pipeline.merge'].includes(lease.type)
+  ) {
+    const client = new GithubClient(github.token, (input, init) =>
+      fetch(input, { ...init, signal: AbortSignal.timeout(4000) }),
+    );
+    const repo = `/repos/${encodeURIComponent(repository.owner)}/${encodeURIComponent(repository.name)}`;
+    const commit = encodeURIComponent(lease.head_sha);
+    try {
+      const latest = await client.call('GET', `${repo}/commits/${commit}/status`);
+      if (!latest.statuses.some((status: { context: string }) =>
+        status.context === 'chaski/quality-gate',
+      )) {
+        await client.call('POST', `${repo}/statuses/${commit}`, {
+          context: 'chaski/quality-gate',
+          state: 'pending',
+          description: 'H06 real local: ejecución iniciada',
+        });
+      }
+    } catch {
+      // GitHub availability must not prevent the local run from starting.
+    }
+    const renewedAt = Date.now();
+    const renewed = await heartbeatWork(
+      database, 'engine_job', lease.id, lease.lease_token, renewedAt,
+    );
+    if (!renewed) return undefined;
+    leaseUntil = renewedAt + RUNNER_LIMITS.leaseMs;
+  }
   // The runner only receives backend-validated references, never free URLs.
   return {
     id: lease.id,
     attempt: lease.attempts,
     leaseToken: lease.lease_token,
-    leaseUntil: lease.lease_until,
+    leaseUntil,
     type: lease.type,
     capability: lease.capability,
     correlationId: lease.correlation_id,

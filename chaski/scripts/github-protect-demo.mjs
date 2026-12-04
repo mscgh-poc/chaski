@@ -6,6 +6,8 @@ import { demoTarget, readEnvFile } from './common.mjs';
 // Real, narrowly scoped administration of the public Free Tier demo only.
 const env = readEnvFile();
 const target = demoTarget();
+const requireGate = process.argv.includes('--require-quality-gate');
+const gateContext = 'chaski/quality-gate';
 const evidence = target.evidenceDir;
 const operation = JSON.parse(
   await fs.readFile(path.join(evidence, 'publication.json'), 'utf8'),
@@ -35,7 +37,7 @@ async function call(method, url, body) {
 
 let result = {
   status: 'PENDING',
-  qualityGate: 'PENDING_H06',
+  qualityGate: 'NOT_REQUIRED',
   checkedAt: new Date().toISOString(),
 };
 try {
@@ -54,7 +56,9 @@ try {
   if (protection.status === 404) {
     // Do not weaken existing protections. Only establish a missing rule.
     const write = await call('PUT', url, {
-      required_status_checks: null,
+      required_status_checks: requireGate
+        ? { strict: true, checks: [{ context: gateContext }] }
+        : null,
       enforce_admins: true,
       required_pull_request_reviews: {
         required_approving_review_count: 1,
@@ -67,13 +71,16 @@ try {
     protection = write.status === 200 ? await call('GET', url) : write;
   }
   const p = protection.data;
+  const requiredContexts = p?.required_status_checks?.contexts ?? [];
+  const gateRequired = requiredContexts.includes(gateContext);
   const verified =
     protection.status === 200 &&
     p.required_pull_request_reviews?.required_approving_review_count >= 1 &&
     p.required_pull_request_reviews?.dismiss_stale_reviews === true &&
     p.enforce_admins?.enabled === true &&
     p.allow_force_pushes?.enabled === false &&
-    p.allow_deletions?.enabled === false;
+    p.allow_deletions?.enabled === false &&
+    (!requireGate || gateRequired);
   result = {
     ...result,
     status: verified
@@ -86,9 +93,10 @@ try {
     branch: repo.data.default_branch,
     requiredApprovals:
       p?.required_pull_request_reviews?.required_approving_review_count ?? null,
-    requiredContexts: p?.required_status_checks?.contexts ?? [],
+    requiredContexts,
+    qualityGate: gateRequired ? 'REQUIRED' : 'NOT_REQUIRED',
     reason: verified
-      ? 'Revisión humana y restricciones verificadas por GET; emisor de calidad pendiente.'
+      ? 'Revisión humana y restricciones verificadas por GET.'
       : 'Protección no verificada. Revisar permisos o regla existente; no se debilita automáticamente.',
   };
 } catch {

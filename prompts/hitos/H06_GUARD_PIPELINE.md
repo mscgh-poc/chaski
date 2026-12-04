@@ -1,5 +1,7 @@
 # H06 · Runner local, análisis reales y quality gate
 
+S026 observó pending → success en el SHA a34322a y verificó el gate obligatorio y una aprobación en la rama principal de la demo v2. El SHA fallido figuró bloqueado. La sonda sigue en borrador con revisión requerida.
+
 ## Actualización del 4 de diciembre de 2026
 
 S025: GitHub recibió ERROR por reporte ausente, FAIL por hallazgos HIGH, PASS tras parchear la imagen y FAIL por prueba fallida. Falta verificar pending y enforcement: la demo v2 carece de protección de main.

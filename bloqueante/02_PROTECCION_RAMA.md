@@ -14,12 +14,12 @@ visibilidad. La demo privada anterior se conserva como evidencia histórica.
 solo si no existe, exige revisión humana y comprueba la configuración por GET.
 No sobrescribe reglas existentes. La evidencia local registra VERIFIED,
 UNAVAILABLE o PENDING; no infiere enforcement de un PUT exitoso.
-El check `chaski/quality-gate` sigue pendiente de H06; no se publica un aprobado ficticio.
+En la demo pública `chaski-demo-items-v2`, GitHub exige `chaski/quality-gate` y una aprobación humana. El script `github-protect-demo.mjs --require-quality-gate` configura estos requisitos al crear una regla en una demo autorizada. Una regla existente se consulta sin reescribirla.
 
 Comprobado: una aprobación obligatoria, descarte de aprobaciones obsoletas,
 administradores sujetos a la regla, force-push y borrado bloqueados. Evidencia:
 `chaski/evidence/dev-sessions/H04-free/protection.json`. La CLI funciona; su
-consulta por operación en el portal aún está pendiente. No necesitas aportar
+consulta por operación en el portal verifica la regla existente. No necesitas aportar
 otro token ni contratar nada para este resultado.
 
 ## Si aparece un bloqueo de permisos

@@ -1,5 +1,7 @@
 # H07 · Evidencia íntegra, auditoría y exportación
 
+S026 comprobó un hold idempotente con OIDC sobre el ZIP de un candidato de release real. La vinculación automática con releases publicados depende del flujo de despliegue real.
+
 ## Actualización del 4 de diciembre de 2026
 
 S025: cuatro paquetes reales incluyen el SHA y sus reportes; recibos y ZIP iguales tras reiniciar Backstage. Verificación externa positiva, alteración local rechazada y cadena de 11 registros válida. Retención sobre releases reales pendiente.

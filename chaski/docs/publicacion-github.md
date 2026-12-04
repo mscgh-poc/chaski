@@ -147,3 +147,5 @@ El publicador usa la API Git de GitHub con árbol/commit y actualización sin fo
 orquestada desde la acción Scaffolder Chaski. No es una instalación de la acción
 estándar `publish:github`: se eligió este adapter para recuperar después de efectos
 remotos sin reescribir la rama ni repetir la publicación cuando falla Catalog.
+
+En PowerShell, `node chaski/scripts/github-protect-demo.mjs --name=chaski-demo-items-v2 --evidence=H06-v2 --require-quality-gate` verifica la protección de la demo con el gate obligatorio. Al crear la regla exige una aprobación humana y el SHA actualizado con la rama base. GitHub verifica ambos requisitos para fusionar.
