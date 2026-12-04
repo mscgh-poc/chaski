@@ -73,7 +73,7 @@ export async function repositoryProtection(
     throw new BootstrapError(404, 'NOT_FOUND', 'Repositorio no encontrado.');
   const result = {
     checkedAt: new Date().toISOString(),
-    qualityGate: 'PENDING_H06',
+    qualityGate: 'NOT_REQUIRED',
     requiredContexts: [] as string[],
     status: 'PENDING',
     reason: 'GitHub no está habilitado.',
@@ -112,13 +112,18 @@ export async function repositoryProtection(
         reason: 'La rama aún no tiene protección configurada.',
       };
     const verified = verifiedReviewProtection(protection);
+    const requiredContexts = protection.required_status_checks?.contexts ?? [];
+    const gateRequired = requiredContexts.includes('chaski/quality-gate');
     return {
       ...result,
       status: verified ? 'VERIFIED' : 'PENDING',
       branch: repo.default_branch,
-      requiredContexts: protection.required_status_checks?.contexts ?? [],
+      requiredContexts,
+      qualityGate: gateRequired ? 'REQUIRED' : 'NOT_REQUIRED',
       reason: verified
-        ? 'Revisión humana verificada en GitHub. El gate de calidad sigue pendiente.'
+        ? gateRequired
+          ? 'Revisión humana y gate de calidad obligatorios en GitHub.'
+          : 'Revisión humana obligatoria en GitHub.'
         : 'La regla actual no satisface todos los controles de revisión.',
     };
   } catch (error) {

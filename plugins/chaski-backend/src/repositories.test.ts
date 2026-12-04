@@ -65,7 +65,7 @@ describe('repository visibility and live protection (GitHub fixtures)', () => {
       await repositoryProtection(database, identity, id, settings, {
         call,
       } as unknown as GithubClient),
-    ).toMatchObject({ status: 'VERIFIED', qualityGate: 'PENDING_H06' });
+    ).toMatchObject({ status: 'VERIFIED', qualityGate: 'NOT_REQUIRED' });
   });
   it('reports absent protection pending and network failure unavailable', async () => {
     const call = jest

@@ -41,3 +41,5 @@ El evaluador `gate.ts` por sí solo no es un pipeline: el protocolo runner, chec
 autorizado, contenedores aislados y escáneres normalizados ya están en el runner
 (H06.1–H06.3). Los resultados incompletos/truncados y cualquier scanner ausente son
 ERROR. El sellado contrasta los SHA-256 de los reportes nativos con los declarados por el runner. La publicación comprueba el manifiesto persistido del mismo job y SHA. Si la prueba falla antes de construir la imagen, la evidencia de esa decisión negativa utiliza el JUnit y los análisis de fuente. El estado real se publica al terminar el job y puede reintentarse mediante la ruta autenticada. El ZIP y las simulaciones mantienen `deploymentAllowed: false`.
+
+Al reclamar un pipeline real en un repositorio gestionado, el backend publica `pending` si el SHA todavía carece del contexto `chaski/quality-gate`. Conserva el estado previo en reintentos. Si GitHub no responde, la ejecución local continúa y el backend intenta publicar el resultado al finalizar.

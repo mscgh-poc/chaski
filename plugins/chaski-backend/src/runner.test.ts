@@ -153,6 +153,34 @@ describe('runner protocol with real SQL (H06.1)', () => {
     ).rejects.toMatchObject({ status: 409 });
   });
 
+  it.each([false, true])('publishes pending only without an existing gate (existing: %s)', async existing => {
+    const sha = 'a'.repeat(40);
+    await ingestAndDeliver(pr(sha));
+    const github = jest.spyOn(globalThis, 'fetch').mockImplementation(async (_input, options) =>
+      Response.json(options?.method === 'GET'
+        ? { statuses: existing ? [{ context: 'chaski/quality-gate', state: 'success' }] : [] }
+        : {}),
+    );
+    try {
+      const job = await claimRunnerJob(
+        db, settings, 'runner-1', { capabilities: ['build'] }, Date.now(),
+        { enabled: true, token: 'fixture', owner: 'mscgh-poc', repoPrefix: 'chaski-demo-' },
+      );
+      expect(job?.sha).toBe(sha);
+      const posts = github.mock.calls.filter(([, options]) => options?.method === 'POST');
+      expect(posts).toHaveLength(existing ? 0 : 1);
+      if (!existing) {
+        expect(String(posts[0][0])).toContain(`/statuses/${sha}`);
+        expect(JSON.parse(String(posts[0][1]?.body))).toMatchObject({
+          context: 'chaski/quality-gate',
+          state: 'pending',
+        });
+      }
+    } finally {
+      github.mockRestore();
+    }
+  });
+
   it('seals, exports, holds and explicitly purges REAL_LOCAL evidence', async () => {
     await ingestAndDeliver(pr('a'.repeat(40)));
     await runEngine(db);

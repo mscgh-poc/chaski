@@ -143,7 +143,9 @@ export async function createRouter({
   router.post(
     '/runner/jobs/claim',
     runnerJson,
-    runnerRoute((req, id) => claimRunnerJob(database, runner, id, req.body)),
+    runnerRoute((req, id) =>
+      claimRunnerJob(database, runner, id, req.body, Date.now(), githubSettings),
+    ),
   );
   router.post(
     '/runner/jobs/:id/heartbeat',

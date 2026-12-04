@@ -1,5 +1,7 @@
 # Validación extremo a extremo H06.4 / H07
 
+S026 verificó pending → success y el gate obligatorio en la demo v2. El operador comprobó el hold de la evidencia real de un candidato de release. La vinculación con releases publicados depende del despliegue real.
+
 ## Actualización del 4 de diciembre de 2026
 
 Verificación S025: servicios, migraciones, login y status por SHA comprobados. Los cuatro ZIP REAL_LOCAL y sus recibos persistieron tras reiniciar Backstage.

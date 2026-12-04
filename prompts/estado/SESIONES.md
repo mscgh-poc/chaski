@@ -1,5 +1,12 @@
 ﻿# Historial de sesiones de implementación
 
+### S026 · 2026-12-04 · Estado pendiente, protección y hold real
+
+- Base be104b4, con los PR #3 y #4 integrados. Rama feat/gate-pendiente-proteccion. Las reglas de ramas y coautoría están en AGENTS.md.
+- En GitHub, main de chaski-demo-items-v2 exige `chaski/quality-gate` y una revisión humana. El PR de sonda estaba BLOCKED con el SHA fallido 1e9f9f9. El SHA a34322acab25dd6d729dc143cdee072782629f7b pasó de pending a success. GitHub conserva REVIEW_REQUIRED en el PR borrador.
+- En OIDC, el operador protegió con hold el ZIP REAL_LOCAL del SHA aprobado 243b732. Dos solicitudes devolvieron protected y dejaron un solo registro de auditoría. Se usó un candidato de release, quedando pendiente la asociación con releases publicados.
+- Runner y API de protección: 13 pruebas aprobadas en Node 24.
+
 ### S025 · 2026-12-04 · Gate real, persistencia y exportación
 
 Base 5485976 en main tras pull --rebase. Docker Desktop Linux, PostgreSQL, Keycloak y Backstage activos; login OIDC operator, migraciones hasta 20261211000000_fix_and_ops y preflight GitHub IDENTITY_VERIFIED. Demo pública chaski-demo-items-v2, PR 1. El runner local procesó estos cuatro SHA:
