@@ -26,6 +26,8 @@ Implementar dev→qa con gate+DAST válidos y qa→prod-local con aprobación de
 
 Sondas periódicas con umbral inicial de 3 fallos consecutivos cada 10 segundos, warmup y cooldown configurables. Emitir incidente una vez, revertir desired state mediante commit al último digest saludable validado y esperar recuperación. Auto-rollback como máximo una vez por incidente; si no hay versión anterior o vuelve a fallar, escalar. No hacer rollback de datos DB automáticamente. Medir detección, reconciliación y recuperación por separado.
 
+S030 verificó H09.3 en dev local con dos releases aprobados. Tras tres sondas fallidas el monitor restauró el digest anterior por Git y HTTP volvió a responder en 14,5 s desde la detección. La ausencia de versión anterior y el límite de un intento por commit se verificaron con pruebas de política. Falta conectar el diario al portal. [Guía local](../../chaski/docs/kubernetes-local.md).
+
 Entregables: reportes DAST, flujo de aprobación, políticas de salud, rollback manual y automático trazables.
 
 ## Criterios de aceptación del hito

@@ -63,6 +63,19 @@ El panel de eventos muestra `REQUESTED`, `RECONCILING`, `VERIFYING` y `HEALTHY` 
 
 Cada ejecución tiene un límite de cinco minutos. Ante fallo o interrupción, si Git sigue apuntando al commit de ese intento y existe una observación saludable anterior, publica un commit con los recursos previos. Cuando falta un anterior o el estado deseado avanzó, conserva los recursos y el historial para diagnóstico. El flujo respeta la revisión humana de la demo. La prueba con un merge real sigue pendiente de aprobar y fusionar un PR de esa demo.
 
+## Monitor de salud de dev
+
+```powershell
+& ./chaski/scripts/kind-reconciler-credential.ps1
+& ./chaski/scripts/kind-monitor-dev.ps1 -Watch
+```
+
+Por defecto la sonda consulta `/health/ready` por el proxy del API server de kind cada 10 segundos. Considera tres fallos consecutivos tras un warmup de 30 segundos y usa 60 segundos de cooldown después de un incidente. Las opciones correspondientes son `-IntervalSeconds`, `-FailureThreshold`, `-WarmupSeconds` y `-CooldownSeconds`. Sin `-Watch` realiza una lectura y conserva el estado de conteo.
+
+El monitor observa un release que el reconciliador ya registró como saludable. Ante el umbral de fallos, busca una versión observada como saludable con otro digest. Registra un único intento por commit. La restauración usa la credencial temporal del reconciliador y publica un commit nuevo si el estado deseado sigue apuntando al despliegue fallido. Registra `ESCALATED` si falta una versión anterior, la recuperación no se confirma o el intento se interrumpe. El diario `chaski/runtime/gitops/dev-health.json` conserva el incidente y los tiempos de detección, reconciliación y recuperación.
+
+La prueba S030 redujo a cero las réplicas de la demo en kind. Tras tres fallos espaciados diez segundos, se recuperó HTTP con SHA `243b732` en 14,5 segundos desde la detección. La prueba controla una interrupción del servicio local. En el perfil vigente el diario permanece local y no se muestra todavía en el portal.
+
 ## Revisión HTTP pasiva de dev
 
 ```powershell

@@ -1,8 +1,8 @@
 # Estado persistente de implementación
 
-**Vigente el 4 de diciembre de 2026 (S031).** Base `6d35a4b`, actualizada con `git pull --rebase`. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC operativos. La base contiene la demo pública `chaski-demo-items-v2`. Las migraciones alcanzan `20261211000000_fix_and_ops.js`.
+**Vigente el 4 de diciembre de 2026 (S031).** Base `e672966`. H08.3 y el monitor de recuperación de H09.3 están integrados en main. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC se comprobaron en las sesiones previas.
 
-**Próxima continuación.** El gate terminal real, la recuperación de los cuatro ZIP y el contraste CSV/JSON están verificados en S025. S026 comprobó pending → success por SHA, el gate obligatorio y la revisión humana en la demo v2. H08.2 vinculó y protegió el ZIP real del release local de dev, y corrigió drift desde Git. H08.3 implementado para la demo v2. Queda verificar el flujo positivo tras un merge con revisión independiente. H08/H09 siguen parciales y H14 pendiente. S031 verificó la revisión HTTP pasiva y el hallazgo de cabecera. El PR #12 integra el monitor de H09.3 en main.
+**Próxima continuación.** H08.3 espera un merge de la demo v2 con revisión independiente. H09.3 recuperó dev desde Git con HTTP real (S030). H09.1 verificó la revisión HTTP pasiva y el hallazgo de cabecera (S031). Falta volver a probar una imagen con la corrección, completar la verificación previa a la promoción y conectar el diario al portal.
 
 ## Tablero de hitos
 
@@ -17,7 +17,7 @@
 | H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 + transporte de artefactos nativos (`POST /runner/jobs/:id/artifacts`) implementados; ejecución real sobre el PR 1 de items-v2 (ver S025); pending → success y configuración de rama exigida comprobados en S026; H06.5 omitido (D017/D021) |
 | H07  | EN_CURSO  | Evidencia REAL_LOCAL ahora sella reportes nativos (JUnit/SARIF/CycloneDX/Gitleaks) dentro del ZIP determinístico y amplía auditoría encadenada (`repository.published`, `quality_gate.published`, `fix.*`, `maintenance.*`, `secret.rotated`); migración aplicada en PostgreSQL; ver comprobaciones de S025 |
 | H08  | PARCIAL | H08.1–H08.2 comprobados en kind y Git local; trabajador, estado y portal implementados; falta un merge aprobado para validación integral |
-| H09  | PARCIAL | Promoción/aprobación demo comprobada; revisión HTTP pasiva (S031) y recuperación local (PR #12) verificadas; promoción real pendiente |
+| H09  | PARCIAL | Recuperación local (S030) y revisión HTTP pasiva (S031) verificadas; validación del digest corregido y promoción real pendientes |
 | H10  | PARCIAL | Propuestas fixture/Ollama + `applyUnifiedDiffToFiles` y `applyFixProposal` (`POST /fix/apply`: rama `chaski/fix/<id>`, PR borrador sin automerge, escalado tras intento previo y auditoría); falta prueba con Ollama real y E2E en vivo |
 | H11  | PARCIAL | Campaña secuencial ejecutable (`POST /operations/campaign-plans/:id/execute`, concurrency=1, PRs idempotentes), rotación local de credencial (`POST /operations/secrets/rotate`, fuera de Git, solo hash/ID en DB) y políticas reales OPA/Conftest (`chaski/policies/iac/workload.rego` + `iac-policy-smoke.ps1`); smoke Conftest validado en PR #3 |
 | H12  | PARCIAL | Tres templates registrados en Scaffolder (`chaski-microservice`, `chaski-apiops` con entidad API, `chaski-function` HTTP + Azurite Queue), soporte `NOT_APPLICABLE` con razón en `gate.ts` y generador controlado de Gateway Nginx (`render-nginx.mjs` + `gateway-smoke.ps1`); 5/5 pruebas unitarias Function/Gateway pasan; smokes Docker de Function y configuración del Gateway validados en PR #3 |
