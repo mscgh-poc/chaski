@@ -527,6 +527,12 @@ export async function engineOverview(
     'repository_id',
     scope(),
   );
+  const deployments = await database('dev_deployment')
+    .whereIn('repository_id', scope())
+    .select('job_id', 'sha', 'state', 'observed_commit', 'previous_job_id')
+    .orderBy('updated_at', 'desc')
+    .orderBy('job_id')
+    .limit(30);
   return {
     events: events.map(e => ({ ...e, payload: JSON.parse(e.payload) })),
     jobs: jobs.map(({ lease_token, _unused, ...j }) => ({
@@ -535,6 +541,7 @@ export async function engineOverview(
     })),
     deliveries: deliveries.map(({ lease_token, ...d }) => d),
     cursors,
+    deployments,
     canRetry: identity.ownershipEntityRefs.includes(
       'group:default/chaski-operations',
     ),

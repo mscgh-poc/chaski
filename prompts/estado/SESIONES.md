@@ -1,5 +1,12 @@
 ﻿# Historial de sesiones de implementación
 
+### S029 · 2026-12-04 · H08.3 conexión entre merge y dev
+
+- H08.2 entró en la rama del PR #6 después de su merge. PR #8 integra ese delta en main. El bloque H08.3 se apoya en esa rama.
+- Trabajador local y API OIDC verifican HEAD de main, PR fusionado, job pipeline.merge y evidencia PASS de ese SHA. La base registra transiciones, lease, commit observado y release estable anterior. El portal presenta estado, SHA y enlace local.
+- Verificaciones: 78 pruebas backend incluidas pruebas de concurrencia de PostgreSQL, 2 de frontend y TypeScript. El trabajador autenticado devolvió NO_RELEASE sobre la demo real. En Git local/kind se comprobó la restauración por commit con un cambio de metadatos.
+- Pendiente: probar un merge real con aprobación de otra identidad y comprobar el recorrido completo hasta HEALTHY. El PR de sonda permanece disponible para esa comprobación.
+
 ### S028 · 2026-12-04 · H08.2 reconciliación desde Git
 
 - Release local dev `eb23b71763b078650e06c89607a6e6aa63862c29` para SHA `a34322a`. El bare y la copia de trabajo quedan en runtime y se excluyen del Git principal. Publicación repetida conserva el commit y el gate FAIL se rechaza.

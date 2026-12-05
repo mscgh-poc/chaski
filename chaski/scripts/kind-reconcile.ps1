@@ -1,5 +1,8 @@
 #Requires -Version 7.3
-param([switch]$Watch)
+param(
+  [switch]$Watch,
+  [ValidatePattern('^[a-f0-9]{40}$')][string]$ExpectedCommit
+)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -18,6 +21,9 @@ function Invoke-Reconciliation {
   $cluster = Get-ChaskiKindArguments -Config reconciler.json
   $dev = @($cluster) + @('--namespace', 'chaski-dev')
   $commit = git --git-dir $bare rev-parse --verify refs/heads/main
+  if ($ExpectedCommit -and $ExpectedCommit -cne $commit) {
+    throw 'El commit solicitado ya no es el estado deseado.'
+  }
   $release = git --git-dir $bare show "${commit}:release.json" | ConvertFrom-Json
   $blob = git --git-dir $bare rev-parse "${commit}:workload.yaml"
   if ($release.namespace -cne 'chaski-dev' -or $release.name -cne 'chaski-h08-smoke' -or

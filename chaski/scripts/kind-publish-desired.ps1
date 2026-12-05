@@ -1,7 +1,8 @@
 #Requires -Version 7.3
 param(
   [Parameter(Mandatory)][System.Collections.IDictionary]$Release,
-  [Parameter(Mandatory)][string[]]$Manifest
+  [Parameter(Mandatory)][string[]]$Manifest,
+  [ValidatePattern('^[a-f0-9]{40}$')][string]$ExpectedHead
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,9 @@ try {
   if (git ls-remote $bare refs/heads/main) {
     git -C $work fetch origin main
     git -C $work merge --ff-only FETCH_HEAD | Out-Host
+  }
+  if ($ExpectedHead -and (git -C $work rev-parse HEAD) -cne $ExpectedHead) {
+    throw 'El estado deseado cambió durante el despliegue.'
   }
 
   $Manifest | Set-Content -LiteralPath (Join-Path $work 'workload.yaml') -Encoding utf8NoBOM
