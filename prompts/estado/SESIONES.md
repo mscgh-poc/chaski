@@ -1,5 +1,12 @@
 ﻿# Historial de sesiones de implementación
 
+### S032 · 2026-12-04 · Validación de nosniff en la imagen real de dev
+
+- PR #13 integrado en main (4ba1d72). La sonda de la demo v2 incorpora dos cambios funcionales de la plantilla, el encabezado y sus comprobaciones. El commit intermedio 79a1653 quedó SUPERSEDED tras conservar los finales CRLF de la demo.
+- El SHA final d17381fedac99c2dee5025dcd6dce59aa73ff15d pasó el gate real y GitHub publicó success. Job b0c185ac-fb08-4ca4-bb1a-1ace6ba91d9f con 14 reportes nativos, ZIP verificado y hold aplicado al publicar el release local.
+- GitOps 9ce20cb2ea509f8815cff8095816c708cfdfe19d quedó HEALTHY en kind. Digest edb5fbf4f106. Resultado CHECKS_CLEAR, HTTP 200 y nosniff en las tres rutas. Reporte SHA-256 A450BC7465CACE617C76D0402B64049DA7D7A63CFFEA7DA81747E9F80B8E7A88, guardado en chaski/evidence/dev-sessions/H09-http/.
+- El alcance sigue siendo READ_ONLY_HTTP_BASELINE y promotionEligible es false. La prueba desplegó la imagen del PR en dev; falta el recorrido disparado por un merge real de la demo.
+
 ### S031 · 2026-12-04 · Revisión HTTP pasiva de dev
 
 - H08.3 ya está en main en 6d35a4b. H09.3 llegó a la rama auxiliar por el PR #11; el PR #12 lleva el delta a main. La demo v2 sigue sin merges.
