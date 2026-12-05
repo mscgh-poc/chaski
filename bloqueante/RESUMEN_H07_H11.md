@@ -13,7 +13,7 @@ H08.1 y H08.2 se verificaron en S027 y S028. S029 implementó el trabajador y su
 
 S030 verificó sondas y retorno por Git de H09.3 con una caída controlada en dev local. El merge real de H08.3, DAST y la promoción real siguen pendientes.
 
-S031 verificó tres rutas HTTP del digest de dev y detectó la ausencia de nosniff. Se corrigió la plantilla. Quedan pendientes una imagen nueva de la demo, sus verificaciones y la promoción real a QA.
+S031 verificó tres rutas HTTP del digest de dev y detectó la ausencia de nosniff. Se corrigió la plantilla. S032 desplegó la imagen corregida con gate PASS y confirmó nosniff en las tres rutas HTTP. La promoción real a QA y el recorrido de despliegue por merge siguen pendientes.
 
 ## Lo entregado
 
