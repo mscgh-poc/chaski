@@ -1,6 +1,6 @@
 # Bloqueos y requisitos pendientes
 
-S026 resolvió la falta de protección de la demo v2 y verificó el estado pending. La prueba de retención ligada a un release publicado sigue pendiente del despliegue real.
+S026 resolvió la falta de protección de la demo v2 y verificó el estado pending. S028 comprobó el hold ligado a un release local de dev. El despliegue tras merge queda para H08.3.
 
 ## Actualización del 4 de diciembre de 2026
 
