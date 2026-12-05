@@ -1,5 +1,12 @@
 ﻿# Historial de sesiones de implementación
 
+### S027 · 2026-12-04 · H08.1 Kubernetes local
+
+- Base c16d20e (PR #5). Rama feat/kubernetes-local. kind 0.31.0 con Kubernetes 1.34.3, kubeconfig aislado y tres namespaces.
+- Job e8b6b0ea-9124-41bc-83d1-2bae8440f563, SHA a34322acab25dd6d729dc143cdee072782629f7b. Índice OCI aprobado b07cec00a4be y configuración de pod 30e655c3ee4c verificados. Deployment disponible, Service responde ready por HTTP y repetición conserva los recursos.
+- ZIP FAIL y contexto ajeno rechazados antes de mutar. La cuenta permite patch en dev, deniega patch en QA y deniega lectura directa de Secrets. Próximo H08.2.
+- Reproducción en chaski/docs/kubernetes-local.md.
+
 ### S026 · 2026-12-04 · Estado pendiente, protección y hold real
 
 - Base be104b4, con los PR #3 y #4 integrados. Rama feat/gate-pendiente-proteccion. Las reglas de ramas y coautoría están en AGENTS.md.
