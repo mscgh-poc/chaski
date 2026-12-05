@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chaski-dev
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chaski-qa
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chaski-prod-local
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: chaski-reconciler
+  namespace: chaski-dev
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: chaski-reconciler
+  namespace: chaski-dev
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch, create, patch]
+  - apiGroups: [""]
+    resources: [services, configmaps]
+    verbs: [get, create, patch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chaski-reconciler
+  namespace: chaski-dev
+subjects:
+  - kind: ServiceAccount
+    name: chaski-reconciler
+    namespace: chaski-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: chaski-reconciler

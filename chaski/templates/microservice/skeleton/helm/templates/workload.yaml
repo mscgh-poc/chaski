@@ -16,11 +16,13 @@ spec:
       containers:
         - name: service
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports: [{ containerPort: 8080 }]
           envFrom:
             - configMapRef: { name: '{{ .Release.Name }}' }
+            {{- if .Values.credentialsSecret }}
             - secretRef: { name: '{{ .Values.credentialsSecret }}' }
+            {{- end }}
           securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
           resources:
             {{- toYaml .Values.resources | nindent 12 }}

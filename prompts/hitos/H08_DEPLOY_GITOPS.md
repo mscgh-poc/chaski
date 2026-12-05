@@ -16,6 +16,8 @@ Pasar del pipeline a un servicio ejecutándose en kind, mediante estado deseado 
 
 Crear clúster kind con nombre exclusivo Chaski y namespaces `chaski-dev`, `chaski-qa`, `chaski-prod-local`. Validar kubecontext allowlisted, RBAC del reconciliador y ausencia de acceso a clústeres ajenos. Implementar mecanismo probado de imagen local por digest (carga kind o registry local); registrar diferencia entre digest de imagen y digest de índice multiarch si aplica. Configurar service discovery/port-forward reproducible.
 
+S027 verificó H08.1 en kind, incluidos namespaces, RBAC, despliegue HTTP y correspondencia del índice OCI aprobado con la configuración del pod. [Guía local](../../chaski/docs/kubernetes-local.md).
+
 ### H08.2 · Desired state y reconciliador
 
 Crear repositorio Git bare local y copia de trabajo de estado deseado. Un despliegue autorizado escribe un commit con release, digest, manifests y contexto del gate. El reconciliador observa cambios, aplica recursos, verifica readiness y registra commit observado. Detecta drift y reconcilia con política explícita. Aislar checkout de GitOps de los checkouts que ejecutan pruebas.

@@ -2,6 +2,7 @@ replicaCount: 1
 image:
   repository: chaski-service
   tag: local
+  pullPolicy: IfNotPresent
 credentialsSecret: chaski-demo-credentials
 resources:
   requests: { cpu: 50m, memory: 64Mi }
