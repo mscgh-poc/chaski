@@ -17,6 +17,8 @@ S031 verificó tres rutas HTTP del digest de dev y detectó la ausencia de nosni
 
 S033 comprobó la consulta de requisitos de QA con OIDC y el SHA real. Siguen pendientes un merge aprobado de la demo y la evidencia de ejecución apta para promoción.
 
+S034 mostró los incidentes reales de dev en el portal, con permisos por repositorio. La promoción real a QA y el despliegue disparado por un merge de la demo siguen pendientes.
+
 ## Lo entregado
 
 | Hito | Implementado | Estado de aceptación |

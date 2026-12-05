@@ -1,10 +1,12 @@
 import knex, { Knex } from 'knex';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { reserveBootstrap } from './bootstrap';
 import {
   claimWork,
   completeContractJob,
   deliverEvent,
+  engineOverview,
   ingestPullRequest,
 } from './engine';
 
@@ -77,6 +79,25 @@ maybe('durable engine concurrency on real PostgreSQL', () => {
     expect(results.some(r => r.status === 'fulfilled')).toBe(true);
     expect(await db('domain_event').where({ repository_id: repoId })).toHaveLength(1);
     expect(await db('outbox_delivery')).toHaveLength(1);
+  });
+
+  it('lists visible dev deployments using the repository ID type in PostgreSQL', async () => {
+    await db('bootstrap_operation').where({ id: repoId })
+      .update({ status: 'COMPLETED', commit_sha: sha(1) });
+    const jobId = randomUUID();
+    await db('dev_deployment').insert({
+      job_id: jobId,
+      repository_id: repoId,
+      sha: sha(1),
+      digest: `sha256:${'a'.repeat(64)}`,
+      state: 'HEALTHY',
+      observed_commit: sha(2),
+      updated_at: Date.now(),
+    });
+    const result = await engineOverview(db, identity);
+    expect(result.deployments).toEqual([
+      expect.objectContaining({ job_id: jobId, state: 'HEALTHY' }),
+    ]);
   });
 
   it('never hands the same lease to two concurrent workers', async () => {

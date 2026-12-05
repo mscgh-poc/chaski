@@ -44,6 +44,10 @@ describe('ChaskiHomePage', () => {
         cursors: [],
         deliveries: [],
         canRetry: false,
+        devHealth: { status: 'available', incidents: [{
+          id: 'test', sha: 'a'.repeat(40), commit: 'b'.repeat(40),
+          state: 'RECOVERED', detectedAt: 1796431425092, recoveryMs: 14463,
+        }] },
       }),
     ),
   );
@@ -65,6 +69,8 @@ describe('ChaskiHomePage', () => {
 
     expect(await screen.findByText('Disponible')).toBeInTheDocument();
     expect(screen.getByText('local')).toBeInTheDocument();
+    expect(await screen.findByText('Recuperado')).toBeInTheDocument();
+    expect(screen.getByText(/Recuperación en 14[,.]5 s/)).toBeInTheDocument();
   });
 
   it('shows a useful error instead of substituting sample data', async () => {
