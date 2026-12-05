@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S033 · 2026-12-04 · Verificación de requisitos de QA
+
+- PR #14 integrado en main (4b1560c). La demo v2 sigue sin merges.
+- Consulta autenticada de requisitos para promover un job. Cruzó el SHA y digest aprobados con el ZIP real y detectó la ausencia de merge, release registrado y verificación de ejecución apta para QA. Un viewer ajeno recibió HTTP 404.
+- Los tests cubren acceso ajeno, falta de requisitos y el bloqueo por falta de evidencia de ejecución incluso con gate y dev válidos. La consulta no crea despliegues.
+
 ### S032 · 2026-12-04 · Validación de nosniff en la imagen real de dev
 
 - PR #13 integrado en main (4ba1d72). La sonda de la demo v2 incorpora dos cambios funcionales de la plantilla, el encabezado y sus comprobaciones. El commit intermedio 79a1653 quedó SUPERSEDED tras conservar los finales CRLF de la demo.

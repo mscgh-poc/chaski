@@ -1,8 +1,8 @@
 # Estado persistente de implementación
 
-**Vigente el 4 de diciembre de 2026 (S032).** Base `4ba1d72`. H08.3 y el monitor de recuperación de H09.3 están integrados en main. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC se comprobaron en las sesiones previas.
+**Vigente el 4 de diciembre de 2026 (S033).** Base `4b1560c`. H08.3 y el monitor de recuperación de H09.3 están integrados en main. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC se comprobaron en las sesiones previas.
 
-**Próxima continuación.** H08.3 espera un merge de la demo v2 con revisión independiente. H09.3 recuperó dev desde Git con HTTP real (S030). H09.1 verificó la revisión HTTP pasiva y el hallazgo de cabecera (S031). S032 confirmó nosniff en las tres rutas de la imagen corregida y aprobada. Sigue completar los controles previos a promoción, conectar el diario al portal y probar un merge real de la demo.
+**Próxima continuación.** H08.3 espera un merge de la demo v2 con revisión independiente. H09.3 recuperó dev desde Git con HTTP real (S030). H09.1 verificó la revisión HTTP pasiva y el hallazgo de cabecera (S031). S032 confirmó nosniff en las tres rutas de la imagen corregida y aprobada. S033 agregó la consulta de requisitos de QA. Sigue completar la evidencia válida para promoción, conectar el diario al portal y probar un merge real de la demo.
 
 ## Tablero de hitos
 

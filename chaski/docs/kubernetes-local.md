@@ -86,3 +86,11 @@ La prueba S030 redujo a cero las réplicas de la demo en kind. Tras tres fallos 
 El script toma el release observado en Git y confirma el digest del pod listo. Abre un puerto efímero en loopback hacia ese pod y consulta por GET `/health/live`, `/health/ready` y `/items`. Comprueba estado HTTP, tipo de contenido, `X-Content-Type-Options` y el JSON de salud. Mantiene las redirecciones desactivadas y cierra el port-forward al terminar. El reporte local bajo `chaski/evidence/dev-sessions/H09-http/` identifica SHA, digest, commit de GitOps y evidencia del gate. Guarda hallazgos y códigos HTTP. La salida incluye el SHA-256 del reporte.
 
 El alcance es `READ_ONLY_HTTP_BASELINE` y conserva `promotionEligible: false`. S031 encontró que la imagen aprobada existente responde HTTP 200 en las tres rutas y carece de `nosniff`. La plantilla incorpora el encabezado en las respuestas nuevas. S032 verificó la corrección en una imagen nueva aprobada. El SHA `d17381fedac99c2dee5025dcd6dce59aa73ff15d` corresponde al digest `sha256:edb5fbf4f1066c9dcc8d567a7ff810f10b08a67c5212e296feb9acc32845a639`. El commit GitOps `9ce20cb` quedó HEALTHY y las tres rutas respondieron 200 con nosniff. El reporte marcó `CHECKS_CLEAR`.
+
+## Verificar requisitos de promoción a QA
+
+La consulta autenticada `GET /api/chaski/deployments/qa/:id/preflight` acepta el ID de un job visible para la identidad. Devuelve el SHA, el digest, el destino QA y los requisitos pendientes. Contrasta el evento de merge, el release saludable registrado en dev y la evidencia sellada del gate para el mismo SHA y digest.
+
+`MERGE_REQUIRED` indica que el job carece de un evento real de merge. `DEV_RELEASE_NOT_HEALTHY` indica que falta un despliegue saludable registrado para ese job y digest. `VERIFIED_GATE_REQUIRED` indica que falta el gate aprobado y verificable. `PROMOTION_RUNTIME_EVIDENCE_REQUIRED` permanece mientras el perfil carezca de evidencia de ejecución apta para promoción.
+
+S033 consultó con OIDC el job `b0c185ac-fb08-4ca4-bb1a-1ace6ba91d9f` de la sonda. El gate verificó su digest y la respuesta devolvió los tres requisitos restantes. Una identidad sin acceso recibió HTTP 404. La consulta es de solo lectura y el perfil actual devuelve `eligible: false`.
