@@ -1,6 +1,6 @@
 # H07 · Evidencia íntegra, auditoría y exportación
 
-S026 comprobó un hold idempotente con OIDC sobre el ZIP de un candidato de release real. La vinculación automática con releases publicados depende del flujo de despliegue real.
+S026 comprobó un hold idempotente con OIDC sobre el ZIP de un candidato de release real. S028 vinculó el ZIP real con el release local de dev y aplicó el hold al publicarlo en Git. H08.3 incorpora el flujo disparado por merge.
 
 ## Actualización del 4 de diciembre de 2026
 

@@ -9,7 +9,7 @@ real pendiente. Avanzar hasta H11 no significa que los cinco hitos estén HECHO.
 No se cambiaron visibilidades de repositorios, no se borraron volúmenes y no se
 contrataron servicios. Las demos no autorizan despliegues ni gates reales.
 
-H08.1 se verificó en S027. Siguen pendientes el repositorio de estado deseado, la reconciliación y el despliegue al detectar merge.
+H08.1 y H08.2 se verificaron en S027 y S028. Sigue pendiente el despliegue automático al detectar merge y su vista en el portal.
 
 ## Lo entregado
 

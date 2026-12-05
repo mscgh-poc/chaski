@@ -22,6 +22,8 @@ S027 verificó H08.1 en kind, incluidos namespaces, RBAC, despliegue HTTP y corr
 
 Crear repositorio Git bare local y copia de trabajo de estado deseado. Un despliegue autorizado escribe un commit con release, digest, manifests y contexto del gate. El reconciliador observa cambios, aplica recursos, verifica readiness y registra commit observado. Detecta drift y reconcilia con política explícita. Aislar checkout de GitOps de los checkouts que ejecutan pruebas.
 
+S028 verificó H08.2 para el workload fijo de dev. El commit local incluye la evidencia protegida. La cuenta del reconciliador corrigió drift de réplicas y registró el commit observado.
+
 ### H08.3 · Merge a dev
 
 Al detectar PR merged, resolver SHA resultante, validarlo y obtener imagen/evidencia propias antes del deploy. En este hito solo dev. Mostrar estado REQUESTED/RECONCILING/VERIFYING/HEALTHY y URL real. Implementar timeout, cancelación acotada y limpieza de recurso parcial sin borrar otros servicios. Registrar anterior estable para uso futuro.
