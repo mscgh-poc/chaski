@@ -48,4 +48,17 @@ El reconciliador toma una instantánea de la referencia Git, compara el estado c
 
 Para probar drift, escalar `deployment/chaski-h08-smoke` a dos réplicas con el kubeconfig administrativo. El reconciliador restaura una réplica desde el commit. `chaski/runtime/gitops/observed.jsonl` registra el commit observado, si se aplicaron cambios, el SHA, el digest y el resultado de readiness. La prueba usa el workload fijo de dev. El bare es una fuente confiable local, con escritura reservada al proceso de publicación y a quienes administran ese directorio.
 
-H08.3 conectará este flujo al evento de merge, validará el SHA resultante y expondrá el despliegue en el portal.
+## Despliegue tras merge
+
+Iniciar el runner habitual en una terminal. En otra, con H08.1 preparado, ejecutar el trabajador del host. Backstage debe incluir la migración `20261212000000_dev_deployment.js`.
+
+```powershell
+& ./chaski/scripts/kind-reconciler-credential.ps1
+node chaski/scripts/dev-deployment.mjs --watch
+```
+
+El trabajador usa OIDC de operador para reclamar el despliegue. El backend verifica que `main` de la demo pública `mscgh-poc/chaski-demo-items-v2` apunta al SHA resultante de un PR realmente fusionado a `main`. Exige un job exitoso `pipeline.merge` para ese SHA y un ZIP `REAL_LOCAL` con decisión `PASS`. El runner normal construye y analiza esa imagen desde el SHA de merge. El trabajador protege el ZIP, publica el estado deseado en Git y comprueba readiness de Kubernetes e integridad del digest.
+
+El panel de eventos muestra `REQUESTED`, `RECONCILING`, `VERIFYING` y `HEALTHY` para despliegues visibles por ownership. El enlace de salud usa el port-forward local documentado arriba. Con una ejecución sin `--watch` se comprueba una vez y se obtiene `NO_RELEASE` si no hay un merge elegible. Renovar la credencial temporal de kind cada hora según la sección anterior.
+
+Cada ejecución tiene un límite de cinco minutos. Ante fallo o interrupción, si Git sigue apuntando al commit de ese intento y existe una observación saludable anterior, publica un commit con los recursos previos. Cuando falta un anterior o el estado deseado avanzó, conserva los recursos y el historial para diagnóstico. El flujo respeta la revisión humana de la demo. La prueba con un merge real sigue pendiente de aprobar y fusionar un PR de esa demo.

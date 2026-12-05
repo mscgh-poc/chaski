@@ -23,6 +23,7 @@ import {
   validateMetricsFormat,
 } from './metrics';
 import { publishBootstrap } from './publish';
+import { claimDevDeployment, updateDevDeployment } from './devDeployment';
 import { githubPreflight, GithubSettings } from './github';
 import { listRepositories, repositoryProtection } from './repositories';
 import { engineOverview, retryDelivery } from './engine';
@@ -671,6 +672,18 @@ export async function createRouter({
   router.get(
     '/engine',
     respond(async req => engineOverview(database, await identify(req))),
+  );
+  router.post(
+    '/deployments/dev/claim',
+    respond(async req =>
+      claimDevDeployment(database, await identify(req), githubSettings, evidenceRoot),
+    ),
+  );
+  router.post(
+    '/deployments/dev/:id/status',
+    respond(async req =>
+      updateDevDeployment(database, await identify(req), req.params.id, req.body),
+    ),
   );
   router.post(
     '/engine/deliveries/:id/retry',

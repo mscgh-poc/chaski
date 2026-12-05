@@ -9,7 +9,7 @@ real pendiente. Avanzar hasta H11 no significa que los cinco hitos estén HECHO.
 No se cambiaron visibilidades de repositorios, no se borraron volúmenes y no se
 contrataron servicios. Las demos no autorizan despliegues ni gates reales.
 
-H08.1 y H08.2 se verificaron en S027 y S028. Sigue pendiente el despliegue automático al detectar merge y su vista en el portal.
+H08.1 y H08.2 se verificaron en S027 y S028. S029 implementó el trabajador y su estado en el portal. Para verificar el despliegue completo hace falta que una segunda identidad apruebe un PR de la demo v2 y que se fusione conforme a su protección.
 
 ## Lo entregado
 
