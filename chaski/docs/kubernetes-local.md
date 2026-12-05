@@ -12,7 +12,7 @@ if ((Get-FileHash $kind).Hash -ne $expected) { throw 'Checksum inválido' }
 & $kind create cluster --name chaski-lab --kubeconfig chaski/runtime/kind/admin.yaml --config chaski/infra/kind/cluster.yaml --wait 180s
 ```
 
-El API server escucha en loopback. El kubeconfig contiene credenciales administrativas y queda bajo `chaski/runtime/`, ignorado por Git. El script además comprueba que el puerto en ese kubeconfig corresponde al nodo Docker etiquetado `chaski-lab`. El perfil crea los tres namespaces y limita la identidad del reconciliador a recursos de despliegue de dev. El smoke verifica el rol mediante impersonación administrativa. H08.2 debe usar una credencial de esa cuenta para el reconciliador.
+El API server escucha en loopback. El kubeconfig contiene credenciales administrativas y queda bajo `chaski/runtime/`, ignorado por Git. El script además comprueba que el puerto en ese kubeconfig corresponde al nodo Docker etiquetado `chaski-lab`. El perfil crea los tres namespaces y limita la identidad del reconciliador a recursos de despliegue de dev. El smoke verifica el rol mediante impersonación administrativa. H08.2 usa un token temporal de esa cuenta para la reconciliación real.
 
 Obtener el ZIP y recibo directamente de la API local con OIDC. En la ejecución S027 se usó el job aprobado de la demo v2.
 
@@ -32,4 +32,20 @@ Para acceder al servicio desde el host, mantener este comando abierto y consulta
 kubectl --kubeconfig chaski/runtime/kind/admin.yaml --context kind-chaski-lab -n chaski-dev port-forward --address 127.0.0.1 service/chaski-h08-smoke 18080:80
 ```
 
-El smoke despliega solo en dev. El repositorio de estado deseado, el reconciliador de Git y la prueba de drift corresponden a H08.2.
+## Estado deseado y reconciliación
+
+Sobre el clúster existente y con las variables del ejemplo anterior, ejecutar desde PowerShell.
+
+```powershell
+& ./chaski/scripts/kind-smoke.ps1 -Archive "$base.zip" -Receipt "$base.json" -Image chaski-local/chaski-demo-items-v2:a34322acab25 -PublishDesiredState
+& ./chaski/scripts/kind-reconciler-credential.ps1
+& ./chaski/scripts/kind-reconcile.ps1
+```
+
+La publicación comprueba el recibo contra la API con OIDC, protege el ZIP mediante hold y escribe `release.json` y `workload.yaml` en un commit de dev. El bare `chaski/runtime/gitops/desired.git` y su copia de trabajo están separados del checkout que ejecuta pruebas. Repetir la publicación del mismo contenido conserva el commit. El hold se conserva si falla una operación posterior y permite reintentar sin perder evidencia.
+
+El reconciliador toma una instantánea de la referencia Git, compara el estado con Kubernetes y aplica el manifiesto con su propio administrador de campos. Git tiene prioridad para los campos declarados del workload. Los recursos fuera del manifiesto quedan fuera de la reconciliación. Ejecutar `kind-reconcile.ps1 -Watch` para observar commits y drift cada 15 segundos. En Windows el comando usa `diff.exe` del PATH o el incluido en Git for Windows. Renovar la credencial de una hora con `kind-reconciler-credential.ps1` si expira. Su configuración queda en `chaski/runtime/kind/reconciler.json`.
+
+Para probar drift, escalar `deployment/chaski-h08-smoke` a dos réplicas con el kubeconfig administrativo. El reconciliador restaura una réplica desde el commit. `chaski/runtime/gitops/observed.jsonl` registra el commit observado, si se aplicaron cambios, el SHA, el digest y el resultado de readiness. La prueba usa el workload fijo de dev. El bare es una fuente confiable local, con escritura reservada al proceso de publicación y a quienes administran ese directorio.
+
+H08.3 conectará este flujo al evento de merge, validará el SHA resultante y expondrá el despliegue en el portal.

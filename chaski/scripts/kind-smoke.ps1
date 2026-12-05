@@ -3,7 +3,8 @@ param(
   [Parameter(Mandatory)][string]$Archive,
   [Parameter(Mandatory)][string]$Receipt,
   [Parameter(Mandatory)][ValidatePattern('^chaski-local/chaski-demo-[a-z0-9-]+:[a-f0-9]{12}$')][string]$Image,
-  [ValidateSet('kind-chaski-lab')][string]$Context = 'kind-chaski-lab'
+  [ValidateSet('kind-chaski-lab')][string]$Context = 'kind-chaski-lab',
+  [switch]$PublishDesiredState
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,14 +33,11 @@ if ($imageInfo.Id -cne $digest -or $imageInfo.Config.Labels.'org.opencontainers.
   throw 'El ID o el SHA de la imagen local no coincide con la evidencia.'
 }
 
-$kubeconfig = (Resolve-Path chaski/runtime/kind/admin.yaml).Path
-$cluster = @('--kubeconfig', $kubeconfig, '--context', $Context)
-$server = kubectl @cluster config view --minify -o 'jsonpath={.clusters[0].cluster.server}'
+. "$PSScriptRoot/kind-context.ps1"
+$cluster = Get-ChaskiKindArguments -Config admin.yaml -Context $Context
 $node = 'chaski-lab-control-plane'
-$label = docker inspect $node --format '{{index .Config.Labels "io.x-k8s.kind.cluster"}}'
-$port = (docker port $node 6443/tcp).Trim()
-if ($label -cne 'chaski-lab' -or $server -notmatch '^https://127\.0\.0\.1:\d+$' -or $server -cne "https://$port") {
-  throw 'El kubeconfig no apunta al nodo local de Chaski.'
+if ($PublishDesiredState) {
+  node chaski/scripts/hold-gitops-evidence.mjs $Receipt
 }
 
 $tag = $digest.Substring(7)
@@ -86,6 +84,24 @@ $helm = @('template', 'chaski-h08-smoke', '/chart', '--namespace', 'chaski-dev',
   '--set', 'image.pullPolicy=Never', '--set-string', 'credentialsSecret=')
 $helmImage = 'alpine/helm:3.19.0@sha256:aef9b56f64e866207d9591d0abd8f6d767b36aadd12edf68f8a719716d9d29c9'
 $rendered = docker run --rm --network none -v "${chart}:/chart:ro" $helmImage @helm
+if ($PublishDesiredState) {
+  $release = [ordered]@{
+    namespace = 'chaski-dev'
+    name = 'chaski-h08-smoke'
+    sha = $manifest.commitSha
+    image = $runtimeImage
+    digest = $digest
+    configDigest = $configDigest
+    manifestDigest = $manifestDigest
+    gate = 'PASS'
+    origin = 'REAL_LOCAL'
+    policyDigest = $report.policyDigest
+    evidenceRun = $manifest.runId
+    evidenceManifestHash = (Get-Content -LiteralPath $Receipt -Raw | ConvertFrom-Json).manifestHash
+  }
+  & "$PSScriptRoot/kind-publish-desired.ps1" -Release $release -Manifest $rendered
+  return
+}
 $rendered | kubectl @reconciler -n chaski-dev apply -f -
 kubectl @reconciler -n chaski-dev rollout status deployment/chaski-h08-smoke --timeout=120s
 $pods = kubectl @reconciler -n chaski-dev get pods -l app.kubernetes.io/instance=chaski-h08-smoke -o json | ConvertFrom-Json

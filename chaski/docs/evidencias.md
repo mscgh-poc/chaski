@@ -78,3 +78,5 @@ operador reintentar el sellado idempotente. La migración se comprobó en Postgr
 Con la pila activa, desde PowerShell, usar `node chaski/scripts/verify-runner-run.mjs before <jobId>@<sha>` y repetir con `after` tras `docker compose restart backstage` y la recuperación de OIDC. Se pueden pasar varios pares en una ejecución. El comando descarga el ZIP y el recibo, comprueba los hashes con el verificador independiente, rechaza un byte alterado y contrasta los bytes y el recibo después del reinicio. La copia local queda en `chaski/evidence/dev-sessions/H06-H07-S025/`, ignorada por Git.
 
 El operador puede proteger el ZIP de un candidato de release mediante `POST /api/chaski/evidence/runs/:id/hold` con una razón que incluya su SHA. Repetir la solicitud mantiene un único hold y una entrada de auditoría. La asociación automática a releases reales depende del flujo de despliegue real.
+
+El release GitOps local de H08.2 guarda el ID del run y el hash de su manifiesto. Al publicar en dev verifica el recibo con OIDC y protege el ZIP mediante un hold idempotente antes de escribir el commit de release.

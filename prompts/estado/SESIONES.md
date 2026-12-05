@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S028 · 2026-12-04 · H08.2 reconciliación desde Git
+
+- Release local dev `eb23b71763b078650e06c89607a6e6aa63862c29` para SHA `a34322a`. El bare y la copia de trabajo quedan en runtime y se excluyen del Git principal. Publicación repetida conserva el commit y el gate FAIL se rechaza.
+- Se verificó el recibo con OIDC y se protegió el ZIP real del release con un hold. El reconciliador usó un token temporal de su cuenta, corrigió dos réplicas a una y registró el commit observado. La siguiente comprobación no aplicó cambios.
+- Base H08.1 en el PR #6. Sigue H08.3 para conectar el merge y el portal.
+
 ### S027 · 2026-12-04 · H08.1 Kubernetes local
 
 - Base c16d20e (PR #5). Rama feat/kubernetes-local. kind 0.31.0 con Kubernetes 1.34.3, kubeconfig aislado y tres namespaces.
