@@ -2,6 +2,9 @@ import Fastify from 'fastify';
 
 export function createApp() {
   const app = Fastify({ logger: false, bodyLimit: 16384 });
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+  });
   const items = new Map<string, { id: string; name: string }>();
   app.get('/health/live', async () => ({ status: 'ok' }));
   app.get('/health/ready', async () => ({ status: 'ready' }));

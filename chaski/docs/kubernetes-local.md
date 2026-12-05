@@ -75,3 +75,14 @@ Por defecto la sonda consulta `/health/ready` por el proxy del API server de kin
 El monitor observa un release que el reconciliador ya registró como saludable. Ante el umbral de fallos, busca una versión observada como saludable con otro digest. Registra un único intento por commit. La restauración usa la credencial temporal del reconciliador y publica un commit nuevo si el estado deseado sigue apuntando al despliegue fallido. Registra `ESCALATED` si falta una versión anterior, la recuperación no se confirma o el intento se interrumpe. El diario `chaski/runtime/gitops/dev-health.json` conserva el incidente y los tiempos de detección, reconciliación y recuperación.
 
 La prueba S030 redujo a cero las réplicas de la demo en kind. Tras tres fallos espaciados diez segundos, se recuperó HTTP con SHA `243b732` en 14,5 segundos desde la detección. La prueba controla una interrupción del servicio local. En el perfil vigente el diario permanece local y no se muestra todavía en el portal.
+
+## Revisión HTTP pasiva de dev
+
+```powershell
+& ./chaski/scripts/kind-http-baseline.ps1
+& ./chaski/scripts/kind-http-policy.test.ps1
+```
+
+El script toma el release observado en Git y confirma el digest del pod listo. Abre un puerto efímero en loopback hacia ese pod y consulta por GET `/health/live`, `/health/ready` y `/items`. Comprueba estado HTTP, tipo de contenido, `X-Content-Type-Options` y el JSON de salud. Mantiene las redirecciones desactivadas y cierra el port-forward al terminar. El reporte local bajo `chaski/evidence/dev-sessions/H09-http/` identifica SHA, digest, commit de GitOps y evidencia del gate. Guarda hallazgos y códigos HTTP. La salida incluye el SHA-256 del reporte.
+
+El alcance es `READ_ONLY_HTTP_BASELINE` y conserva `promotionEligible: false`. S031 encontró que la imagen aprobada existente responde HTTP 200 en las tres rutas y carece de `nosniff`. La plantilla incorpora el encabezado en las respuestas nuevas. Para comprobar la corrección en kind, construir y validar un SHA nuevo y repetir este comando sobre la imagen aprobada correspondiente.

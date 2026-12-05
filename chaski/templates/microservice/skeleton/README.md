@@ -23,3 +23,5 @@ no contiene credenciales. HPA e Ingress están desactivados por defecto.
 La cobertura mide la lógica HTTP (`src/app.ts`); el launcher de proceso se
 comprueba al arrancar la imagen. Pipeline local en `chaski-pipeline.yaml`;
 no hay workflows hospedados activados ni gate aprobado por generar archivos.
+
+Las respuestas incluyen `X-Content-Type-Options: nosniff`. Las pruebas HTTP cubren el encabezado tanto en salud como en una respuesta 404.
