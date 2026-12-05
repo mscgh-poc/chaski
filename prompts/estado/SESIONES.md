@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S034 · 2026-12-04 · Incidentes reales de dev en el portal
+
+- PR #15 integrado en main (704c95c). El motor incluye los incidentes reales de dev, vinculados al SHA y digest de una ejecución visible con evidencia PASS.
+- Un error preexistente de tipos UUID y texto en PostgreSQL producía HTTP 500 al listar despliegues. La migración 20261213000000 preserva los IDs y permite comparar los repositorios. La regresión se comprobó en PostgreSQL.
+- OIDC y portal locales verificados: el operador vio el incidente de a34322a con 14,463 s de recuperación y el viewer ajeno no lo vio. Pasaron 81 pruebas backend y dos del portal. Quedan pendientes un merge aprobado en la demo y la promoción real.
+
 ### S033 · 2026-12-04 · Verificación de requisitos de QA
 
 - PR #14 integrado en main (4b1560c). La demo v2 sigue sin merges.

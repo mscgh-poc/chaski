@@ -25,6 +25,7 @@ import {
 import { publishBootstrap } from './publish';
 import { claimDevDeployment, updateDevDeployment } from './devDeployment';
 import { qaPromotionPreflight } from './qaPromotion';
+import { readDevHealth } from './devHealth';
 import { githubPreflight, GithubSettings } from './github';
 import { listRepositories, repositoryProtection } from './repositories';
 import { engineOverview, retryDelivery } from './engine';
@@ -77,6 +78,7 @@ export async function createRouter({
   authorizeGithub = async () => false,
   publish,
   evidenceRoot,
+  devHealthDirectory,
   githubSettings = { enabled: false },
   fixSettings = { enabled: false },
   identify = async () => {
@@ -85,6 +87,7 @@ export async function createRouter({
 }: {
   database: Knex;
   evidenceRoot?: string;
+  devHealthDirectory?: string;
   githubSettings?: GithubSettings;
   fixSettings?: { enabled: boolean; model?: string };
   mode: string;
@@ -672,7 +675,14 @@ export async function createRouter({
   );
   router.get(
     '/engine',
-    respond(async req => engineOverview(database, await identify(req))),
+    respond(async req => {
+      const identity = await identify(req);
+      const [overview, devHealth] = await Promise.all([
+        engineOverview(database, identity),
+        readDevHealth(database, identity, devHealthDirectory),
+      ]);
+      return { ...overview, devHealth };
+    }),
   );
   router.post(
     '/deployments/dev/claim',

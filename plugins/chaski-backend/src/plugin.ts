@@ -102,6 +102,10 @@ export const chaskiPlugin = createBackendPlugin({
               import.meta.url,
               '../../chaski/evidence/bundles',
             ),
+            devHealthDirectory: resolvePackagePath(
+              import.meta.url,
+              '../../chaski/runtime/gitops',
+            ),
             githubSettings: github,
             fixSettings: {
               enabled: config.getOptionalBoolean('chaski.fix.enabled') ?? false,

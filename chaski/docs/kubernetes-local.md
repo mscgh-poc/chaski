@@ -74,7 +74,7 @@ Por defecto la sonda consulta `/health/ready` por el proxy del API server de kin
 
 El monitor observa un release que el reconciliador ya registró como saludable. Ante el umbral de fallos, busca una versión observada como saludable con otro digest. Registra un único intento por commit. La restauración usa la credencial temporal del reconciliador y publica un commit nuevo si el estado deseado sigue apuntando al despliegue fallido. Registra `ESCALATED` si falta una versión anterior, la recuperación no se confirma o el intento se interrumpe. El diario `chaski/runtime/gitops/dev-health.json` conserva el incidente y los tiempos de detección, reconciliación y recuperación.
 
-La prueba S030 redujo a cero las réplicas de la demo en kind. Tras tres fallos espaciados diez segundos, se recuperó HTTP con SHA `243b732` en 14,5 segundos desde la detección. La prueba controla una interrupción del servicio local. En el perfil vigente el diario permanece local y no se muestra todavía en el portal.
+La prueba S030 redujo a cero las réplicas de la demo en kind. Tras tres fallos espaciados diez segundos, se recuperó HTTP con SHA `243b732` en 14,5 segundos desde la detección. La prueba controla una interrupción del servicio local. Desde S034, el panel Eventos y trabajos muestra los incidentes de dev, con estado, SHA, commit GitOps y tiempo de recuperación cuando consta en el diario. El backend lee el diario y el historial de observaciones del host montados en runtime. Solo muestra incidentes cuyo SHA y digest coinciden con evidencia real aprobada de un repositorio visible para la identidad.
 
 ## Revisión HTTP pasiva de dev
 

@@ -29,8 +29,25 @@ type Engine = {
   }[];
   deliveries: { id: string; state: string; attempts: number }[];
   deployments?: { job_id: string; sha: string; state: string; observed_commit: string | null }[];
+  devHealth?: {
+    status: 'available' | 'unavailable';
+    incidents: {
+      id: string;
+      sha: string;
+      commit: string;
+      state: 'RESTORING' | 'RECOVERED' | 'ESCALATED';
+      detectedAt: number;
+      recoveryMs: number | null;
+    }[];
+  };
   canRetry: boolean;
 };
+const incidentLabels = {
+  RESTORING: 'Restaurando',
+  RECOVERED: 'Recuperado',
+  ESCALATED: 'Escalado',
+};
+const seconds = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
 export function EnginePanel() {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
@@ -116,6 +133,34 @@ export function EnginePanel() {
                 ))}
               </ul>
             </>
+          ) : null}
+          {value.devHealth ? (
+            <section aria-label="Incidentes de dev">
+              <h3>Incidentes de dev</h3>
+              {value.devHealth.incidents.length ? (
+                <ul>
+                  {value.devHealth.incidents.map(incident => (
+                    <li key={incident.id}>
+                      <strong>{incidentLabels[incident.state]}</strong> · SHA{' '}
+                      <code>{incident.sha.slice(0, 12)}</code> · GitOps{' '}
+                      <code>{incident.commit.slice(0, 12)}</code> ·{' '}
+                      <time dateTime={new Date(incident.detectedAt).toISOString()}>
+                        {new Date(incident.detectedAt).toLocaleString('es-PE')}
+                      </time>
+                      {incident.recoveryMs !== null ? (
+                        <> · Recuperación en {seconds.format(incident.recoveryMs / 1000)} s</>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>
+                  {value.devHealth.status === 'available'
+                    ? 'Sin incidentes visibles.'
+                    : 'El diario local todavía no está disponible.'}
+                </p>
+              )}
+            </section>
           ) : null}
           <details>
             <summary>Ver eventos</summary>
