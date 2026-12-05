@@ -22,6 +22,8 @@ S031 comprobó una revisión HTTP pasiva y repetible sobre el digest real de dev
 
 Implementar dev→qa con gate+DAST válidos y qa→prod-local con aprobación de otra identidad. Vincular solicitud a digest, policyDigest, configuración objetivo y expiración. Rechazar aprobación vieja tras cambio del sujeto. Reutilizar artefacto por digest. DAST debe repetirse si cambios de configuración relevante invalidan la observación. Prod-local usa rollout Kubernetes monitorizado, sin afirmar que ya existe canary/blue-green avanzado.
 
+S033 agregó la consulta autenticada de requisitos de QA. Verifica identidad, SHA, digest y evidencia del gate y señala los controles ausentes. El diagnóstico pasivo conserva su alcance y la promoción real sigue pendiente.
+
 ### H09.3 · Salud y rollback
 
 Sondas periódicas con umbral inicial de 3 fallos consecutivos cada 10 segundos, warmup y cooldown configurables. Emitir incidente una vez, revertir desired state mediante commit al último digest saludable validado y esperar recuperación. Auto-rollback como máximo una vez por incidente; si no hay versión anterior o vuelve a fallar, escalar. No hacer rollback de datos DB automáticamente. Medir detección, reconciliación y recuperación por separado.

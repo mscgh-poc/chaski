@@ -24,6 +24,7 @@ import {
 } from './metrics';
 import { publishBootstrap } from './publish';
 import { claimDevDeployment, updateDevDeployment } from './devDeployment';
+import { qaPromotionPreflight } from './qaPromotion';
 import { githubPreflight, GithubSettings } from './github';
 import { listRepositories, repositoryProtection } from './repositories';
 import { engineOverview, retryDelivery } from './engine';
@@ -683,6 +684,12 @@ export async function createRouter({
     '/deployments/dev/:id/status',
     respond(async req =>
       updateDevDeployment(database, await identify(req), req.params.id, req.body),
+    ),
+  );
+  router.get(
+    '/deployments/qa/:id/preflight',
+    respond(async req =>
+      qaPromotionPreflight(database, await identify(req), req.params.id, evidenceRoot),
     ),
   );
   router.post(

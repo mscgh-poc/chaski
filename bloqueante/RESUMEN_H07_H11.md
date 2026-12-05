@@ -15,6 +15,8 @@ S030 verificó sondas y retorno por Git de H09.3 con una caída controlada en de
 
 S031 verificó tres rutas HTTP del digest de dev y detectó la ausencia de nosniff. Se corrigió la plantilla. S032 desplegó la imagen corregida con gate PASS y confirmó nosniff en las tres rutas HTTP. La promoción real a QA y el recorrido de despliegue por merge siguen pendientes.
 
+S033 comprobó la consulta de requisitos de QA con OIDC y el SHA real. Siguen pendientes un merge aprobado de la demo y la evidencia de ejecución apta para promoción.
+
 ## Lo entregado
 
 | Hito | Implementado | Estado de aceptación |

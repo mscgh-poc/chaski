@@ -5,6 +5,7 @@ import { reserveBootstrap } from './bootstrap';
 import { claimDevDeployment, updateDevDeployment } from './devDeployment';
 import { exportRunnerEvidence } from './evidenceExport';
 import { GithubClient } from './publish';
+import { qaPromotionPreflight } from './qaPromotion';
 
 jest.mock('./evidenceExport', () => ({
   ...jest.requireActual('./evidenceExport'),
@@ -98,5 +99,36 @@ describe('dev deployment from a verified main merge', () => {
   it('will not deploy a simulated merge event', async () => {
     await db('domain_event').update({ origin: 'SIMULATED' });
     expect(await claim()).toEqual({ status: 'NO_RELEASE' });
+  });
+
+  it('requires promotion-grade runtime evidence even when dev and the gate match', async () => {
+    const job = await db('engine_job').where({ id }).first();
+    await db('engine_job').where({ id }).update({
+      result: JSON.stringify({
+        checkout: { sha }, image: { id: digest },
+        qualityGate: { decision: 'PASS', sha, artifactDigest: digest, policyDigest: 'c'.repeat(64) },
+      }),
+    });
+    await db('dev_deployment').insert({
+      job_id: id, repository_id: job.repository_id, sha, digest,
+      state: 'HEALTHY', observed_commit: 'd'.repeat(40), updated_at: Date.now(),
+    });
+    jest.mocked(exportRunnerEvidence).mockResolvedValueOnce({
+      manifest: { origin: 'REAL_LOCAL', commitSha: sha, runId: id },
+    } as Awaited<ReturnType<typeof exportRunnerEvidence>>);
+    await expect(qaPromotionPreflight(db, operator, id, 'fixture')).resolves.toMatchObject({
+      eligible: false, target: 'qa', reasons: ['PROMOTION_RUNTIME_EVIDENCE_REQUIRED'],
+    });
+  });
+
+  it('reports missing prerequisites and hides jobs outside the caller scope', async () => {
+    await db('engine_job').where({ id }).update({ type: 'pipeline.pr' });
+    await expect(qaPromotionPreflight(db, operator, id, 'fixture')).resolves.toMatchObject({
+      eligible: false,
+      reasons: ['MERGE_REQUIRED', 'DEV_RELEASE_NOT_HEALTHY', 'VERIFIED_GATE_REQUIRED', 'PROMOTION_RUNTIME_EVIDENCE_REQUIRED'],
+    });
+    await expect(qaPromotionPreflight(db, {
+      userEntityRef: 'user:default/viewer', ownershipEntityRefs: [],
+    }, id, 'fixture')).rejects.toMatchObject({ status: 404 });
   });
 });
