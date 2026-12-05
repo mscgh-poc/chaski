@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S031 · 2026-12-04 · Revisión HTTP pasiva de dev
+
+- H08.3 ya está en main en 6d35a4b. H09.3 llegó a la rama auxiliar por el PR #11; el PR #12 lleva el delta a main. La demo v2 sigue sin merges.
+- En kind, el SHA 243b732 y el digest 8cf01fa71db0 devolvieron HTTP 200 en salud y en items. Las tres respuestas carecían de nosniff. El reporte original queda bajo chaski/evidence/dev-sessions/H09-http, con SHA-256 F86A29DD7B9DD48E23B4BDF166D488186BD9A6EAF0E940EC3DE2CE85C20305C7.
+- Se agregó nosniff a la plantilla. Pasaron cuatro pruebas de la política de revisión, seis pruebas de la plantilla y TypeScript. El informe sigue sin habilitar promociones. Queda construir y verificar el SHA corregido de la demo antes de avanzar con QA.
+
 ### S029 · 2026-12-04 · H08.3 conexión entre merge y dev
 
 - H08.2 entró en la rama del PR #6 después de su merge. PR #8 integra ese delta en main. El bloque H08.3 se apoya en esa rama.

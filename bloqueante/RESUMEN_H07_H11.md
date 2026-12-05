@@ -11,6 +11,8 @@ contrataron servicios. Las demos no autorizan despliegues ni gates reales.
 
 H08.1 y H08.2 se verificaron en S027 y S028. S029 implementó el trabajador y su estado en el portal. Para verificar el despliegue completo hace falta que una segunda identidad apruebe un PR de la demo v2 y que se fusione conforme a su protección.
 
+S031 verificó tres rutas HTTP del digest de dev y detectó la ausencia de nosniff. Se corrigió la plantilla. Quedan pendientes una imagen nueva de la demo, sus verificaciones y la promoción real a QA.
+
 ## Lo entregado
 
 | Hito | Implementado | Estado de aceptación |

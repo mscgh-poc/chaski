@@ -16,6 +16,8 @@ Cerrar la primera entrega vertical: verificación en ejecución, control de prom
 
 Después de `dev.deployed`, ejecutar ZAP Baseline (pasivo) y API Scan (activo) contra instancia/namespace temporal controlado del mismo artefacto. Resolver ruta desde contenedor ZAP hasta servicio real. Cargar OpenAPI validado y contexto de autenticación de prueba cuando corresponda, sin credenciales productivas. Bloquear destinos/redirects fuera de allowlist y limpiar recursos efímeros al finalizar incluso con error. Probar cabecera insegura y un caso detectable controlado; Baseline solo no demuestra ausencia de inyecciones ni autorización correcta.
 
+S031 comprobó una revisión HTTP pasiva y repetible sobre el digest real de dev. Detectó la ausencia de nosniff y agregó el encabezado en la plantilla. El reporte no autoriza QA; la revisión de la imagen corregida sigue pendiente. [Guía local](../../chaski/docs/kubernetes-local.md).
+
 ### H09.2 · Promoción y aprobaciones
 
 Implementar dev→qa con gate+DAST válidos y qa→prod-local con aprobación de otra identidad. Vincular solicitud a digest, policyDigest, configuración objetivo y expiración. Rechazar aprobación vieja tras cambio del sujeto. Reutilizar artefacto por digest. DAST debe repetirse si cambios de configuración relevante invalidan la observación. Prod-local usa rollout Kubernetes monitorizado, sin afirmar que ya existe canary/blue-green avanzado.

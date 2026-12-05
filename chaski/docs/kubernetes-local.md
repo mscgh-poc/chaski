@@ -62,3 +62,14 @@ El trabajador usa OIDC de operador para reclamar el despliegue. El backend verif
 El panel de eventos muestra `REQUESTED`, `RECONCILING`, `VERIFYING` y `HEALTHY` para despliegues visibles por ownership. El enlace de salud usa el port-forward local documentado arriba. Con una ejecución sin `--watch` se comprueba una vez y se obtiene `NO_RELEASE` si no hay un merge elegible. Renovar la credencial temporal de kind cada hora según la sección anterior.
 
 Cada ejecución tiene un límite de cinco minutos. Ante fallo o interrupción, si Git sigue apuntando al commit de ese intento y existe una observación saludable anterior, publica un commit con los recursos previos. Cuando falta un anterior o el estado deseado avanzó, conserva los recursos y el historial para diagnóstico. El flujo respeta la revisión humana de la demo. La prueba con un merge real sigue pendiente de aprobar y fusionar un PR de esa demo.
+
+## Revisión HTTP pasiva de dev
+
+```powershell
+& ./chaski/scripts/kind-http-baseline.ps1
+& ./chaski/scripts/kind-http-policy.test.ps1
+```
+
+El script toma el release observado en Git y confirma el digest del pod listo. Abre un puerto efímero en loopback hacia ese pod y consulta por GET `/health/live`, `/health/ready` y `/items`. Comprueba estado HTTP, tipo de contenido, `X-Content-Type-Options` y el JSON de salud. Mantiene las redirecciones desactivadas y cierra el port-forward al terminar. El reporte local bajo `chaski/evidence/dev-sessions/H09-http/` identifica SHA, digest, commit de GitOps y evidencia del gate. Guarda hallazgos y códigos HTTP. La salida incluye el SHA-256 del reporte.
+
+El alcance es `READ_ONLY_HTTP_BASELINE` y conserva `promotionEligible: false`. S031 encontró que la imagen aprobada existente responde HTTP 200 en las tres rutas y carece de `nosniff`. La plantilla incorpora el encabezado en las respuestas nuevas. Para comprobar la corrección en kind, construir y validar un SHA nuevo y repetir este comando sobre la imagen aprobada correspondiente.
