@@ -1,5 +1,7 @@
 # Bloqueos y requisitos pendientes
 
+H08.3: la demo v2 carece de merges y el trabajador devuelve NO_RELEASE. Para el caso positivo hace falta revisar y fusionar un PR de la demo siguiendo su protección. Los tests con fixtures no sustituyen esa prueba.
+
 S026 resolvió la falta de protección de la demo v2 y verificó el estado pending. S028 comprobó el hold ligado a un release local de dev. El despliegue tras merge queda para H08.3.
 
 ## Actualización del 4 de diciembre de 2026

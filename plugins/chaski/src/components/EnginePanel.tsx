@@ -28,6 +28,7 @@ type Engine = {
     last_error: string | null;
   }[];
   deliveries: { id: string; state: string; attempts: number }[];
+  deployments?: { job_id: string; sha: string; state: string; observed_commit: string | null }[];
   canRetry: boolean;
 };
 export function EnginePanel() {
@@ -61,10 +62,6 @@ export function EnginePanel() {
   return (
     <section aria-labelledby="chaski-engine-title">
       <h2 id="chaski-engine-title">Eventos y trabajos</h2>
-      <p>
-        Actividad real de tus repositorios. Los trabajos de contrato verifican
-        el evento y su SHA; todavía no ejecutan análisis de calidad.
-      </p>
       <button
         type="button"
         disabled={loading}
@@ -101,6 +98,25 @@ export function EnginePanel() {
               </article>
             ))}
           </div>
+          {value.deployments?.length ? (
+            <>
+              <h3>Despliegues a dev</h3>
+              <ul>
+                {value.deployments.map((deployment, index) => (
+                  <li key={deployment.job_id}>
+                    <strong>{deployment.state}</strong> ·{' '}
+                    <code>{deployment.sha.slice(0, 12)}</code>
+                    {deployment.observed_commit ? (
+                      <> · GitOps <code>{deployment.observed_commit.slice(0, 12)}</code></>
+                    ) : null}
+                    {index === 0 && deployment.state === 'HEALTHY' ? (
+                      <> · <a href="http://127.0.0.1:18080/health/ready">Salud por port-forward local</a></>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
           <details>
             <summary>Ver eventos</summary>
             <ul>
