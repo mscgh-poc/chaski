@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S030 · 2026-12-04 · Salud y recuperación real en dev
+
+- H08.2 está en main con el PR #8. El PR #10 integra H08.3, fusionado en la rama de H08.2 después del PR #8. Sigue pendiente un merge de la demo.
+- En kind se publicaron dos artefactos aprobados. La caída controlada de a34322a se indujo escalando la demo a cero réplicas. Tres sondas reales fallaron con 10 segundos entre comprobaciones y un solo incidente. El commit local 18ab0a1 restauró 243b732, digest 8cf01fa71db0, y HTTP respondió ready tras 14,463 s desde la detección.
+- Seis casos de política verificados, incluidos warmup, reinicio de conteo, escalado sin versión previa y ausencia de segundo intento. El diario local y la guía están en el bloque H09.3.
+
 ### S029 · 2026-12-04 · H08.3 conexión entre merge y dev
 
 - H08.2 entró en la rama del PR #6 después de su merge. PR #8 integra ese delta en main. El bloque H08.3 se apoya en esa rama.
