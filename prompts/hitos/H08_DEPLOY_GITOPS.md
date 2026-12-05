@@ -28,7 +28,7 @@ S028 verificó H08.2 para el workload fijo de dev. El commit local incluye la ev
 
 Al detectar PR merged, resolver SHA resultante, validarlo y obtener imagen/evidencia propias antes del deploy. En este hito solo dev. Mostrar estado REQUESTED/RECONCILING/VERIFYING/HEALTHY y URL real. Implementar timeout, cancelación acotada y limpieza de recurso parcial sin borrar otros servicios. Registrar anterior estable para uso futuro.
 
-S029 implementó el trabajador de dev, transiciones persistentes y restauración acotada. El caso vivo sin merge devuelve NO_RELEASE. El flujo positivo desde un merge requiere una revisión independiente en la demo protegida. El SHA se muestra en el portal y se contrasta con la imagen en kind.
+S029 implementó el trabajador de dev, transiciones persistentes y restauración acotada. El caso vivo sin merge devuelve NO_RELEASE. El flujo positivo desde un merge requiere una revisión independiente en la demo protegida. El SHA se muestra en el portal y se contrasta con la imagen en kind. S035 dejó el PR #2 de la demo v2 listo para esa revisión, con gate PASS sobre el SHA a3d4a40.
 
 Entregables: infraestructura kind, chart aplicado, repositorio desired-state, reconciliador, vista de despliegue y servicio HTTP real.
 
