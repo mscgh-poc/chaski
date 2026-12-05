@@ -1,5 +1,11 @@
 ﻿# Historial de sesiones de implementación
 
+### S035 · 2026-12-04 · PR de demo listo para probar merge a dev
+
+- PR #16 integrado en main (c3e461c). Se abrió el PR #2 de la demo v2 desde main, con tres archivos de la sonda ya verificados y sin su archivo de prueba del motor.
+- GitHub publicó success para a3d4a405f88968d1a72587c49216ef6800bc1933. Job 24feff8c-3309-48f3-8d54-b7f05ae033d7 y 14 reportes nativos. ZIP verificado a4193fd7f3e1bca913e310c7baeff47245b80c094a2c932ccc9fc5ac42d95c3c.
+- GitHub marca el PR listo para revisión independiente y REVIEW_REQUIRED. El trabajador autenticado devolvió NO_RELEASE antes de la fusión. Tras el merge quedan pendientes el gate del SHA de main y el despliegue hasta HEALTHY.
+
 ### S034 · 2026-12-04 · Incidentes reales de dev en el portal
 
 - PR #15 integrado en main (704c95c). El motor incluye los incidentes reales de dev, vinculados al SHA y digest de una ejecución visible con evidencia PASS.

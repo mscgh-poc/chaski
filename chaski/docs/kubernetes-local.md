@@ -94,3 +94,9 @@ La consulta autenticada `GET /api/chaski/deployments/qa/:id/preflight` acepta el
 `MERGE_REQUIRED` indica que el job carece de un evento real de merge. `DEV_RELEASE_NOT_HEALTHY` indica que falta un despliegue saludable registrado para ese job y digest. `VERIFIED_GATE_REQUIRED` indica que falta el gate aprobado y verificable. `PROMOTION_RUNTIME_EVIDENCE_REQUIRED` permanece mientras el perfil carezca de evidencia de ejecución apta para promoción.
 
 S033 consultó con OIDC el job `b0c185ac-fb08-4ca4-bb1a-1ace6ba91d9f` de la sonda. El gate verificó su digest y la respuesta devolvió los tres requisitos restantes. Una identidad sin acceso recibió HTTP 404. La consulta es de solo lectura y el perfil actual devuelve `eligible: false`.
+
+### PR de la demo para verificar H08.3
+
+El [PR #2 de la demo v2](https://github.com/mscgh-poc/chaski-demo-items-v2/pull/2) contiene el encabezado, sus pruebas y los parches del runtime. Su rama es `fix/nosniff-demo`. El SHA `a3d4a40` pasó el gate real, el ZIP se verificó y GitHub indica que el PR está listo y requiere revisión. La rama principal de la demo mantiene el gate obligatorio y la revisión independiente.
+
+Con el runner y el trabajador de dev en marcha según esta guía, un revisor independiente puede aprobar y fusionar el PR cuando GitHub confirme todos los requisitos. Después, comprobar en Eventos y trabajos un `pipeline.merge` sobre el SHA resultante de `main`. Para cerrar la prueba, ese mismo SHA debe aparecer en el despliegue HEALTHY y coincidir con el GitOps observado y el digest del pod. El PASS del SHA del PR sirve para revisarlo. El SHA resultante se evalúa por separado.
