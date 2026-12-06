@@ -23,17 +23,8 @@ escalamiento de privilegios y volúmenes; incluye init/ephemeral containers.
 Es análisis estático ejecutado realmente en el backend (`chaski-static-v1`), no OPA,
 Conftest ni admission. Tampoco garantiza que todos los campos Kubernetes sean válidos.
 
-## Pendiente real
+## Validación operativa S038 (2026-12-06)
 
-`POST /api/chaski/operations/campaign-plans` prepara un plan persistente, auditado e
-idempotente, solo operador. Body `{repositoryIds, image}` (hasta 20 repos y digest
-OCI obligatorio), header `Idempotency-Key`. Fija el snapshot de SHA de los repos
-gestionados visibles. Repetir la clave conserva el plan; cambiar parámetros devuelve
-409. `PLAN_ONLY`, `dryRun=true`, `executionAvailable=false`: no consulta el registry,
-no calcula lockfiles, no crea PR ni aplica cambios. La UI permite guardar ese plan.
-
-H10: Ollama/modelo probado, vínculo con hallazgo, worktree aislado, `git apply --check`,
-PR revisable y reanálisis completo por SHA. No hay remediación cerrada ni RF13 cumplido.
-H11: campaña sobre dos repos con PRs idempotentes, rotación de credencial del workload
-con rechazo de la anterior, políticas OPA/Conftest versionadas y validación real.
-Las pantallas actuales permiten propuestas y validación; no simulan esas operaciones.
+- **H10 (`POST /api/chaski/fix/proposals`, `POST /api/chaski/fix/apply`):** probado en vivo con OIDC `developer`, `llama3.2:latest` local (`origin: REAL_LOCAL`, `applied: false`) y `fixture` (`origin: SIMULATED`). Los guardrails rechazan edición de tests/políticas con `400 REJECTED_BY_GUARDRAILS`. La aplicación acotada crea rama `chaski/fix/<id>` y PR borrador sin automerge (`PR #2` en `chaski-demo-cierre-ms`, reanalizado por el runner local), y el segundo intento sobre el mismo SHA escala con `409 FIX_ESCALATED`.
+- **H11 (`POST /api/chaski/operations/campaign-plans/:id/execute`, `POST /api/chaski/operations/secrets/rotate`, OPA/Conftest):** campaña secuencial (`concurrency=1`, `autoMerge: false`) ejecutada sobre dos repositorios (`chaski-demo-cierre-ms` y `chaski-demo-items-free`, con replay idempotente y caso parcial T22); rotación local de credencial bajo `chaski/runtime/secrets/` (fuera de Git y fuera de `chaski/evidence/`) con validación v3 aceptada / v2 rechazada; Conftest 13/13 en `iac-policy-smoke.ps1` (código de salida 0).
+- **Portal (`AssistancePanel.tsx`):** conectado a propuestas Ollama/fixture, aplicación en PR borrador, guardado/ejecución secuencial de campañas y rotación local de credenciales.

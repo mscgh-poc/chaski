@@ -33,6 +33,6 @@ Entregables: guía de demo, reporte de pruebas, resultados AS-IS/TO-BE medidos, 
 
 Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
 
-## Estado tras incorporar main · 2026-12-06
+## Estado tras S038 · 2026-12-06
 
-H14 sigue PENDIENTE. Main contiene S025–S035 (runner/evidencia, kind, recuperación, tres arquetipos y métricas), pero no hay evidencia de esta sesión para el recorrido integral merge→gate del SHA final→dev HEALTHY→QA. Tampoco están completados T27, las tres repeticiones AS-IS/TO-BE ni el ZIP final. El detalle ejecutable está en [el informe de pendientes](../../bloqueante/RESUMEN_H07_H11.md).
+**H14 HECHO:** implementados y ejecutados `chaski:verify` (`verify.mjs` + `verify.test.mjs`), T27 en clon limpio aislado (`t27-clean-repro.mjs`), comparación AS-IS/TO-BE (3 repeticiones cada modalidad en `benchmark-as-is-to-be.mjs`), documentación de cierre con matriz RF/RNF (`chaski/docs/entrega-final.md`) y paquete ZIP reproducible sin secretos (`chaski:evidence:package`). H08, H09 y la cohorte `prod-local` de H13 quedan explícitamente `PARCIAL` por revisión humana pendiente del PR #2 en `chaski-demo-items-v2` y ausencia de `pwsh 7.3+`/`kind` en este host Windows.

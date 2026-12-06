@@ -368,7 +368,16 @@ export async function applyFixProposal(
     !['ollama', 'fixture'].includes(input.provider)
   )
     throw new BootstrapError(400, 'INVALID_INPUT', 'Parámetros de aplicación inválidos.');
-  const validated = validateFixDiff(input.diff);
+  let validated: ReturnType<typeof validateFixDiff>;
+  try {
+    validated = validateFixDiff(input.diff);
+  } catch (error) {
+    throw new BootstrapError(
+      400,
+      'REJECTED_BY_GUARDRAILS',
+      error instanceof Error ? error.message : 'Diff rechazado por guardrails.',
+    );
+  }
   const diffHash = createHash('sha256').update(input.diff).digest('hex');
   const origin = input.provider === 'ollama' ? 'REAL_LOCAL' : 'SIMULATED';
 

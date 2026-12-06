@@ -1,5 +1,7 @@
 # H11 · Golden Path de mantenimiento y políticas IaC
 
+> **Estado (2026-12-06 · S038): HECHO** (campaña secuencial 2 repos + replay idempotente + fallo parcial T22, rotación local `chaski/runtime/secrets/` v1→v3 con nueva aceptada/anterior rechazada sin fuga de secretos y Conftest/OPA 13/13 con `iac-policy-smoke.ps1` código 0).
+
 **Avance 2026-12-02 — PARCIAL:** plan de campaña persistente/auditado/idempotente y
 validador estático local de manifiestos con UI implementados. Plan no ejecutable;
 faltan PRs, rotación real y OPA/Conftest. El validador nativo no se denomina admission.

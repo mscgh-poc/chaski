@@ -1,5 +1,26 @@
 # Bloqueos encontrados y trabajo pendiente · H07–H12
 
+## Actualización del 6 de diciembre de 2026 (S038)
+
+### Implementación completada por la IA en S038
+- Reparado `chaski/scripts/gateway-smoke.ps1` (manejo de stderr en Windows PowerShell 5.1, rollback y tráfico HTTP paralelo `/v1/` + `/v2/`) y exit code de `chaski/scripts/iac-policy-smoke.ps1`.
+- Corregida publicación de `chaski-apiops` y `chaski-function` (`chaski-generate.ts` + `publish.ts` con `catalog-info.yaml` y entidad `API` OpenAPI) y corregido `applyFixProposal` en `assistance.ts` (`400 REJECTED_BY_GUARDRAILS`).
+- Corregido `router.ts` para guardar secretos rotados en `chaski/runtime/secrets/` (fuera de `chaski/evidence/`) y conectados botones reales en `AssistancePanel.tsx`.
+- Creados entregables H14: `chaski:verify` (`verify.mjs` + `verify.test.mjs`), `t27-clean-repro.mjs`, `benchmark-as-is-to-be.mjs`, `chaski:evidence:package` (`package-evidence.mjs`) y `chaski/docs/entrega-final.md`.
+
+### Evidencia ejecutada en vivo (S038)
+- **H06–H07:** `chaski-demo-cierre-ms` publicado/protegido; runner real ejecutó `TESTS_FAILED` (`ac2abb51` → GitHub `failure`) y `PASSED` (`30643b0d` → GitHub `success`, 14 reportes nativos, 0 hallazgos en imagen), verificación `verify-runner-run.mjs` antes/después de reiniciar PostgreSQL/Backstage, hold idempotente y bloqueo `viewer` 404.
+- **H10:** Ollama real `llama3.2:latest` (`200 REAL_LOCAL`), `fixture` (`SIMULATED`), guardrail `400 REJECTED_BY_GUARDRAILS`, PR borrador `#2` (`chaski/fix/cf713799`) con reanálisis del runner local (`0a823e04`, `PASSED`) y escalado `409 FIX_ESCALATED`.
+- **H11:** campaña secuencial sobre 2 repos con replay idempotente + fallo parcial T22 (`chaski-demo-cierre-api`), rotación local v1→v3 (nueva aceptada/anterior rechazada) y Conftest/OPA 13/13.
+- **H12:** 3 templates publicados/catalogados (`API` OpenAPI 3.0.3 y `function`), Function+Azurite OK, APIOps 6/6, `NOT_APPLICABLE` con razón y Gateway Nginx HTTP `/v1/`+`/v2/`+rollback OK.
+- **H13:** métricas `REAL_LOCAL`/`SIMULATED` aisladas, CSV=JSON (`pipelineMedianSeconds: 62.7`, `NO_DATA` sin deploys).
+- **H14:** `chaski:verify`, T27 clon limpio, benchmark AS-IS/TO-BE (3 repeticiones) y ZIP académico verificable sin secretos.
+
+### Dependencia del usuario / entorno y limitaciones aceptadas
+1. **Revisión humana del PR #2** en `mscgh-poc/chaski-demo-items-v2`: sigue abierto esperando aprobación y merge humano (la IA no autoaprueba ni autofusiona).
+2. **`pwsh 7.3+` y `kind` ausentes en este host Windows:** `kind-cluster` queda `BLOCKED` en `chaski:verify`; por ello **H08**, **H09** y la cohorte `prod-local` de **H13** permanecen `PARCIAL` hasta ejecutarse tras el merge en un equipo con `pwsh 7.3+` y `kind`.
+3. **Servicios cloud no contratados:** todo corre en local/Free Tier conforme a D017/D021.
+
 ## Actualización del 4 de diciembre de 2026
 
 S025 reemplaza el diagnóstico de runner ausente: PostgreSQL y Docker están activos y se verificaron cuatro jobs de demo. Continúa pendiente Ollama para H10. Los detalles de SHA, estados y pendientes de rama figuran en prompts/estado/SESIONES.md.

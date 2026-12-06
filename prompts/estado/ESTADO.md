@@ -1,28 +1,28 @@
 # Estado persistente de implementación
 
-**Vigente el 4 de diciembre de 2026 (S035).** Base `c3e461c`. H08.3 y el monitor de recuperación de H09.3 están integrados en main. Docker Linux, PostgreSQL, Backstage, Keycloak y OIDC se comprobaron en las sesiones previas.
+**Vigente el 6 de diciembre de 2026 (S038).** Rama `fix/gateway-smoke-y-validaciones` sobre `ee9c58b`. Completadas las validaciones en vivo e independientes de H06–H07, H10, H11, H12 y H14; H08–H09 y la cohorte de despliegues `prod-local` de H13 quedan `PARCIAL` por revisión humana pendiente en PR #2 de `mscgh-poc/chaski-demo-items-v2` y ausencia de `pwsh 7.3+`/`kind` en este host Windows.
 
-**Próxima continuación.** H08.3 espera la revisión independiente y fusión del PR #2 de la demo v2, listo con gate PASS para a3d4a40. H09.3 recuperó dev desde Git con HTTP real (S030). H09.1 verificó la revisión HTTP pasiva y el hallazgo de cabecera (S031). S032 confirmó nosniff en las tres rutas de la imagen corregida y aprobada. S033 agregó la consulta de requisitos de QA. S034 incorporó el diario de dev al portal. Sigue completar la evidencia válida para promoción y probar un merge real de la demo.
+**Próxima continuación.** Revisión independiente y fusión humana del PR #2 de `mscgh-poc/chaski-demo-items-v2` (aún abierto), seguida de ejecución `kind`/`pwsh 7.3+` para cerrar el recorrido merge→dev HEALTHY→DAST/promoción QA (H08–H09) y alimentar la cohorte de despliegues `prod-local` de H13.
 
 ## Tablero de hitos
 
-| Hito | Estado    | Evidencia / siguiente paso                                                                                                                                                                                                              |
-| ---- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| H00  | HECHO     | Diagnóstico inicial, sesión S001                                                                                                                                                                                                        |
-| H01  | HECHO     | Arranque y persistencia, S002–S003                                                                                                                                                                                                      |
-| H02  | HECHO     | Cuatro identidades OIDC, permisos y pruebas reales, S005                                                                                                                                                                                |
-| H03  | HECHO     | Generación real Scaffolder, build/test/Docker/Helm y UI, S005                                                                                                                                                                           |
-| H04  | HECHO     | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S012 y S010b                                                                                            |
-| H05  | HECHO     | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b)                                                                                           |
-| H06  | EN_CURSO  | H06.1–H06.3 HECHO; H06.4 + transporte de artefactos nativos (`POST /runner/jobs/:id/artifacts`) implementados; ejecución real sobre el PR 1 de items-v2 (ver S025); pending → success y configuración de rama exigida comprobados en S026; H06.5 omitido (D017/D021) |
-| H07  | EN_CURSO  | Evidencia REAL_LOCAL ahora sella reportes nativos (JUnit/SARIF/CycloneDX/Gitleaks) dentro del ZIP determinístico y amplía auditoría encadenada (`repository.published`, `quality_gate.published`, `fix.*`, `maintenance.*`, `secret.rotated`); migración aplicada en PostgreSQL; ver comprobaciones de S025 |
-| H08  | PARCIAL | H08.1–H08.2 comprobados en kind y Git local; trabajador, estado y portal implementados; falta un merge aprobado para validación integral |
-| H09  | PARCIAL | Recuperación local (S030) y revisión HTTP pasiva (S031) verificadas; digest corregido verificado en dev (S032); promoción real pendiente |
-| H10  | PARCIAL | Propuestas fixture/Ollama + `applyUnifiedDiffToFiles` y `applyFixProposal` (`POST /fix/apply`: rama `chaski/fix/<id>`, PR borrador sin automerge, escalado tras intento previo y auditoría); falta prueba con Ollama real y E2E en vivo |
-| H11  | PARCIAL | Campaña secuencial ejecutable (`POST /operations/campaign-plans/:id/execute`, concurrency=1, PRs idempotentes), rotación local de credencial (`POST /operations/secrets/rotate`, fuera de Git, solo hash/ID en DB) y políticas reales OPA/Conftest (`chaski/policies/iac/workload.rego` + `iac-policy-smoke.ps1`); smoke Conftest validado en PR #3 |
-| H12  | PARCIAL | Tres templates registrados en Scaffolder (`chaski-microservice`, `chaski-apiops` con entidad API, `chaski-function` HTTP + Azurite Queue), soporte `NOT_APPLICABLE` con razón en `gate.ts` y generador controlado de Gateway Nginx (`render-nginx.mjs` + `gateway-smoke.ps1`); 5/5 pruebas unitarias Function/Gateway pasan; smokes Docker de Function y configuración del Gateway validados en PR #3 |
-| H13  | PARCIAL | Motor trazable (`metrics.ts`), API `GET /metrics` y `GET /metrics/export` (JSON/CSV), pruebas exactas del caso numérico H13 (2/2 pasan: 1.5/día, CFR 50%, medianas 20m/10m, NO_DATA, provisional, incidentes abiertos, aislamiento REAL_LOCAL/SIMULATED) y panel `MetricsPanel.tsx` en portal; exportación real contrastada sobre la base local (S025); escenarios de despliegue pendientes |
-| H14  | PENDIENTE | Demo integral y entrega                                                                                                                                                                                                                 |
+| Hito | Estado | Evidencia / siguiente paso |
+| ---- | ------ | -------------------------- |
+| H00 | HECHO | Diagnóstico inicial, sesión S001 |
+| H01 | HECHO | Arranque y persistencia, S002–S003 |
+| H02 | HECHO | Cuatro identidades OIDC, permisos y pruebas reales, S005 |
+| H03 | HECHO | Generación real Scaffolder, build/test/Docker/Helm y UI, S005 |
+| H04 | HECHO | Publicación pública, catálogo ligado al SHA, replay idempotente, PR/status reales y protección PENDING/VERIFIED en portal; S008–S012 y S010b |
+| H05 | HECHO | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b) |
+| H06 | HECHO | H06.1–H06.4 verificados en vivo en S025–S026 y revalidados en S038 sobre `chaski-demo-cierre-ms` (`TESTS_FAILED` `ac2abb51` → status `failure`, `PASSED` `30643b0d` → status `success`, 14 reportes nativos); H06.5 `OMITIDO_POR_PERFIL` por D017/D021 |
+| H07 | HECHO | ZIPs `REAL_LOCAL` determinísticos con reportes nativos, verificación externa antes/después de reiniciar PostgreSQL y Backstage (`verify-runner-run.mjs`), hold idempotente, auditoría encadenada y bloqueo `viewer` 404 (T11–T12, S038) |
+| H08 | PARCIAL | H08.1–H08.2 comprobados en kind y Git local (S027–S029); falta fusión humana del PR #2 en `chaski-demo-items-v2` y host con `pwsh 7.3+`/`kind` para recorrido completo hasta HEALTHY |
+| H09 | PARCIAL | Recuperación local (S030), revisión HTTP pasiva (S031–S032), `qa/preflight` (S033/S038) y flujo `SIMULATED` (`delivery-smoke.mjs`) verificados; falta promoción QA real en `kind` |
+| H10 | HECHO | Propuesta real Ollama (`llama3.2:latest`, `REAL_LOCAL`), etiqueta `fixture` (`SIMULATED`), guardrails `400 REJECTED_BY_GUARDRAILS`, aplicación en rama `chaski/fix/cf713799` + PR borrador #2 sin automerge, reanálisis por runner local y escalado `409 FIX_ESCALATED` (T19–T21, S038) |
+| H11 | HECHO | Campaña secuencial (`concurrency=1`) sobre 2 repos (`chaski-demo-cierre-ms` y `chaski-demo-items-free`) + replay idempotente + caso parcial T22; rotación local `chaski/runtime/secrets/` v1→v3 con nueva aceptada/anterior rechazada sin exponer valores (T23); Conftest/OPA 13/13 (T24, S038) |
+| H12 | HECHO | Tres templates Scaffolder publicados en GitHub y registrados en catálogo (`API` OpenAPI en `chaski-demo-cierre-api` y `function` en `chaski-demo-cierre-fn` tras corregir `publish.ts`), `NOT_APPLICABLE` con razón en `gate.ts`, Azurite Queue (`function-smoke.ps1`), Spectral/oasdiff 6/6 (`apiops-smoke.ps1`) y Nginx Gateway con tráfico HTTP `/v1/`, `/v2/` y rollback (`gateway-smoke.ps1`, T25, S038) |
+| H13 | PARCIAL | Motor trazable (`metrics.ts`), API `GET /metrics` y `GET /metrics/export` (CSV/JSON), aislamiento `REAL_LOCAL`/`SIMULATED`, `NO_DATA` sin inventar 0%, `pipelineMedianSeconds: 62.7` vivo en S038 y T26 (2/2); falta cohorte de despliegues `prod-local` reales tras H08/H09 |
+| H14 | HECHO | Orquestador honesto `chaski:verify` (`verify.mjs` + `verify.test.mjs`), T27 en clon limpio aislado, benchmark AS-IS vs TO-BE (3 repeticiones), guía final + matriz RF/RNF (`chaski/docs/entrega-final.md`) y paquete ZIP reproducible sin secretos (`chaski:evidence:package`, S038) |
 
 ## Historial de sesiones anteriores a S025
 

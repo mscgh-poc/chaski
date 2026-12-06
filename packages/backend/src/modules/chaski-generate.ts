@@ -206,6 +206,7 @@ export const chaskiGenerateModule = createBackendModule({
                     JSON.stringify(
                       {
                         version: 1,
+                        archetype,
                         taskId: ctx.task.id,
                         createdBy: identity.userEntityRef,
                         owner: ctx.input.owner,

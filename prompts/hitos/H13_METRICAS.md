@@ -1,5 +1,9 @@
 # H13 · Métricas del informe con datos trazables
 
+## Actualización del 6 de diciembre de 2026 (S038)
+
+En S038 se validaron en vivo con OIDC `operator` y `viewer`: aislamiento estricto `REAL_LOCAL` vs `SIMULATED`, consistencia JSON/CSV (`4` filas), `NO_DATA` en `prod-local` sin inventar `0%`, e indicador auxiliar `pipelineMedianSeconds: 62.7` calculado desde los jobs reales del runner local. H13 queda `PARCIAL` únicamente por falta de cohorte real de despliegues `prod-local` dependiente de H08/H09.
+
 ## Actualización del 4 de diciembre de 2026
 
 S025: cuatro métricas consistentes entre CSV y JSON REAL_LOCAL. Mediana operativa de pipelines terminados (excluye contratos, otras ventanas y SIMULATED) de 48,79 s, reproducida en PostgreSQL para 11 jobs. Falta una muestra de despliegues reales para las métricas de entrega.

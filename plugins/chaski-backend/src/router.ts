@@ -287,7 +287,7 @@ export async function createRouter({
     '/operations/secrets/rotate',
     respond(async req => {
       const secretsRoot = evidenceRoot
-        ? path.resolve(evidenceRoot, '..', 'secrets')
+        ? path.resolve(evidenceRoot, '../..', 'runtime/secrets')
         : path.resolve(process.cwd(), 'chaski/runtime/secrets');
       return rotateWorkloadSecret(
         database,

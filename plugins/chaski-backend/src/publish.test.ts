@@ -210,4 +210,25 @@ describe('bootstrap publication recovery (FIXTURE_TEST GitHub)', () => {
     await expect(run()).rejects.toMatchObject({ code: 'SENSITIVE_SOURCE' });
     expect(call).not.toHaveBeenCalled();
   });
+  it('publishes apiops archetype including generated catalog-info.yaml', async () => {
+    const source = path.join(root, 'runtime/generated', taskId);
+    await mkdir(path.join(root, 'templates/apiops/skeleton'), { recursive: true });
+    await writeFile(path.join(root, 'templates/apiops/skeleton/package.json'), '{}');
+    await writeFile(path.join(root, 'templates/apiops/skeleton/openapi.json'), '{}');
+    await writeFile(path.join(source, 'openapi.json'), '{"openapi":"3.0.3"}');
+    await writeFile(path.join(source, 'catalog-info.yaml'), 'kind: Component\n---\nkind: API\n');
+    await writeFile(
+      path.join(source, 'chaski-generation.json'),
+      JSON.stringify({
+        archetype: 'apiops',
+        createdBy: identity.userEntityRef,
+        owner: identity.ownershipEntityRefs[0],
+      }),
+    );
+    expect(await run()).toMatchObject({ status: 'COMPLETED' });
+    const treeCall = call.mock.calls.find(([, route]) => String(route).endsWith('/git/trees'));
+    const paths = treeCall?.[2]?.tree?.map((e: any) => e.path) ?? [];
+    expect(paths).toContain('openapi.json');
+    expect(paths).toContain('catalog-info.yaml');
+  });
 });

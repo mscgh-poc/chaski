@@ -25,6 +25,8 @@
     "chaski:engine:ui": "node chaski/scripts/engine-ui-smoke.mjs",
     "chaski:runner": "node chaski/scripts/runner.mjs",
     "chaski:smoke": "node chaski/scripts/smoke.mjs",
+    "chaski:verify": "node chaski/scripts/verify.mjs",
+    "chaski:evidence:package": "node chaski/scripts/package-evidence.mjs",
     "chaski:techdocs:build": "node chaski/scripts/techdocs-build.mjs",
     "chaski:dev": "node chaski/scripts/dev.mjs",
     "build:backend": "yarn workspace backend build",

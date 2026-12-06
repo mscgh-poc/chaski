@@ -1,5 +1,7 @@
 # H07 · Evidencia íntegra, auditoría y exportación
 
+> **Estado (2026-12-06 · S038): HECHO** (ZIPs `REAL_LOCAL` verificados con `verify-runner-run.mjs` antes/después de reiniciar PostgreSQL y Backstage, alteración de byte rechazada, hold idempotente, auditoría encadenada y bloqueo `viewer` 404).
+
 S026 comprobó un hold idempotente con OIDC sobre el ZIP de un candidato de release real. S028 vinculó el ZIP real con el release local de dev y aplicó el hold al publicarlo en Git. H08.3 incorpora el flujo disparado por merge.
 
 ## Actualización del 4 de diciembre de 2026

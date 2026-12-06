@@ -1,5 +1,19 @@
 # Historial de sesiones de implementación
 
+### S038 · 2026-12-06 · Cierre de validaciones H06–H07, H10–H12 y entregables H14
+
+- **Correcciones de código y scripts:**
+  - `chaski/scripts/gateway-smoke.ps1`: corregido manejo de stderr/exit code de Docker en Windows PowerShell 5.1 sin `NativeCommandError`, validado rollback tras config inválida y añadido tráfico HTTP real paralelo (`/gateway/health`, `/v1/items` con `nosniff` hacia APIOps, `/v2/status`) más recarga inválida bloqueada.
+  - `chaski/scripts/iac-policy-smoke.ps1`: asegurado exit code `0` tras el rechazo esperado de Conftest (`exit 1`).
+  - `packages/backend/src/modules/chaski-generate.ts` + `plugins/chaski-backend/src/publish.ts`: añadida trazabilidad de `archetype` en `chaski-generation.json` e inclusión segura de `catalog-info.yaml` para publicar y catalogar también `chaski-apiops` (incluyendo entidad `API` OpenAPI) y `chaski-function`; cubierto en `publish.test.ts` (9/9).
+  - `plugins/chaski-backend/src/assistance.ts`: corregido `applyFixProposal` para devolver `400 REJECTED_BY_GUARDRAILS` (en vez de `500`) cuando `validateFixDiff` rechaza rutas/límites; cubierto en `assistance.test.ts`.
+  - `plugins/chaski-backend/src/router.ts`: corregida ruta de rotación de secretos a `chaski/runtime/secrets` (fuera de `chaski/evidence/`).
+  - `plugins/chaski/src/components/AssistancePanel.tsx`: expuestos botones reales para `POST /fix/apply`, `POST /operations/campaign-plans/:id/execute` y `POST /operations/secrets/rotate`.
+- **H06–H07 reales:** habilitados runner local y Ollama (`llama3.2:latest`) en `.env` local. Publicado y protegido `mscgh-poc/chaski-demo-cierre-ms` (`e69480b0`, `microservice-v2`, `chaski/quality-gate` obligatorio). Ejecutado runner local sobre PR #1: SHA fallido `ac2abb51` (`TESTS_FAILED`, status GitHub `failure`, ZIP `2d176eff...`) y SHA sano `30643b0d` (`PASSED`, 14 reportes nativos, status `success`, ZIP `bb99879b...`). Verificado `verify-runner-run.mjs` antes/después de reiniciar PostgreSQL y Backstage, hold idempotente y bloqueo `viewer` 404.
+- **H10–H13 en vivo:** Ollama `llama3.2:latest` (`200 REAL_LOCAL`), `fixture` (`SIMULATED`), guardrail `400 REJECTED_BY_GUARDRAILS`, `POST /fix/apply` PR #2 (`chaski/fix/cf713799`, sin automerge) con reanálisis del runner local (`0a823e04`) y escalado `409 FIX_ESCALATED`; campaña secuencial 2 repos (`chaski-demo-cierre-ms` PR #4 + `chaski-demo-items-free` PR #3) con replay idempotente y fallo parcial T22 (`chaski-demo-cierre-api`); rotación secreta local v1→v3 (nueva aceptada, anterior rechazada); publicación + registro en catálogo de `chaski-demo-cierre-api` (`API` OpenAPI 3.0.3) y `chaski-demo-cierre-fn` (`function`); métricas `REAL_LOCAL`/`SIMULATED` aisladas y exportación CSV/JSON consistente (`pipelineMedianSeconds: 62.7`, `NO_DATA` donde no hay deploys).
+- **H08–H09 pendientes:** PR #2 de `mscgh-poc/chaski-demo-items-v2` sigue abierto esperando revisión humana; este host Windows ejecuta PowerShell `5.1` (sin `pwsh 7.3+`) y carece de clúster `kind`, por lo que `kind-cluster` queda `BLOCKED` y `H08`/`H09`/`H13` (cohorte `prod-local`) permanecen `PARCIAL`.
+- **H14:** creados `chaski:verify` (`chaski/scripts/verify.mjs` + `verify.test.mjs`), `t27-clean-repro.mjs`, `benchmark-as-is-to-be.mjs` (3 repeticiones AS-IS vs TO-BE), `chaski:evidence:package` (`chaski/scripts/package-evidence.mjs`) y `chaski/docs/entrega-final.md`.
+
 ### S035 · 2026-12-04 · PR de demo listo para probar merge a dev
 
 - PR #16 integrado en main (c3e461c). Se abrió el PR #2 de la demo v2 desde main, con tres archivos de la sonda ya verificados y sin su archivo de prueba del motor.

@@ -1,5 +1,7 @@
 # H12 · Segundo y tercer arquetipo: Functions y APIOps
 
+> **Estado (2026-12-06 · S038): HECHO** (3 templates Scaffolder publicados/catalogados incluyendo entidad `API` OpenAPI y `function`, `NOT_APPLICABLE` con razón en `gate.ts`, Azurite HTTP+Queue, Spectral/oasdiff 6/6 y Gateway Nginx HTTP `/v1/`, `/v2/` y rollback).
+
 > Política vigente D021: priorizar Free Tier y herramientas locales gratuitas. Los resultados SIMULATED se mantienen etiquetados y nunca autorizan cambios reales.
 
 **Dependencias:** H11; plantilla y gates H03–09.  

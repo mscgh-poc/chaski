@@ -1,5 +1,7 @@
 # H10 · Remediación asistida y reanálisis en bucle cerrado
 
+> **Estado (2026-12-06 · S038): HECHO** (probado en vivo con Ollama `llama3.2:latest` `REAL_LOCAL`, `fixture` `SIMULATED`, guardrail `400 REJECTED_BY_GUARDRAILS`, PR borrador `#2` en `chaski/fix/cf713799` sin automerge, reanálisis completo por runner local `0a823e04` y escalado `409 FIX_ESCALATED`).
+
 **Avance 2026-12-02 — PARCIAL:** propuestas fixture y adaptador Ollama local opcional,
 límites de contexto/respuesta/diff, rutas restringidas y UI de revisión implementados.
 Sin modelo local comprobado, aplicación del parche, PR o reanálisis. RF13 no cumplido.

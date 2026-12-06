@@ -1,4 +1,5 @@
 import {
+  applyFixProposal,
   applyUnifiedDiffToFiles,
   proposeFix,
   validateFixDiff,
@@ -111,5 +112,22 @@ describe('H10.3 deterministic unified-diff applier and H11.1 Dockerfile updater'
     expect(updated).toContain(`FROM ${digest} AS build`);
     expect(updated).toContain(`\nFROM ${digest}\n`);
     expect(updateDockerfileBaseImage(updated, digest).changed).toBe(false);
+  });
+
+  it('rejects guardrail-violating diffs with HTTP 400 REJECTED_BY_GUARDRAILS in applyFixProposal', async () => {
+    await expect(
+      applyFixProposal(
+        {} as any,
+        dev,
+        { enabled: false },
+        {
+          repositoryId: '11111111-1111-1111-1111-111111111111',
+          baseSha: 'a'.repeat(40),
+          targetBranch: 'main',
+          provider: 'fixture',
+          diff: '--- a/test/app.test.ts\n+++ b/test/app.test.ts\n@@ -1 +1 @@\n-a\n+b\n',
+        },
+      ),
+    ).rejects.toMatchObject({ status: 400, code: 'REJECTED_BY_GUARDRAILS' });
   });
 });

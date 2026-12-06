@@ -1,5 +1,11 @@
 # Bloqueos y requisitos pendientes
 
+## Situación vigente al 2026-12-06 (S038)
+
+- **PR #2 de `mscgh-poc/chaski-demo-items-v2` pendiente de revisión humana:** sigue abierto (`merged: false`, `mergeable_state: blocked`), esperando aprobación y fusión por una persona autorizada conforme a la regla de rama. La IA no autoaprueba ni autofusiona.
+- **Entorno `kind` / PowerShell 7.3+ ausente en este host Windows:** el equipo actual ejecuta Windows PowerShell `5.1.26100.9818` (sin `pwsh 7.3+`) y no tiene instalado `kind.exe` (`chaski/runtime/kind/admin.yaml` ausente). Por ello `chaski:verify` reporta `kind-cluster` como `BLOCKED` de forma explícita y `H08`, `H09` y la cohorte de despliegues `prod-local` de `H13` permanecen `PARCIAL` hasta validar el merge real sobre un host con `pwsh 7.3+` + `kind`.
+- **Resuelto en S038:** runner local habilitado, Ollama `llama3.2:latest` probado en vivo, `gateway-smoke.ps1` reparado con HTTP real, publicación de `chaski-apiops`/`chaski-function` corregida y H06–H07/H10–H12/H14 verificados en este equipo.
+
 H08.3: la demo v2 carece de merges y el trabajador devuelve NO_RELEASE. Para el caso positivo queda revisar y fusionar el PR #2 de la demo v2 siguiendo su protección. Los tests con fixtures no sustituyen esa prueba.
 
 S026 resolvió la falta de protección de la demo v2 y verificó el estado pending. S028 comprobó el hold ligado a un release local de dev. El despliegue tras merge queda para H08.3.

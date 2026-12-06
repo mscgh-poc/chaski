@@ -116,11 +116,43 @@ export async function publishBootstrap(options: {
         'SOURCE_FORBIDDEN',
         'La tarea generada no pertenece a esta operación.',
       );
+    const archetype =
+      typeof manifest.archetype === 'string'
+        ? manifest.archetype
+        : 'microservice';
+    if (!['microservice', 'apiops', 'function'].includes(archetype))
+      throw new BootstrapError(
+        400,
+        'UNSAFE_SOURCE',
+        'Arquetipo no permitido en la fuente generada.',
+      );
     const entries: FileEntry[] = [];
-    // Only filenames present in the trusted skeleton are eligible, never arbitrary workspace files.
+    const readSafeSourceFile = async (file: string) => {
+      const stat = await fs.lstat(path.join(source, file));
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1024 * 1024)
+        throw new BootstrapError(
+          400,
+          'UNSAFE_SOURCE',
+          'Archivo no permitido en el servicio.',
+        );
+      const content = await fs.readFile(path.join(source, file), 'utf8');
+      if (
+        (settings.token && content.includes(settings.token)) ||
+        /(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
+          content,
+        )
+      )
+        throw new BootstrapError(
+          400,
+          'SENSITIVE_SOURCE',
+          'Se detectó una credencial en las fuentes; publicación cancelada.',
+        );
+      return content;
+    };
+    // Only filenames present in the trusted skeleton (plus generated catalog-info.yaml) are eligible.
     async function collect(relative = '') {
       for (const item of await fs.readdir(
-        path.join(root, 'templates/microservice/skeleton', relative),
+        path.join(root, 'templates', archetype, 'skeleton', relative),
         { withFileTypes: true },
       )) {
         if (
@@ -140,25 +172,7 @@ export async function publishBootstrap(options: {
           continue;
         }
         if (!item.isFile() || item.name.startsWith('.env')) continue;
-        const stat = await fs.lstat(path.join(source, file));
-        if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1024 * 1024)
-          throw new BootstrapError(
-            400,
-            'UNSAFE_SOURCE',
-            'Archivo no permitido en el servicio.',
-          );
-        const content = await fs.readFile(path.join(source, file), 'utf8');
-        if (
-          (settings.token && content.includes(settings.token)) ||
-          /(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----)/.test(
-            content,
-          )
-        )
-          throw new BootstrapError(
-            400,
-            'SENSITIVE_SOURCE',
-            'Se detectó una credencial en las fuentes; publicación cancelada.',
-          );
+        const content = await readSafeSourceFile(file);
         entries.push({
           path: file,
           mode: '100644',
@@ -168,6 +182,23 @@ export async function publishBootstrap(options: {
       }
     }
     await collect();
+    if (!entries.some(entry => entry.path === 'catalog-info.yaml')) {
+      let hasCatalogFile = false;
+      try {
+        await fs.lstat(path.join(source, 'catalog-info.yaml'));
+        hasCatalogFile = true;
+      } catch {
+        // Minimal unit fixtures may omit catalog-info.yaml; Scaffolder always generates it.
+      }
+      if (hasCatalogFile) {
+        entries.push({
+          path: 'catalog-info.yaml',
+          mode: '100644',
+          type: 'blob',
+          content: await readSafeSourceFile('catalog-info.yaml'),
+        });
+      }
+    }
     entries.sort((a, b) => a.path.localeCompare(b.path));
     const sourceHash = createHash('sha256')
       .update(JSON.stringify(entries))

@@ -1,5 +1,7 @@
 # H06 · Runner local, análisis reales y quality gate
 
+> **Estado (2026-12-06 · S038): HECHO** (`H06.1–H06.4` revalidados sobre `chaski-demo-cierre-ms`: `TESTS_FAILED` `ac2abb51` → `failure`, `PASSED` `30643b0d` → `success`, 14 reportes nativos; `H06.5` `OMITIDO_POR_PERFIL` por D017/D021).
+
 S026 observó pending → success en el SHA a34322a y verificó el gate obligatorio y una aprobación en la rama principal de la demo v2. El SHA fallido figuró bloqueado. La sonda sigue en borrador con revisión requerida.
 
 ## Actualización del 4 de diciembre de 2026
