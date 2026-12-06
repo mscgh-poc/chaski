@@ -1,4 +1,4 @@
-﻿# Historial de sesiones de implementación
+# Historial de sesiones de implementación
 
 ### S035 · 2026-12-04 · PR de demo listo para probar merge a dev
 
@@ -320,3 +320,17 @@ Mantener una entrada breve y útil para retomar; no copiar logs completos ni tod
 ## Verificación local del 4 de diciembre de 2026
 
 Bloque H11/H12. Pruebas reales de Conftest, Function/Azurite y configuración/rollback de Nginx satisfactorias. Reproducción en PowerShell con los tres scripts de smoke de chaski/scripts documentados en el informe de bloqueantes.
+### S036 · 2026-12-06 · Incorporar avances y preparar cierre
+
+- `main` quedó fast-forward a `7bf99a0`, incorporando 33 commits. Árbol limpio; no se tocaron volúmenes.
+- Se revisaron estados H06–H14 y S025–S035. Sus validaciones se preservan como evidencia histórica, no se afirman reejecutadas aquí.
+- Docker Desktop estaba apagado al comenzar; se inició en la misma sesión y las validaciones posteriores constan en S037. H14 sigue PENDIENTE.
+- Informe H06–H14 actualizado en `bloqueante/RESUMEN_H07_H11.md`, con tareas restantes, dependencia del PR #2 y comandos PowerShell.
+
+
+### S037 · 2026-12-06 · Docker y smokes locales tras integrar main
+
+- Docker Desktop Linux arrancó; imagen Backstage Node 24 reconstruida. PostgreSQL, Keycloak y Backstage saludables; frontend y health backend HTTP 200; volúmenes preservados.
+- Backend: 18 suites pasaron, 78 tests pasaron, 3 omitidos (una suite skipped).
+- Conftest/OPA 13/13; Function HTTP + Azurite Queue procesó un mensaje; APIOps seis checks pasan. Nginx acepta config válida y rechaza la inválida; revisar reporte de exit code PowerShell.
+- No se ejecutó el E2E con merge de PR #2; requiere revisión humana. Actualizado informe de pendientes H06–H14.

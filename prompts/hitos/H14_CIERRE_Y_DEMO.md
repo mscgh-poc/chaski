@@ -32,3 +32,7 @@ Entregables: guía de demo, reporte de pruebas, resultados AS-IS/TO-BE medidos, 
 ## Cierre de cada sesión
 
 Continuar por unidades verificables mientras exista trabajo autorizado e independiente (AGENTS.md vigente). Guardar evidencia de la comprobación y actualizar estado, decisiones y bloqueos. Indicar el siguiente ID concreto. Si una aceptación depende de credenciales o hardware ausentes, marcarla pendiente; no fabricar un resultado ni completar otro hito para ocultar el bloqueo.
+
+## Estado tras incorporar main · 2026-12-06
+
+H14 sigue PENDIENTE. Main contiene S025–S035 (runner/evidencia, kind, recuperación, tres arquetipos y métricas), pero no hay evidencia de esta sesión para el recorrido integral merge→gate del SHA final→dev HEALTHY→QA. Tampoco están completados T27, las tres repeticiones AS-IS/TO-BE ni el ZIP final. El detalle ejecutable está en [el informe de pendientes](../../bloqueante/RESUMEN_H07_H11.md).

@@ -173,3 +173,53 @@ docker compose exec -T -e CI=true backstage node .yarn/releases/yarn-4.13.0.cjs 
 ## Verificación local del 4 de diciembre de 2026
 
 Ejecutados iac-policy-smoke.ps1, function-smoke.ps1 y gateway-smoke.ps1. Se corrigieron la compatibilidad Rego, la firma local de Azurite y la resolución del upstream durante nginx -t sin red. Los pendientes de campañas, Scaffolder y tráfico del Gateway permanecen abiertos.
+
+## H06–H14: avance integrado y plan de cierre (2026-12-06)
+
+`main` local está actualizado a `7bf99a0` (fast-forward de 33 commits); árbol limpio. El compañero integró código y sesiones S025–S035. Docker estaba apagado al iniciar S036; luego se inició y los resultados posteriores constan en “Validación tras reactivar Docker”.
+
+### Trabajo para completar
+
+- H06–H07: levantar Docker, ejecutar suite backend y runner real; validar status requerido sobre SHA de merge y ZIP nativo/recibo desde PostgreSQL.
+- H08–H09: PR #2 de `mscgh-poc/chaski-demo-items-v2` está listo para revisión; después de aprobación humana, comprobar `pipeline.merge`, gate del SHA final, despliegue HEALTHY por digest y preflight/promoción QA. No autoaprobar/fusionar.
+- H10: validar `POST /fix/apply` con OIDC y PR borrador; Ollama real requiere un modelo local instalado, sin servicio pagado.
+- H11: probar campaña secuencial y rotación, confirmando rechazo del valor anterior sin imprimir secretos.
+- H12: conectar los tres templates con catálogo, API Docs, gate y tráfico HTTP; los smokes de Function/Azurite y Nginx están descritos en S035.
+- H13: probar dashboard/export sobre una cohorte real de deployments/promociones; la muestra actual no cubre escenarios completos.
+- H14: T27 desde directorio aislado; `chaski:verify` que resuma checks reales; matriz requisitos/evidencias; tres repeticiones AS-IS y TO-BE comparables; paquete ZIP con hashes, sin `.env`, secretos, volúmenes, `node_modules` ni fuentes upstream innecesarias.
+
+### Qué depende del usuario
+
+1. Docker Desktop ya quedó iniciado y los servicios se comprobaron en S037.
+2. Aprobar revisión independiente y fusionar PR #2 de la demo v2 para habilitar el E2E real a dev. El asistente no debe aprobar ni fusionar por el usuario.
+3. Instalar un modelo Ollama gratuito local solo si requiere validar inferencia real H10. No compartir tokens por chat.
+
+No hace falta contratar servicios. Mantener los volúmenes y no usar `docker compose down -v`.
+
+### Próxima secuencia (Windows PowerShell)
+
+```powershell
+docker compose --env-file .env up -d --build
+docker compose ps
+docker compose exec -T -e CI=true backstage node .yarn/releases/yarn-4.13.0.cjs --cwd plugins/chaski-backend backstage-cli package test --runInBand --watch=false
+& ./chaski/scripts/iac-policy-smoke.ps1
+& ./chaski/scripts/function-smoke.ps1
+& ./chaski/scripts/gateway-smoke.ps1
+```
+
+`chaski:doctor` verifica prerequisitos de arranque, no sustituye el verificador de aceptación H14 que aún falta. H14 permanece PENDIENTE hasta reproducir la matriz y T27; los hitos PARCIAL no se elevan solo por tener implementación.
+
+## Validación tras reactivar Docker · 2026-12-06
+
+Docker Desktop Linux está disponible. `docker compose --env-file .env up -d --build` reconstruyó Backstage sobre Node 24 y preservó PostgreSQL/Keycloak. Los tres servicios quedaron saludables; frontend y health backend respondieron HTTP 200.
+
+- Suite backend completa: 18 suites pasaron, 78 tests aprobados y 3 omitidos; una suite se reporta como skipped por el runner.
+- H11.3 Conftest/OPA: 13 controles pasaron; manifiesto sano aceptado y manifiesto inseguro rechazado.
+- H12.1: Function HTTP recibió un mensaje real de Azurite Queue y lo procesó una vez; smokes crearon y retiraron sus contenedores/red efímeros.
+- H12.2: seis checks pasan (Spectral base/revisión, compatibilidad oasdiff, breaking change rechazado, ejemplo inválido rechazado y 2 pruebas HTTP/política).
+- H12.3: nginx -t de config válida pasó; config inválida fue rechazada (línea `server` fuera de contexto). La salida de diagnóstico de Docker aparece como NativeCommandError en PowerShell, aunque el smoke siguió al control siguiente; revisar exit code del script al repetir.
+- Backstage quedó saludable después de los smokes. No se ejecutó E2E GitHub merge→dev porque depende de revisión humana del PR #2.
+
+Esto verifica unidades separadas, no cierra por sí solo H06–H14. El resto de tareas y lo que depende del usuario permanece en la sección anterior.
+
+Actualización adicional: se reprodujo el error PowerShell en `gateway-smoke.ps1`: Windows PowerShell convierte stderr de `docker run` (esperado al validar config inválida) en NativeCommandError antes de evaluar `$LASTEXITCODE`. El ajuste inicial a `$PSNativeCommandUseErrorActionPreference = $false` no basta en este host; el smoke aún aborta en ese paso. Pendiente capturar stderr sin invocar el tratamiento de errores nativos (por ejemplo, wrapper `cmd.exe /c` con argumentos estáticos o `Start-Process` y código de salida explícito), luego repetir y verificar rollback. No se marca H12.3 cerrado por este intento.
