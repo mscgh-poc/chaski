@@ -61,7 +61,7 @@ export async function runT27() {
     const example = await fs.readFile(path.join(checkoutDir, '.env.example'), 'utf8');
     await fs.writeFile(
       path.join(checkoutDir, '.env'),
-      example.replaceAll('replace-me-before-start', 't27-ephemeral-validation-only'),
+      `${example.replaceAll('replace-me-before-start', 't27-ephemeral-validation-only')}\nKEYCLOAK_ADMIN_USERNAME=t27-admin\nKEYCLOAK_ADMIN_PASSWORD=t27-ephemeral-only\n`,
     );
 
     steps.push(
