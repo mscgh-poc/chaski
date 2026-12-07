@@ -24,7 +24,15 @@ import {
 } from './metrics';
 import { publishBootstrap } from './publish';
 import { claimDevDeployment, updateDevDeployment } from './devDeployment';
-import { qaPromotionPreflight } from './qaPromotion';
+import {
+  approvePromotion,
+  completePromotion,
+  listDastRuns,
+  listPromotions,
+  qaPromotionPreflight,
+  recordDastRun,
+  requestPromotion,
+} from './qaPromotion';
 import { readDevHealth } from './devHealth';
 import { githubPreflight, GithubSettings } from './github';
 import { listRepositories, repositoryProtection } from './repositories';
@@ -699,7 +707,51 @@ export async function createRouter({
   router.get(
     '/deployments/qa/:id/preflight',
     respond(async req =>
-      qaPromotionPreflight(database, await identify(req), req.params.id, evidenceRoot),
+      qaPromotionPreflight(
+        database,
+        await identify(req),
+        req.params.id,
+        evidenceRoot,
+        typeof req.query.configDigest === 'string'
+          ? req.query.configDigest
+          : undefined,
+      ),
+    ),
+  );
+  router.get(
+    '/dast/runs',
+    respond(async req => ({
+      items: await listDastRuns(database, await identify(req)),
+    })),
+  );
+  router.post(
+    '/dast/runs',
+    respond(async req =>
+      recordDastRun(database, await identify(req), req.body),
+    ),
+  );
+  router.get(
+    '/promotions',
+    respond(async req => ({
+      items: await listPromotions(database, await identify(req)),
+    })),
+  );
+  router.post(
+    '/promotions',
+    respond(async req =>
+      requestPromotion(database, await identify(req), req.body, evidenceRoot),
+    ),
+  );
+  router.post(
+    '/promotions/:id/approve',
+    respond(async req =>
+      approvePromotion(database, await identify(req), req.params.id, req.body),
+    ),
+  );
+  router.post(
+    '/promotions/:id/complete',
+    respond(async req =>
+      completePromotion(database, await identify(req), req.params.id, req.body),
     ),
   );
   router.post(

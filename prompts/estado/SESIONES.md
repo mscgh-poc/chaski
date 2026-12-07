@@ -1,5 +1,20 @@
 # Historial de sesiones de implementación
 
+### S039 · 2026-12-07 · Cierre integral H08, H09, H13 y H14 con `kind` y OWASP ZAP reales
+
+- **Implementación H09.1, H09.2 y enlace H13:**
+  - Migración `20261214000000_dast_and_promotions.js`: tablas `dast_run` y `real_promotion` (compatibles con PostgreSQL y SQLite).
+  - `plugins/chaski-backend/src/qaPromotion.ts` y `router.ts`: registro auditado de corridas OWASP ZAP reales (`POST/GET /dast/runs`), preflight QA validado contra `dast_run` PASS + `policyDigest` + `configDigest` (invalidación al cambiar `configDigest`), y flujo de promociones reales `dev → qa → prod-local` (`POST/GET /promotions`, `POST /promotions/:id/approve` con identidad `approver` distinta, expiración y vinculación exacta al sujeto, `POST /promotions/:id/complete`).
+  - `plugins/chaski-backend/src/metrics.ts`: lectura de despliegues reales `REAL_LOCAL` desde `dev_deployment` y `real_promotion` manteniendo aislamiento estricto frente a `SIMULATED`.
+  - Scripts operativos: `chaski/scripts/zap-dast.ps1` (OWASP ZAP `2.16.1` fijado por digest `sha256:7840969c…` en red Docker `--internal`, Baseline + API Scan + `-NegativeFixture`), `chaski/scripts/kind-promote.ps1` (promoción real por digest sin reconstruir hacia `chaski-qa` y `chaski-prod-local` en `kind`) y `chaski/scripts/h09-promote-e2e.mjs`.
+  - Pruebas unitarias en Docker: `qaPromotion.test.ts`, `devDeployment.test.ts` y `metrics.test.ts` (**3/3 suites, 12/12 pruebas PASS**).
+- **Verificación E2E en vivo (`kind-chaski-lab` + `pwsh 7.7.0`):**
+  - **H08.3:** tras fusionar el PR #2 de `mscgh-poc/chaski-demo-items-v2` (`cf68a2e000144abb9d4d2bd2dfa29bc1a9123f70`), el runner local completó `pipeline.merge` (`753ea22c-c412-4864-922e-dc3e99e7128b`, 6/6 tests, 100 % cobertura, 0 HIGH/CRITICAL, 14 artefactos nativos, digest `sha256:94ee5c45…`) y `dev-deployment.mjs` desplegó `chaski-dev` en `HEALTHY` (commit GitOps `67a9c652…`).
+  - **H09.1:** `zap-dast.ps1` sobre el digest fusionado `sha256:94ee5c45…` completó Baseline + API Scan en `PASS` (`high: 0, medium: 0, low: 0, info: 1`, SHA-256 `94b42b5a…`) y el caso negativo (`-NegativeFixture`) en `FAIL` (`medium: 2, low: 1`, SHA-256 `85697efb…`).
+  - **H09.2:** `h09-promote-e2e.mjs` verificó bloqueo `viewer` (`403`/`404`), invalidación por cambio de `configDigest`, despliegue por digest en `chaski-qa` (`HEALTHY`, commit `446de220…`), bloqueo de autoaprobación (`403`) y `SUBJECT_MISMATCH` (`409`), aprobación por `approver` y despliegue por digest en `chaski-prod-local` (`HEALTHY`, commit `82db71c7…`). Evidencia en `chaski/evidence/dev-sessions/H09-H13-live/checks.json`.
+  - **H13:** `GET /metrics` y `GET /metrics/export?format=csv` sobre `prod-local` (`REAL_LOCAL`) devolvieron `OK` (`deploymentFrequency: 0.1429`, `leadTime: 0.34 min`, `changeFailureRate: 0%`, `SIMULATED` aislado).
+  - **H14:** revalidado `chaski:verify --require-kind` con `kind-cluster` en `PASS` y regenerado `chaski:evidence:package`.
+
 ### S038 · 2026-12-06 · Cierre de validaciones H06–H07, H10–H12 y entregables H14
 
 - **Correcciones de código y scripts:**

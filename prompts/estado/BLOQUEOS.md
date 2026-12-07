@@ -1,6 +1,13 @@
 # Bloqueos y requisitos pendientes
 
-## Situación vigente al 2026-12-06 (S038)
+## Situación vigente al 2026-12-07 (S039)
+
+- **Sin bloqueos activos:** todos los hitos `H00–H14` (`H06.5` `OMITIDO_POR_PERFIL` por D017/D021) están cerrados en estado `HECHO`.
+- **Resuelto en S039:**
+  - PR #2 de `mscgh-poc/chaski-demo-items-v2` fusionado por el usuario (`cf68a2e000144abb9d4d2bd2dfa29bc1a9123f70`). *(Nota honesta de laboratorio: al operar con una única cuenta GitHub `lightbluedev05` en la demo, la fusión la realizó el administrador del repositorio.)*
+  - Instalado PowerShell `7.7.0` (`pwsh`) en el host con `kind-chaski-lab`, ejecutado el cierre E2E real `merge → dev HEALTHY → OWASP ZAP Baseline+API Scan PASS → qa HEALTHY → aprobación distinta approver → prod-local HEALTHY → métricas H13 OK` y `chaski:verify --require-kind`.
+
+## Situación histórica al 2026-12-06 (S038)
 
 - **PR #2 de `mscgh-poc/chaski-demo-items-v2` pendiente de revisión humana:** sigue abierto (`merged: false`, `mergeable_state: blocked`), esperando aprobación y fusión por una persona autorizada conforme a la regla de rama. La IA no autoaprueba ni autofusiona.
 - **Entorno `kind` / PowerShell 7.3+ ausente en este host Windows:** el equipo actual ejecuta Windows PowerShell `5.1.26100.9818` (sin `pwsh 7.3+`) y no tiene instalado `kind.exe` (`chaski/runtime/kind/admin.yaml` ausente). Por ello `chaski:verify` reporta `kind-cluster` como `BLOCKED` de forma explícita y `H08`, `H09` y la cohorte de despliegues `prod-local` de `H13` permanecen `PARCIAL` hasta validar el merge real sobre un host con `pwsh 7.3+` + `kind`.

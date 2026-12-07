@@ -100,3 +100,20 @@ S033 consultó con OIDC el job `b0c185ac-fb08-4ca4-bb1a-1ace6ba91d9f` de la sond
 El [PR #2 de la demo v2](https://github.com/mscgh-poc/chaski-demo-items-v2/pull/2) contiene el encabezado, sus pruebas y los parches del runtime. Su rama es `fix/nosniff-demo`. El SHA `a3d4a40` pasó el gate real, el ZIP se verificó y GitHub indica que el PR está listo y requiere revisión. La rama principal de la demo mantiene el gate obligatorio y la revisión independiente.
 
 Con el runner y el trabajador de dev en marcha según esta guía, un revisor independiente puede aprobar y fusionar el PR cuando GitHub confirme todos los requisitos. Después, comprobar en Eventos y trabajos un `pipeline.merge` sobre el SHA resultante de `main`. Para cerrar la prueba, ese mismo SHA debe aparecer en el despliegue HEALTHY y coincidir con el GitOps observado y el digest del pod. El PASS del SHA del PR sirve para revisarlo. El SHA resultante se evalúa por separado.
+
+## DAST real (OWASP ZAP) y promoción a `qa` / `prod-local` (S039)
+
+Con PowerShell 7.3+ (`pwsh`) y el clúster `kind-chaski-lab` activos:
+
+```powershell
+# 1. Ejecutar OWASP ZAP 2.16.1 (Baseline + API Scan) en red Docker interna aislada
+pwsh -NoProfile -File chaski/scripts/zap-dast.ps1 -Image chaski-local/chaski-demo-items-v2:<sha12> -ExpectedDigest <sha256:...>
+
+# 2. Comprobar detección negativa controlada (-NegativeFixture devuelve FAIL)
+pwsh -NoProfile -File chaski/scripts/zap-dast.ps1 -Image chaski-local/chaski-demo-items-v2:<sha12> -NegativeFixture
+
+# 3. Ejecutar el flujo completo OIDC + PostgreSQL + kind (DAST -> qa -> aprobación approver -> prod-local -> métricas H13)
+node chaski/scripts/h09-promote-e2e.mjs --job <jobId> --sha <sha40> --digest <sha256:...> --policy-digest <policyHex64> --image chaski-local/chaski-demo-items-v2:<sha12> --dast-report <dast-summary.json> --dast-sha256 <reportSha256>
+```
+
+En S039 se verificó en vivo el merge del PR #2 (`cf68a2e0`), el job `pipeline.merge` `753ea22c` (`PASS`, digest `sha256:94ee5c45…`), `chaski-dev` `HEALTHY` (`67a9c652`), OWASP ZAP Baseline+API `PASS` (`94b42b5a…`) y negativo `FAIL` (`85697efb…`), `chaski-qa` `HEALTHY` (`446de220`) y `chaski-prod-local` `HEALTHY` (`82db71c7`) tras aprobación de identidad distinta `approver`.
