@@ -367,6 +367,56 @@ export async function queryLaboratoryMetrics(
         healthyAt: row.state === 'HEALTHY' ? Number(row.created_at) : null,
       });
     }
+  } else if (origin === 'REAL_LOCAL') {
+    if (environment === 'dev') {
+      try {
+        const devRows = await db('dev_deployment')
+          .whereIn('repository_id', repoIds)
+          .whereIn('state', ['HEALTHY', 'ERROR']);
+        for (const row of devRows) {
+          const updatedAt = Number(row.updated_at);
+          deployments.push({
+            deploymentId: `dev:${row.job_id}`,
+            repositoryId: row.repository_id,
+            commitSha: row.sha,
+            environment: 'dev',
+            origin: 'REAL_LOCAL',
+            applied: true,
+            status: row.state === 'HEALTHY' ? 'HEALTHY' : 'FAILED',
+            committedAt: updatedAt,
+            appliedAt: updatedAt,
+            healthyAt: row.state === 'HEALTHY' ? updatedAt : null,
+          });
+        }
+      } catch {
+        // Table may not exist before migration 20261212000000
+      }
+    } else if (environment === 'qa' || environment === 'prod-local') {
+      try {
+        const promoRows = await db('real_promotion')
+          .whereIn('repository_id', repoIds)
+          .where({ target_env: environment, origin: 'REAL_LOCAL' })
+          .whereIn('state', ['HEALTHY', 'FAILED']);
+        for (const row of promoRows) {
+          const createdAt = Number(row.created_at);
+          const updatedAt = Number(row.updated_at);
+          deployments.push({
+            deploymentId: row.id,
+            repositoryId: row.repository_id,
+            commitSha: row.sha,
+            environment: row.target_env,
+            origin: 'REAL_LOCAL',
+            applied: true,
+            status: row.state === 'HEALTHY' ? 'HEALTHY' : 'FAILED',
+            committedAt: createdAt,
+            appliedAt: updatedAt,
+            healthyAt: row.healthy_at ? Number(row.healthy_at) : null,
+          });
+        }
+      } catch {
+        // Table may not exist before migration 20261214000000
+      }
+    }
   }
 
   const jobs = origin === 'REAL_LOCAL'

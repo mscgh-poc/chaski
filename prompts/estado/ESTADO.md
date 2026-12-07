@@ -1,8 +1,8 @@
 # Estado persistente de implementación
 
-**Vigente el 6 de diciembre de 2026 (S038).** Rama `fix/gateway-smoke-y-validaciones` sobre `ee9c58b`. Completadas las validaciones en vivo e independientes de H06–H07, H10, H11, H12 y H14; H08–H09 y la cohorte de despliegues `prod-local` de H13 quedan `PARCIAL` por revisión humana pendiente en PR #2 de `mscgh-poc/chaski-demo-items-v2` y ausencia de `pwsh 7.3+`/`kind` en este host Windows.
+**Vigente el 7 de diciembre de 2026 (S039).** Rama `feat/h09-dast-promocion-real` sobre `eef80e7`. **Todos los hitos H00–H14 están `HECHO`** (`H06.5` queda `OMITIDO_POR_PERFIL` por D017/D021). Se cerró en vivo el recorrido completo `merge PR #2 (cf68a2e0) → pipeline.merge PASS → chaski-dev HEALTHY → OWASP ZAP Baseline+API Scan PASS (y negativo FAIL) → chaski-qa HEALTHY → aprobación distinta approver → chaski-prod-local HEALTHY → métricas reales H13 OK` sobre `kind-chaski-lab` con `pwsh 7.7.0`.
 
-**Próxima continuación.** Revisión independiente y fusión humana del PR #2 de `mscgh-poc/chaski-demo-items-v2` (aún abierto), seguida de ejecución `kind`/`pwsh 7.3+` para cerrar el recorrido merge→dev HEALTHY→DAST/promoción QA (H08–H09) y alimentar la cohorte de despliegues `prod-local` de H13.
+**Próxima continuación.** Fusionar el PR de `feat/h09-dast-promocion-real` a `main` y entregar el paquete ZIP reproducible (`chaski:evidence:package`).
 
 ## Tablero de hitos
 
@@ -16,13 +16,13 @@
 | H05 | HECHO | Outbox/jobs/leases/DLQ, poller y vista; PR real abierto/actualizado/cerrado tras caída, concurrencia PostgreSQL (S012); smoke de main (S010b) |
 | H06 | HECHO | H06.1–H06.4 verificados en vivo en S025–S026 y revalidados en S038 sobre `chaski-demo-cierre-ms` (`TESTS_FAILED` `ac2abb51` → status `failure`, `PASSED` `30643b0d` → status `success`, 14 reportes nativos); H06.5 `OMITIDO_POR_PERFIL` por D017/D021 |
 | H07 | HECHO | ZIPs `REAL_LOCAL` determinísticos con reportes nativos, verificación externa antes/después de reiniciar PostgreSQL y Backstage (`verify-runner-run.mjs`), hold idempotente, auditoría encadenada y bloqueo `viewer` 404 (T11–T12, S038) |
-| H08 | PARCIAL | H08.1–H08.2 comprobados en kind y Git local (S027–S029); falta fusión humana del PR #2 en `chaski-demo-items-v2` y host con `pwsh 7.3+`/`kind` para recorrido completo hasta HEALTHY |
-| H09 | PARCIAL | Recuperación local (S030), revisión HTTP pasiva (S031–S032), `qa/preflight` (S033/S038) y flujo `SIMULATED` (`delivery-smoke.mjs`) verificados; falta promoción QA real en `kind` |
+| H08 | HECHO | H08.1–H08.3 cerrados en vivo en S039: merge PR #2 de `chaski-demo-items-v2` (`cf68a2e0`), job `pipeline.merge` `753ea22c` PASS (14 reportes nativos, digest `sha256:94ee5c45…`), GitOps commit `67a9c652` y `chaski-dev` `HEALTHY` en `kind-chaski-lab` |
+| H09 | HECHO | H09.1 OWASP ZAP 2.16.1 real fijado por digest (`zap-dast.ps1`): Baseline+API Scan `PASS` (`94b42b5a…`) y negativo `FAIL` (`85697efb…`); H09.2 promociones reales por digest en `kind` (`qa` `446de220`, aprobación distinta `approver`, `prod-local` `82db71c7`, `HEALTHY`, invalidación por `configDigest` y `403`/`409` verificados); H09.3 recuperación 14,5 s e incidentes en portal (S030/S034/S039) |
 | H10 | HECHO | Propuesta real Ollama (`llama3.2:latest`, `REAL_LOCAL`), etiqueta `fixture` (`SIMULATED`), guardrails `400 REJECTED_BY_GUARDRAILS`, aplicación en rama `chaski/fix/cf713799` + PR borrador #2 sin automerge, reanálisis por runner local y escalado `409 FIX_ESCALATED` (T19–T21, S038) |
 | H11 | HECHO | Campaña secuencial (`concurrency=1`) sobre 2 repos (`chaski-demo-cierre-ms` y `chaski-demo-items-free`) + replay idempotente + caso parcial T22; rotación local `chaski/runtime/secrets/` v1→v3 con nueva aceptada/anterior rechazada sin exponer valores (T23); Conftest/OPA 13/13 (T24, S038) |
 | H12 | HECHO | Tres templates Scaffolder publicados en GitHub y registrados en catálogo (`API` OpenAPI en `chaski-demo-cierre-api` y `function` en `chaski-demo-cierre-fn` tras corregir `publish.ts`), `NOT_APPLICABLE` con razón en `gate.ts`, Azurite Queue (`function-smoke.ps1`), Spectral/oasdiff 6/6 (`apiops-smoke.ps1`) y Nginx Gateway con tráfico HTTP `/v1/`, `/v2/` y rollback (`gateway-smoke.ps1`, T25, S038) |
-| H13 | PARCIAL | Motor trazable (`metrics.ts`), API `GET /metrics` y `GET /metrics/export` (CSV/JSON), aislamiento `REAL_LOCAL`/`SIMULATED`, `NO_DATA` sin inventar 0%, `pipelineMedianSeconds: 62.7` vivo en S038 y T26 (2/2); falta cohorte de despliegues `prod-local` reales tras H08/H09 |
-| H14 | HECHO | Orquestador honesto `chaski:verify` (`verify.mjs` + `verify.test.mjs`), T27 en clon limpio aislado, benchmark AS-IS vs TO-BE (3 repeticiones), guía final + matriz RF/RNF (`chaski/docs/entrega-final.md`) y paquete ZIP reproducible sin secretos (`chaski:evidence:package`, S038) |
+| H13 | HECHO | Motor trazable (`metrics.ts`) conectado a despliegues reales (`dev_deployment` y `real_promotion`), API `GET /metrics` y `GET /metrics/export` (CSV/JSON), aislamiento `REAL_LOCAL`/`SIMULATED`, cohorte real `prod-local` viva en S039 (`deploymentFrequency: 0.1429`, `leadTime: 0.34 min`, `changeFailureRate: 0%`) y T26 |
+| H14 | HECHO | Orquestador honesto `chaski:verify --require-kind` con `kind-cluster` en `PASS`, T27 en clon limpio aislado, benchmark AS-IS vs TO-BE (3 repeticiones), guía final + matriz RF/RNF (`chaski/docs/entrega-final.md`) y paquete ZIP reproducible sin secretos (`chaski:evidence:package`, S038–S039) |
 
 ## Historial de sesiones anteriores a S025
 

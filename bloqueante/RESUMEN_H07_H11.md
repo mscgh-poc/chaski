@@ -1,5 +1,13 @@
 # Bloqueos encontrados y trabajo pendiente · H07–H12
 
+## Actualización del 7 de diciembre de 2026 (S039 · Cierre total H08, H09, H13 y H14)
+
+- **Resuelto y cerrado en vivo en `kind-chaski-lab` con `pwsh 7.7.0`:**
+  - **H08.3 (`HECHO`):** fusionado PR #2 de `mscgh-poc/chaski-demo-items-v2` (`cf68a2e0`), runner local `pipeline.merge` `753ea22c` `PASS` (14 artefactos nativos, digest `sha256:94ee5c45…`), `dev-deployment.mjs` confirmó `chaski-dev` `HEALTHY` (GitOps `67a9c652`).
+  - **H09.1–H09.2 (`HECHO`):** implementado `dast_run` + `real_promotion` (migración `20261214000000_dast_and_promotions.js`), `zap-dast.ps1` (OWASP ZAP 2.16.1 fijado por digest `sha256:7840969c…`, Baseline+API Scan `PASS` `94b42b5a…` y negativo `FAIL` `85697efb…`), `kind-promote.ps1` y `h09-promote-e2e.mjs` verificando promoción por digest en `chaski-qa` (`446de220`, `HEALTHY`), bloqueo de autoaprobación/mismatch (`403`/`409`), aprobación distinta `approver` y `chaski-prod-local` (`82db71c7`, `HEALTHY`).
+  - **H13 (`HECHO`):** `metrics.ts` enlazado a `dev_deployment` y `real_promotion`; `GET /metrics` y exportación CSV sobre `prod-local` (`REAL_LOCAL`) devuelven `OK` (`deploymentFrequency: 0.1429`, `leadTime: 0.34 min`, `changeFailureRate: 0%`) manteniendo `SIMULATED` aislado.
+  - **Sin bloqueos vigentes.**
+
 ## Actualización del 6 de diciembre de 2026 (S038)
 
 ### Implementación completada por la IA en S038

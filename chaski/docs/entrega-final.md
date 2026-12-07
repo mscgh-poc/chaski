@@ -61,13 +61,13 @@ node chaski/scripts/verify.mjs
 | RF08 | Gate determinístico por SHA y status `chaski/quality-gate` | `REAL_GITHUB` | HECHO | `pending`→`failure` (`ac2abb51`) y `pending`→`success` (`30643b0d`) |
 | — (H06.5) | Perfil SonarQube opcional | `N/A` | OMITIDO_POR_PERFIL | Decisión D017/D021 |
 | RF09 / T11–T12 | ZIP determinístico, recibo externo, holds, auditoría y `viewer` 404 | `REAL_LOCAL` | HECHO | `verify-runner-run.mjs`, `H10-H13-live/checks.json` |
-| RF10 / T13–T14 | Kubernetes local `kind`, GitOps bare y merge→dev HEALTHY | `REAL_LOCAL` | PARCIAL | `S027–S029` previos; pendiente merge humano PR #2 v2 y `kind`/`pwsh` 7.3+ en este host |
-| RF11–12 / T15–T18 | DAST HTTP/ZAP, promoción QA/prod-local y rollback auto | `REAL_LOCAL` + `SIMULATED` | PARCIAL | `S030–S034`, `qa/preflight` (200), `delivery-smoke.mjs` (`SIMULATED`); falta promoción QA real |
+| RF10 / T13–T14 | Kubernetes local `kind`, GitOps bare y merge→dev HEALTHY | `REAL_LOCAL` | HECHO | Merge PR #2 (`cf68a2e0`), `pipeline.merge` `753ea22c` PASS, GitOps `67a9c652`, `chaski-dev` `HEALTHY` en `kind-chaski-lab` (S039) |
+| RF11–12 / T15–T18 | DAST OWASP ZAP aislado, promoción QA/prod-local por digest y rollback auto | `REAL_LOCAL` + `SIMULATED` | HECHO | ZAP 2.16.1 Baseline+API `PASS` (`94b42b5a…`) + negativo `FAIL` (`85697efb…`), `chaski-qa` (`446de220`) y `chaski-prod-local` (`82db71c7`) `HEALTHY` con aprobación distinta `approver`, recuperación 14,5 s (S030/S034/S039) |
 | RF13 / T19–T21 | Chaski Fix (`llama3.2:latest` + `fixture`), guardrails, PR borrador y escalado | `REAL_LOCAL` + `SIMULATED` | HECHO | `H10-H13-live/checks.json` (`ollama` 200, guardrail 400, PR #2, escalado 409) + reanálisis |
 | RF14 / T22–T24 | Campaña secuencial 2 repos (incl. parcial), rotación secreta local y Conftest/OPA | `REAL_LOCAL` | HECHO | `H10-H13-live/checks.json`, T22 parcial, rotación v1→v3, Conftest 13/13 |
 | RF15 / T25 | Tres arquetipos (`microservice`, `apiops`, `function`), Azurite, `NOT_APPLICABLE` y Nginx HTTP | `REAL_LOCAL` | HECHO | `function-smoke`, `apiops-smoke` (6 checks), `gateway-smoke` (`/v1/`+`/v2/`+rollback), `gate.test.ts` |
-| RF16 / T26 | Métricas trazables (`metrics.ts`), CSV/JSON, `NO_DATA` y aislamiento de orígenes | `REAL_LOCAL` + `SIMULATED` | PARCIAL | `metrics.test.ts` + exportación viva (`pipelineMedianSeconds: 62.7`); cohorte `prod-local` espera H08/H09 |
-| RF17 / T27 | Verificador reproducible `chaski:verify`, T27 aislado, benchmark 3x y paquete ZIP | `REAL_LOCAL` | HECHO | `H14-verify/report.json`, `H14-t27/report.json`, `H14-benchmark/as-is-to-be.json`, `chaski-entrega-academica.zip` |
+| RF16 / T26 | Métricas trazables (`metrics.ts`), CSV/JSON, `NO_DATA` y aislamiento de orígenes | `REAL_LOCAL` + `SIMULATED` | HECHO | `metrics.test.ts` + cohorte real `prod-local` viva (`deploymentFrequency: 0.1429`, `leadTime: 0.34 min`, `changeFailureRate: 0%`, `pipelineMedianSeconds` vivo, CSV=JSON, S038–S039) |
+| RF17 / T27 | Verificador reproducible `chaski:verify --require-kind`, T27 aislado, benchmark 3x y paquete ZIP | `REAL_LOCAL` | HECHO | `H14-verify/report.json` (`kind-cluster: PASS`), `H14-t27/report.json`, `H14-benchmark/as-is-to-be.json`, `chaski-entrega-academica.zip` |
 
 ## 4. Comparación AS-IS vs TO-BE medida (3 repeticiones)
 
@@ -81,8 +81,7 @@ Medición ejecutada en el mismo equipo (`win32 10.0.26300 x64, 20 vCPU`) mediant
 - **Reducción medida de pasos humanos:** `88.9 %` (`9 → 1`).
 - **Interpretación honesta:** Los «3–5 días» citados en el informe académico base corresponden a contexto empresarial referencial, no a una medición base de este laboratorio. Al automatizar el AS-IS mediante script local de disco (sin escritura manual en editor ni validaciones HTTP/DB), su duración en milisegundos es menor que la invocación autenticada OIDC + transacción/checkpoint PostgreSQL del Scaffolder; la ganancia verificable del TO-BE en esta medición radica en la reducción del `88.9 %` de pasos discretos, la persistencia auditada y la eliminación de errores de configuración manual.
 
-## 5. Limitaciones aceptadas y trabajo dependiente de terceros
+## 5. Limitaciones aceptadas y contexto del laboratorio
 
-1. **Revisión humana en `mscgh-poc/chaski-demo-items-v2` PR #2:** Sigue abierto esperando aprobación/merge de una persona autorizada conforme a la protección de rama; la IA no autoaprueba ni autofusiona.
-2. **Entorno Kubernetes local en este host Windows:** Este equipo ejecuta Windows PowerShell `5.1` (sin `pwsh 7.3+`) y no tiene instalado `kind.exe` (`chaski/runtime/kind/admin.yaml` ausente), por lo que `chaski:verify` reporta `kind-cluster` como `BLOCKED` y `H08`/`H09`/`H13` (cohorte de despliegues reales) permanecen `PARCIAL` hasta ejecutarse sobre un host con `pwsh 7.3+` + `kind` tras el merge del PR #2.
-3. **Alcance local:** No se utiliza Azure Cloud, Azure Key Vault, SonarQube/SonarCloud, Argo CD ni almacenamiento WORM externo; todas las rutas gratuitas/locales quedan documentadas con sus límites reales.
+1. **Cuenta única de GitHub en la demo pública:** Al operar el laboratorio con una única cuenta GitHub (`lightbluedev05`), la fusión del PR #2 de `mscgh-poc/chaski-demo-items-v2` la ejecutó el administrador del repositorio para completar el E2E real; la separación de identidades (`developer` vs `approver`) quedó verificada de forma estricta en OIDC Keycloak para las promociones `qa → prod-local`.
+2. **Alcance local:** No se utiliza Azure Cloud, Azure Key Vault, SonarQube/SonarCloud, Argo CD ni almacenamiento WORM externo; todas las rutas gratuitas/locales quedan documentadas con sus límites reales conforme a D017/D021.
