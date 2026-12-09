@@ -17,6 +17,7 @@ const labels: Record<string, string> = {
   qa: 'Promover demo a QA',
   'request-production': 'Solicitar aprobación demo',
 };
+
 function actions(row: any): string[] {
   if (row.state === 'REQUESTED') return ['reconcile'];
   if (row.state === 'AWAITING_APPROVAL') return ['approve'];
@@ -37,6 +38,7 @@ export function DeliveryDemoPanel() {
   const [message, setMessage] = useState('');
   const [selected, select] = useState('');
   const [busy, setBusy] = useState(false);
+
   const { value, error } = useAsync(async () => {
     const base = await discovery.getBaseUrl('chaski');
     const [runs, deliveries] = await Promise.all([
@@ -51,6 +53,7 @@ export function DeliveryDemoPanel() {
       items: (await deliveries.json()).items,
     };
   }, [api, discovery, revision]);
+
   async function act(row?: any, action?: string) {
     setBusy(true);
     try {
@@ -84,46 +87,95 @@ export function DeliveryDemoPanel() {
       setBusy(false);
     }
   }
+
   return (
-    <section aria-labelledby="delivery-title">
-      <h2 id="delivery-title">Entregas y recuperación · SIMULATED</h2>
-      <p>
-        Demo persistente de promociones, aprobación y fallos. No ejecuta
-        Kubernetes, ZAP ni despliegues reales.
-      </p>
-      {error && <p>No se pudieron cargar las entregas.</p>}
-      <label>
-        Fuente simulada aprobada{' '}
-        <select value={selected} onChange={e => select(e.target.value)}>
-          <option value="">Selecciona evidencia</option>
-          {value?.runs.map((r: any) => (
-            <option key={r.id} value={r.id}>
-              {r.id.slice(0, 8)} · PASS SIMULATED
-            </option>
-          ))}
-        </select>
-      </label>{' '}
-      <button disabled={busy || !selected} onClick={() => act()}>
-        Crear entrega demo
-      </button>
-      <p role="status">{message}</p>
-      <ul>
-        {value?.items.map((row: any) => (
-          <li key={row.id}>
-            SIMULATED · {row.id.slice(0, 8)} · {row.environment} · {row.state} ·
-            DAST {row.dast}{' '}
-            {actions(row).map(action => (
-              <button
-                key={action}
-                disabled={busy}
-                onClick={() => act(row, action)}
-              >
-                {labels[action]} · SIMULATED
-              </button>
+    <section
+      className="chaski-panel chaski-panel--sandbox"
+      aria-labelledby="delivery-title"
+    >
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="delivery-title">Entregas y recuperación · SIMULATED</h2>
+          <p className="chaski-panel-subtitle">
+            Ensayo persistente de promociones, aprobaciones y fallos sin
+            modificar entornos Kubernetes reales.
+          </p>
+        </div>
+        <span className="chaski-badge chaski-badge--sim">SIMULATED</span>
+      </div>
+
+      {error && (
+        <p className="chaski-alert chaski-alert--danger" role="alert">
+          No se pudieron cargar las entregas simuladas.
+        </p>
+      )}
+
+      <div className="chaski-form-row">
+        <label className="chaski-field chaski-field--grow">
+          <span className="chaski-field-label">Fuente simulada aprobada</span>
+          <select
+            className="chaski-select"
+            value={selected}
+            onChange={e => select(e.target.value)}
+          >
+            <option value="">Selecciona evidencia</option>
+            {value?.runs.map((r: any) => (
+              <option key={r.id} value={r.id}>
+                {r.id.slice(0, 8)} · PASS SIMULATED
+              </option>
             ))}
-          </li>
-        ))}
-      </ul>
+          </select>
+        </label>
+        <button
+          type="button"
+          className="chaski-btn"
+          disabled={busy || !selected}
+          onClick={() => act()}
+        >
+          Crear entrega demo
+        </button>
+      </div>
+      {!selected && (
+        <p className="chaski-field-hint">
+          Selecciona una evidencia simulada con estado PASS para crear un
+          escenario de entrega.
+        </p>
+      )}
+
+      {message && (
+        <p role="status" className="chaski-alert">
+          {message}
+        </p>
+      )}
+
+      {Boolean(value?.items.length) && (
+        <ul className="chaski-list">
+          {value?.items.map((row: any) => (
+            <li key={row.id} className="chaski-list-item">
+              <div className="chaski-list-main">
+                <span className="chaski-badge chaski-badge--sim">SIMULATED</span>
+                <code className="chaski-code">{row.id.slice(0, 8)}</code>
+                <span>{row.environment}</span>
+                <strong>{row.state}</strong>
+                <span>DAST {row.dast}</span>
+              </div>
+              <div className="chaski-actions">
+                {actions(row).map(action => (
+                  <button
+                    key={action}
+                    type="button"
+                    className="chaski-btn chaski-btn--sm"
+                    disabled={busy}
+                    onClick={() => act(row, action)}
+                  >
+                    {labels[action]} · SIMULATED
+                  </button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

@@ -1,5 +1,20 @@
 # Historial de sesiones de implementación
 
+### S040 · 2026-12-09 · Auditoría UI/UX en vivo y rediseño con `impeccable`
+
+- **Auditoría inicial en navegador (`http://localhost:3000`, `1280×800` y `390×844`, modo claro y oscuro):**
+  - Puntaje inicial: Heurísticas de Nielsen `13/40`, Auditoría Técnica `7/20`.
+  - Hallazgos críticos: 6 paneles operativos con controles HTML nativos sin estilizar (blancos/grises en modo oscuro), hero de marketing genérico + SVG decorativo sobre una consola operativa, 30 tarjetas repetitivas sin filtros en `EnginePanel`, desborde de `"0.1429 despliegues/día"` en `MetricsPanel`, boilerplate intacto (`My Company Catalog`, `Welcome to Backstage! 👋`), entrada duplicada `Home` (`/home`) en sidebar y botones táctiles de `23.6px` en móvil.
+- **Implementación (`feat/ui-ux-impeccable-audit`):**
+  - Creados `PRODUCT.md` y `DESIGN.md` con contexto de producto (`register: product`) y tokens OKLCH para **Chaski · Día** y **Chaski · Noche**.
+  - Limpieza de shell y boilerplate: `app-config.yaml` (`organization.name: Chaski`), `packages/app/public/index.html` (`lang="es"`), `Sidebar.tsx` / `SidebarLogo.tsx` (entrada única `Inicio`), `homeModule.tsx` (guía en español) y `keycloakModule.tsx` (Sign-In en español con CTA primario de alto contraste).
+  - Sistema unificado en `packages/app/src/chaski.css` y `brandModule.tsx`: primitivas de botones, inputs, selects, textareas, checkboxes, badges semánticos, tablas compactas, objetivos táctiles `>= 44px` en móvil y cero controles nativos sin estilo.
+  - Refactorización de `ChaskiHomePage.tsx` y los 7 paneles (`RepositoriesPanel`, `EnginePanel`, `RunnerEvidencePanel`, `MetricsPanel`, `AssistancePanel`, `SimulationPanel`, `DeliveryDemoPanel`) con tono de herramienta terminada, tabla filtrable de trabajos, formularios empáticos con pistas contextuales, aislamiento visual del bloque `SIMULATED` y 100 % de compatibilidad con los selectores de pruebas existentes.
+- **Verificación:**
+  - `plugins/chaski` unit tests: **2/2 suites, 3/3 tests PASS** (`ChaskiHomePage.test.tsx`, `plugin.test.ts`).
+  - `yarn tsc`: **0 errores**.
+  - Re-auditoría en vivo en navegador: Heurísticas de Nielsen **`33/40`**, Auditoría Técnica **`17/20`**, `Chaski Catalog` verificado, cero desbordes en `MetricsPanel` y cero controles nativos sin estilo en modo claro y oscuro.
+
 ### S039 · 2026-12-07 · Cierre integral H08, H09, H13 y H14 con `kind` y OWASP ZAP reales
 
 - **Implementación H09.1, H09.2 y enlace H13:**

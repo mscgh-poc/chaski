@@ -36,7 +36,7 @@ const keycloakAuthApi = ApiBlueprint.make({
           discoveryApi,
           oauthRequestApi,
           environment: configApi.getOptionalString('auth.environment'),
-          provider: { id: 'oidc', title: 'Keycloak local', icon: () => null },
+          provider: { id: 'oidc', title: 'Acceso corporativo (Keycloak)', icon: () => null },
           defaultScopes: ['openid', 'profile', 'email'],
         }),
     }),
@@ -46,15 +46,20 @@ const keycloakSignInPage = SignInPageBlueprint.make({
   params: {
     loader: async () => props =>
       (
-        <SignInPage
-          {...props}
-          provider={{
-            id: 'chaski-keycloak',
-            title: 'Keycloak local',
-            message: 'Inicia sesión con una identidad local de Chaski',
-            apiRef: keycloakAuthApiRef,
-          }}
-        />
+        <div className="chaski-signin-shell">
+          <SignInPage
+            {...props}
+            title="Chaski · Portal de ingeniería"
+            align="center"
+            provider={{
+              id: 'chaski-keycloak',
+              title: 'Acceso con Keycloak',
+              message:
+                'Autentícate con tu cuenta de Chaski (developer, operator, approver o viewer) para acceder al catálogo, pipelines y despliegues.',
+              apiRef: keycloakAuthApiRef,
+            }}
+          />
+        </div>
       ),
   },
 });

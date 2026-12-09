@@ -43,7 +43,7 @@ export function RunnerEvidencePanel() {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(
-        'Evidencia verificada. Conserva ZIP y recibo para verificarla fuera de Chaski.',
+        'Evidencia verificada. Conserva el archivo ZIP y su recibo para auditoría externa.',
       );
     } catch {
       setMessage('Evidencia no disponible o integridad inválida.');
@@ -51,31 +51,77 @@ export function RunnerEvidencePanel() {
   }
 
   return (
-    <section aria-labelledby="runner-evidence-title">
-      <h2 id="runner-evidence-title">Evidencia real del runner · REAL_LOCAL</h2>
-      <p>
-        Bundles de ejecuciones locales reales. Cada ZIP se verifica antes de
-        descargarlo.
-      </p>
-      {error && <p role="alert">No se pudo consultar la evidencia real.</p>}
-      <p role="status">{message}</p>
+    <section className="chaski-panel" aria-labelledby="runner-evidence-title">
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="runner-evidence-title">Evidencias de calidad y seguridad</h2>
+          <p className="chaski-panel-subtitle">
+            Paquetes sellados de ejecuciones verificadas. Cada descarga valida
+            su integridad SHA-256 antes de entregarse.
+          </p>
+        </div>
+        <span className="chaski-badge chaski-badge--ok">REAL_LOCAL</span>
+      </div>
+
+      {error && (
+        <p role="alert" className="chaski-alert chaski-alert--danger">
+          No se pudo consultar la evidencia real.
+        </p>
+      )}
+      {message && (
+        <p role="status" className="chaski-alert chaski-alert--ok">
+          {message}
+        </p>
+      )}
+
       {Boolean(value?.length) && (
-        <ul>
+        <ul className="chaski-list">
           {value?.map(run => (
-            <li key={run.job_id}>
-              REAL_LOCAL · {run.outcome} · gate {run.decision} · SHA{' '}
-              {run.sha.slice(0, 12)}{' '}
-              <button onClick={() => archive(run.job_id)}>
-                Descargar ZIP {run.job_id.slice(0, 8)}
-              </button>{' '}
-              <button onClick={() => archive(run.job_id, true)}>
-                Descargar recibo {run.job_id.slice(0, 8)}
-              </button>
+            <li key={run.job_id} className="chaski-list-item">
+              <div className="chaski-list-main">
+                <span
+                  className={`chaski-badge ${
+                    run.decision === 'PASS'
+                      ? 'chaski-badge--ok'
+                      : 'chaski-badge--danger'
+                  }`}
+                >
+                  {run.decision}
+                </span>
+                <span>
+                  <strong>{run.outcome}</strong>
+                </span>
+                <span>
+                  SHA{' '}
+                  <code className="chaski-code">{run.sha.slice(0, 12)}</code>
+                </span>
+              </div>
+              <div className="chaski-actions">
+                <button
+                  type="button"
+                  className="chaski-btn chaski-btn--sm"
+                  onClick={() => archive(run.job_id)}
+                >
+                  Descargar ZIP {run.job_id.slice(0, 8)}
+                </button>
+                <button
+                  type="button"
+                  className="chaski-btn chaski-btn--ghost chaski-btn--sm"
+                  onClick={() => archive(run.job_id, true)}
+                >
+                  Descargar recibo {run.job_id.slice(0, 8)}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
       )}
-      {!error && !value?.length && <p>No hay bundles reales sellados disponibles.</p>}
+
+      {!error && !value?.length && (
+        <p className="chaski-empty">
+          Aún no hay paquetes de evidencia sellados disponibles.
+        </p>
+      )}
     </section>
   );
 }

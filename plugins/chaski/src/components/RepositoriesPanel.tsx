@@ -20,6 +20,14 @@ type Protection = {
   qualityGate?: string;
 };
 
+function protectionBadgeClass(status: string): string {
+  if (status === 'VERIFIED') return 'chaski-badge--ok';
+  if (status === 'CONSULTANDO' || status === 'PENDING') {
+    return 'chaski-badge--warn';
+  }
+  return 'chaski-badge--danger';
+}
+
 export function RepositoriesPanel() {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
@@ -38,10 +46,11 @@ export function RepositoriesPanel() {
       nextCursor: string | null;
     };
   }, [api, discovery, cursor]);
+
   async function check(id: string) {
     setChecks(previous => ({
       ...previous,
-      [id]: { status: 'CONSULTANDO', reason: 'Consultando GitHub…' },
+      [id]: { status: 'CONSULTANDO', reason: 'Consultando reglas en GitHub…' },
     }));
     try {
       const base = await discovery.getBaseUrl('chaski');
@@ -59,60 +68,107 @@ export function RepositoriesPanel() {
       }));
     }
   }
+
   return (
-    <section aria-labelledby="chaski-repositories-title">
-      <h2 id="chaski-repositories-title">Repositorios publicados</h2>
-      {loading && <p>Cargando repositorios…</p>}
-      {error && <p>No se pudieron consultar tus repositorios.</p>}
-      {value?.items.length === 0 && (
-        <p>
-          Aún no tienes publicaciones accesibles. Crea un servicio desde las
-          plantillas.
-        </p>
-      )}
-      <div className="chaski-status-grid">
-        {value?.items.map(repo => (
-          <article className="chaski-status-card" key={repo.id}>
-            <h3>
-              <a href={repo.remoteUrl} target="_blank" rel="noreferrer">
-                {repo.name}
-              </a>
-            </h3>
-            <p>
-              {repo.visibility === 'public' ? 'Público' : 'Privado histórico'} ·
-              SHA <code>{repo.commitSha.slice(0, 12)}</code>
-            </p>
+    <section className="chaski-panel" aria-labelledby="chaski-repositories-title">
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="chaski-repositories-title">Repositorios publicados</h2>
+          <p className="chaski-panel-subtitle">
+            Servicios publicados en GitHub bajo tu alcance y estado de
+            protección de su rama principal.
+          </p>
+        </div>
+        <div className="chaski-actions">
+          {cursor && (
             <button
               type="button"
-              disabled={checks[repo.id]?.status === 'CONSULTANDO'}
-              onClick={() => check(repo.id)}
+              className="chaski-btn chaski-btn--sm"
+              onClick={() => setCursor(undefined)}
             >
-              Consultar protección de {repo.name}
+              Primera página
             </button>
-            {checks[repo.id] && (
-              <div aria-live="polite">
-                <strong>{checks[repo.id].status}</strong>
-                <p>{checks[repo.id].reason}</p>
-                {checks[repo.id].checkedAt && (
-                  <small>
-                    Comprobado:{' '}
-                    {new Date(checks[repo.id].checkedAt!).toLocaleString()}
-                  </small>
-                )}
-              </div>
-            )}
-          </article>
-        ))}
+          )}
+          {value?.nextCursor && (
+            <button
+              type="button"
+              className="chaski-btn chaski-btn--sm"
+              onClick={() => setCursor(value.nextCursor!)}
+            >
+              Más repositorios
+            </button>
+          )}
+        </div>
       </div>
-      {cursor && (
-        <button type="button" onClick={() => setCursor(undefined)}>
-          Primera página
-        </button>
+
+      {loading && <p className="chaski-field-hint">Cargando repositorios…</p>}
+      {error && (
+        <p className="chaski-alert chaski-alert--danger" role="alert">
+          No se pudieron consultar tus repositorios.
+        </p>
       )}
-      {value?.nextCursor && (
-        <button type="button" onClick={() => setCursor(value.nextCursor!)}>
-          Más repositorios
-        </button>
+      {value?.items.length === 0 && (
+        <p className="chaski-empty">
+          Aún no tienes publicaciones accesibles. Crea un servicio desde{' '}
+          <a href="/create">Plantillas</a> para registrarlo automáticamente.
+        </p>
+      )}
+
+      {Boolean(value?.items.length) && (
+        <div className="chaski-repo-grid">
+          {value?.items.map(repo => {
+            const checkResult = checks[repo.id];
+            return (
+              <article className="chaski-card" key={repo.id}>
+                <h3>
+                  <a href={repo.remoteUrl} target="_blank" rel="noreferrer">
+                    {repo.name}
+                  </a>
+                </h3>
+                <p className="chaski-meta">
+                  <span className="chaski-badge">
+                    {repo.visibility === 'public'
+                      ? 'Público'
+                      : 'Privado histórico'}
+                  </span>
+                  <span>
+                    SHA <code className="chaski-code">{repo.commitSha.slice(0, 12)}</code>
+                  </span>
+                </p>
+                <div className="chaski-actions">
+                  <button
+                    type="button"
+                    className="chaski-btn chaski-btn--sm"
+                    disabled={checkResult?.status === 'CONSULTANDO'}
+                    onClick={() => check(repo.id)}
+                  >
+                    Consultar protección de {repo.name}
+                  </button>
+                </div>
+                {checkResult && (
+                  <div aria-live="polite" className="chaski-alert">
+                    <div className="chaski-meta">
+                      <strong
+                        className={`chaski-badge ${protectionBadgeClass(
+                          checkResult.status,
+                        )}`}
+                      >
+                        {checkResult.status}
+                      </strong>
+                      {checkResult.checkedAt && (
+                        <span>
+                          Comprobado:{' '}
+                          {new Date(checkResult.checkedAt).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                    <p style={{ margin: '6px 0 0' }}>{checkResult.reason}</p>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
       )}
     </section>
   );

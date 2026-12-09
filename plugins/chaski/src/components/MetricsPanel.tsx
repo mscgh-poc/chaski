@@ -14,8 +14,18 @@ type MetricsPayload = {
   environment: string;
   origin: 'REAL_LOCAL' | 'SIMULATED';
   metrics: {
-    deploymentFrequency: { status: string; value: number | null; count: number; unit: string };
-    leadTime: { status: string; value: number | null; sampleSize: number; unit: string };
+    deploymentFrequency: {
+      status: string;
+      value: number | null;
+      count: number;
+      unit: string;
+    };
+    leadTime: {
+      status: string;
+      value: number | null;
+      sampleSize: number;
+      unit: string;
+    };
     changeFailureRate: {
       status: string;
       value: number | null;
@@ -52,12 +62,18 @@ type MetricsPayload = {
 export const MetricsPanel = () => {
   const discoveryApi = useApi(discoveryApiRef);
   const fetchApi = useApi(fetchApiRef);
-  const [origin, setOrigin] = useState<'REAL_LOCAL' | 'SIMULATED'>('REAL_LOCAL');
-  const [environment, setEnvironment] = useState<'prod-local' | 'qa' | 'dev'>('prod-local');
+  const [origin, setOrigin] = useState<'REAL_LOCAL' | 'SIMULATED'>(
+    'REAL_LOCAL',
+  );
+  const [environment, setEnvironment] = useState<'prod-local' | 'qa' | 'dev'>(
+    'prod-local',
+  );
 
   const { value, loading, error } = useAsync(async () => {
     const baseUrl = await discoveryApi.getBaseUrl('chaski');
-    const query = `windowDays=7&environment=${encodeURIComponent(environment)}&origin=${encodeURIComponent(origin)}`;
+    const query = `windowDays=7&environment=${encodeURIComponent(
+      environment,
+    )}&origin=${encodeURIComponent(origin)}`;
     const response = await fetchApi.fetch(`${baseUrl}/metrics?${query}`);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return (await response.json()) as MetricsPayload;
@@ -65,7 +81,9 @@ export const MetricsPanel = () => {
 
   const exportFile = async (format: 'json' | 'csv') => {
     const baseUrl = await discoveryApi.getBaseUrl('chaski');
-    const query = `format=${format}&windowDays=7&environment=${encodeURIComponent(environment)}&origin=${encodeURIComponent(origin)}`;
+    const query = `format=${format}&windowDays=7&environment=${encodeURIComponent(
+      environment,
+    )}&origin=${encodeURIComponent(origin)}`;
     const response = await fetchApi.fetch(`${baseUrl}/metrics/export?${query}`);
     if (!response.ok) return;
     const blob = await response.blob();
@@ -78,48 +96,74 @@ export const MetricsPanel = () => {
   };
 
   return (
-    <section aria-labelledby="chaski-metrics-title" style={{ marginTop: 32 }}>
-      <h2 id="chaski-metrics-title">Métricas de entrega del laboratorio</h2>
-      <p>
-        Definición trazable ({value?.definitionVersion ?? 'chaski-metrics-v1'}).
-        Los datos <strong>REAL_LOCAL</strong> nunca se mezclan con{' '}
-        <strong>SIMULATED</strong>.
-      </p>
-      <div style={{ display: 'flex', gap: 12, marginBottom: 12, flexWrap: 'wrap' }}>
-        <label>
-          Origen:{' '}
-          <select
-            value={origin}
-            onChange={e => setOrigin(e.target.value as 'REAL_LOCAL' | 'SIMULATED')}
+    <section className="chaski-panel" aria-labelledby="chaski-metrics-title">
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="chaski-metrics-title">Métricas de entrega</h2>
+          <p className="chaski-panel-subtitle">
+            Indicadores DORA y métricas operativas con separación estricta entre
+            ejecuciones reales y simulaciones.
+          </p>
+        </div>
+        <div className="chaski-actions">
+          <button
+            type="button"
+            className="chaski-btn chaski-btn--sm"
+            onClick={() => exportFile('json')}
           >
-            <option value="REAL_LOCAL">REAL_LOCAL</option>
-            <option value="SIMULATED">SIMULATED (demo)</option>
+            Exportar JSON
+          </button>
+          <button
+            type="button"
+            className="chaski-btn chaski-btn--sm"
+            onClick={() => exportFile('csv')}
+          >
+            Exportar CSV
+          </button>
+        </div>
+      </div>
+
+      <div className="chaski-form-row">
+        <label className="chaski-field">
+          <span className="chaski-field-label">Origen</span>
+          <select
+            className="chaski-select"
+            value={origin}
+            onChange={e =>
+              setOrigin(e.target.value as 'REAL_LOCAL' | 'SIMULATED')
+            }
+          >
+            <option value="REAL_LOCAL">REAL_LOCAL (operación real)</option>
+            <option value="SIMULATED">SIMULATED (simulación)</option>
           </select>
         </label>
-        <label>
-          Entorno:{' '}
+        <label className="chaski-field">
+          <span className="chaski-field-label">Entorno</span>
           <select
+            className="chaski-select"
             value={environment}
-            onChange={e => setEnvironment(e.target.value as 'prod-local' | 'qa' | 'dev')}
+            onChange={e =>
+              setEnvironment(e.target.value as 'prod-local' | 'qa' | 'dev')
+            }
           >
             <option value="prod-local">prod-local</option>
             <option value="qa">qa</option>
             <option value="dev">dev</option>
           </select>
         </label>
-        <button type="button" onClick={() => exportFile('json')}>
-          Exportar JSON
-        </button>
-        <button type="button" onClick={() => exportFile('csv')}>
-          Exportar CSV
-        </button>
       </div>
-      {loading && <p>Cargando métricas…</p>}
-      {error && <p>No se pudieron cargar las métricas ({error.message}).</p>}
+
+      {loading && <p className="chaski-field-hint">Cargando métricas…</p>}
+      {error && (
+        <p className="chaski-alert chaski-alert--danger" role="alert">
+          No se pudieron cargar las métricas ({error.message}).
+        </p>
+      )}
+
       {value && (
         <>
-          <dl className="chaski-status-grid">
-            <div className="chaski-status-card">
+          <dl className="chaski-metrics-grid">
+            <div className="chaski-metric-tile">
               <dt>Frecuencia de despliegue ({value.windowDays}d UTC)</dt>
               <dd>
                 {value.metrics.deploymentFrequency.status === 'NO_DATA'
@@ -127,11 +171,11 @@ export const MetricsPanel = () => {
                   : `${value.metrics.deploymentFrequency.value} ${value.metrics.deploymentFrequency.unit}`}
               </dd>
               <p>
-                Muestra: {value.metrics.deploymentFrequency.count} · {value.origin} ·{' '}
-                {value.environment}
+                Muestra: {value.metrics.deploymentFrequency.count} ·{' '}
+                {value.origin} · {value.environment}
               </p>
             </div>
-            <div className="chaski-status-card">
+            <div className="chaski-metric-tile">
               <dt>Lead time (mediana)</dt>
               <dd>
                 {value.metrics.leadTime.status === 'NO_DATA'
@@ -140,8 +184,8 @@ export const MetricsPanel = () => {
               </dd>
               <p>Muestra: {value.metrics.leadTime.sampleSize} cambios</p>
             </div>
-            <div className="chaski-status-card">
-              <dt>Change failure rate</dt>
+            <div className="chaski-metric-tile">
+              <dt>Tasa de fallos de cambio</dt>
               <dd>
                 {value.metrics.changeFailureRate.status === 'NO_DATA'
                   ? 'Sin datos'
@@ -150,10 +194,12 @@ export const MetricsPanel = () => {
               <p>
                 {value.metrics.changeFailureRate.failedCount}/
                 {value.metrics.changeFailureRate.eligibleCount}
-                {value.metrics.changeFailureRate.provisional ? ' (provisional <24h)' : ''}
+                {value.metrics.changeFailureRate.provisional
+                  ? ' (provisional <24h)'
+                  : ''}
               </p>
             </div>
-            <div className="chaski-status-card">
+            <div className="chaski-metric-tile">
               <dt>Tiempo de recuperación (mediana)</dt>
               <dd>
                 {value.metrics.recoveryTime.status === 'NO_DATA'
@@ -161,20 +207,27 @@ export const MetricsPanel = () => {
                   : `${value.metrics.recoveryTime.value} ${value.metrics.recoveryTime.unit}`}
               </dd>
               <p>
-                Recuperados: {value.metrics.recoveryTime.recoveredCount} · Abiertos:{' '}
-                {value.metrics.recoveryTime.openIncidents.length}
+                Recuperados: {value.metrics.recoveryTime.recoveredCount} ·
+                Abiertos: {value.metrics.recoveryTime.openIncidents.length}
               </p>
             </div>
           </dl>
-          <p style={{ marginTop: 12 }}>
-            <strong>Auxiliares (no DORA):</strong> pipeline mediana{' '}
-            {value.auxiliary.pipelineMedianSeconds === null
-              ? 'Sin datos'
-              : `${value.auxiliary.pipelineMedianSeconds}s`}{' '}
-            · Fix aplicados/solicitados: {value.auxiliary.fixVerified}/
-            {value.auxiliary.fixRequested} · Repositorios aprovisionados:{' '}
-            {value.auxiliary.provisionsCompleted}
-          </p>
+
+          <div className="chaski-meta">
+            <span>
+              <strong>Indicadores auxiliares:</strong> mediana de pipeline{' '}
+              {value.auxiliary.pipelineMedianSeconds === null
+                ? 'Sin datos'
+                : `${value.auxiliary.pipelineMedianSeconds}s`}
+            </span>
+            <span>
+              Fix aplicados/solicitados: {value.auxiliary.fixVerified}/
+              {value.auxiliary.fixRequested}
+            </span>
+            <span>
+              Repositorios aprovisionados: {value.auxiliary.provisionsCompleted}
+            </span>
+          </div>
         </>
       )}
     </section>
