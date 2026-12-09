@@ -85,7 +85,7 @@ describe('Fix proposal bounds and provider isolation', () => {
   });
 
   it('returns a specific guardrail error for an empty model diff', async () => {
-    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    const response = () =>
       new Response(
         JSON.stringify({
           response: JSON.stringify({
@@ -95,8 +95,11 @@ describe('Fix proposal bounds and provider isolation', () => {
           }),
         }),
         { status: 200 },
-      ),
-    );
+      );
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(response());
     try {
       const rejection = await proposeFix(
         dev,
@@ -113,6 +116,91 @@ describe('Fix proposal bounds and provider isolation', () => {
       expect(rejection instanceof Error ? rejection.message : '').toContain(
         'Ruta o cabecera no permitida',
       );
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it('retries one rejected test-file diff, then validates the source-only proposal', async () => {
+    const invalidDiff =
+      '--- a/test/app.test.ts\n+++ b/test/app.test.ts\n@@ -1 +1 @@\n-old\n+new\n';
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            response: JSON.stringify({
+              explanation: 'Change the test.',
+              risks: [],
+              diff: invalidDiff,
+            }),
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            response: JSON.stringify({
+              explanation: 'Correct the implementation.',
+              risks: [],
+              diff: patch,
+            }),
+          }),
+          { status: 200 },
+        ),
+      );
+    try {
+      await expect(
+        proposeFix(
+          dev,
+          { provider: 'ollama', context: 'A test is failing.' },
+          { enabled: true, model: 'llama3.2:latest' },
+        ),
+      ).resolves.toMatchObject({
+        origin: 'REAL_LOCAL',
+        diff: patch,
+        files: ['src/app.ts'],
+        requiresReview: true,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      const retryRequest = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+      expect(retryRequest.prompt).toContain('Your previous diff was rejected');
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it('still rejects an unsafe diff after the single retry', async () => {
+    const invalidDiff =
+      '--- a/test/app.test.ts\n+++ b/test/app.test.ts\n@@ -1 +1 @@\n-old\n+new\n';
+    const response = () =>
+      new Response(
+        JSON.stringify({
+          response: JSON.stringify({
+            explanation: 'Change the test.',
+            risks: [],
+            diff: invalidDiff,
+          }),
+        }),
+        { status: 200 },
+      );
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(response())
+      .mockResolvedValueOnce(response());
+    try {
+      await expect(
+        proposeFix(
+          dev,
+          { provider: 'ollama', context: 'A test is failing.' },
+          { enabled: true, model: 'llama3.2:latest' },
+        ),
+      ).rejects.toMatchObject({
+        status: 422,
+        code: 'FIX_GUARDRAILS',
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     } finally {
       fetchMock.mockRestore();
     }

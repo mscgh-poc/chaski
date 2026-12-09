@@ -14,6 +14,7 @@ Las decisiones iniciales D001–D009 están definidas por este plan. La implemen
 - Se conservan los guardrails H10: no modificar tests, políticas ni CI; hasta 3 archivos y 50 líneas en `src/*.ts`. Las herramientas operativas existentes siguen accesibles en una sección plegada.
 - Validación (2026-12-09): 9 pruebas backend de la vista, 9 de `assistance.test.ts` y 3 frontend dirigidas pasan; builds de los dos plugins y de la app pasan. El esquema produjo un diff no vacío con un prompt sintético local. La imagen se reconstruyó y Backstage volvió a `healthy`; `/` responde HTTP 200. No se validó una sesión autenticada del navegador ni una propuesta sobre una PR real.
 - Incidencia S041: `llama3.2:latest` respondió con un campo `diff` vacío al usar solo formato JSON libre. Se añadió un esquema con `diff` obligatorio no vacío y un ejemplo de diff; ahora los errores indican si falla la conexión, el formato o los guardrails. No se rebajaron límites ni se aplica una propuesta sin confirmación.
+- Incidencia S042: una PR real produjo `422` con `Ruta o cabecera no permitida` (diff hacia archivo de test o fuera del formato). Se añadió un único reintento local cuando falla la validación del diff, con instrucciones explícitas para no editar tests. La segunda respuesta vuelve a pasar por los guardrails originales; nunca se aceptan rutas prohibidas como fallback.
 
 ### D021 · Integración de líneas paralelas (main `dd2420e` + rama `chaski/s010-h04-h05`)
 

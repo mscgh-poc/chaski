@@ -1,5 +1,11 @@
 # Historial de sesiones de implementación
 
+### S042 · 2026-12-09 · Reintento acotado para diff rechazado
+
+- La captura de la PR mostró `422 FIX_GUARDRAILS: Ruta o cabecera no permitida`; no se relajaron límites de archivos ni rutas.
+- Si Ollama devuelve un diff inválido, el backend puede solicitar una sola revisión con instrucciones para modificar únicamente implementación directa `src/*.ts`; el nuevo diff pasa por el mismo validador. Si vuelve a fallar, se conserva el rechazo explícito.
+- **Validación:** 11 pruebas `assistance.test.ts`, build backend y formato pasan. Imagen Docker reconstruida; Backstage `healthy`, `/` HTTP 200. Falta validar el reintento con una PR real y sesión autenticada.
+
 ### S041 · 2026-12-09 · Salida estructurada y errores de Ollama
 
 - Se reprodujo el mensaje genérico sin usar credenciales: Ollama y `llama3.2:latest` estaban disponibles desde el contenedor, pero una solicitud JSON libre produjo un `diff` vacío.

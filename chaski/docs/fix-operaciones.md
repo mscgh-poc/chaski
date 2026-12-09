@@ -17,7 +17,9 @@ El parser es conservador: no admite todos los formatos Git. No sustituye revisi�
 semántica ni `git apply --check`. Ninguna propuesta se aplica o ejecuta automáticamente.
 La salida Ollama usa un esquema JSON que exige un diff no vacío y un ejemplo de formato;
 los rechazos distinguen servicio/modelo no disponible, respuesta inválida y límites del
-diff. Los guardrails no se relajan para obtener una propuesta.
+diff. Ante un diff rechazado por formato, ruta o seguridad, se permite un único reintento
+local con instrucciones correctivas; el segundo diff pasa por los mismos guardrails y
+se rechaza si sigue inválido. Los guardrails no se relajan para obtener una propuesta.
 
 ## Revisión de PR desde la portada
 

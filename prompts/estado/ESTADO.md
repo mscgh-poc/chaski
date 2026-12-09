@@ -13,10 +13,10 @@ confirmación humana antes de abrir un PR borrador, sin merge. El panel del cat�
 simulaciones y operaciones pasa a una sección plegada.
 
 **Estado (2026-12-09):** implementación disponible en `main`. Pasan 9 pruebas backend
-de la vista, 9 de `assistance.test.ts`, 3 frontend dirigidas y builds de ambos plugins y
-de la app. La imagen Docker se reconstruyó con el ajuste S041; Backstage está `healthy`
+de la vista, 11 de `assistance.test.ts`, 3 frontend dirigidas y builds de ambos plugins y
+de la app. La imagen Docker se reconstruyó con el ajuste S042; Backstage está `healthy`
 y `/` responde HTTP 200. Ollama devolvió un diff no vacío con un prompt sintético; falta
-validar una propuesta con contexto de una PR real y una sesión autenticada. El lint
+validar el reintento con contexto de una PR real y una sesión autenticada. El lint
 frontend pasa; el backend conserva fallos preexistentes.
 
 ## Tablero de hitos
