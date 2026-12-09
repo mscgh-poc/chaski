@@ -69,7 +69,8 @@ type Evidence = {
   decision: string;
 };
 type Proposal = {
-  provider: 'ollama';
+  provider: 'gemini' | 'ollama';
+  model?: string;
   explanation: string;
   risks: string[];
   diff: string;
@@ -215,27 +216,29 @@ export function PullRequestReviewPanel() {
     setBusy(true);
     setProposal(undefined);
     setCreatedPrUrl('');
-    setMessage('Ollama local está analizando el diff y los pasos fallidos…');
+    setMessage('Gemini AI Studio is analyzing this PR diff and failed checks…');
     try {
       const base = await discovery.getBaseUrl('chaski');
       const response = await api.fetch(`${base}/fix/proposals`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          provider: 'ollama',
+          provider: 'gemini',
           context: buildFixContext(review.value, selectedJob),
         }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok)
-        throw new Error(body.message ?? 'No se pudo solicitar la propuesta.');
+        throw new Error(body.message ?? 'Unable to generate fix proposal.');
       setProposal(body as Proposal);
-      setMessage('Propuesta lista. Revísala antes de crear un PR borrador.');
+      setMessage(
+        'Fix proposal ready. Review the diff below before opening a Draft PR.',
+      );
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
-          : 'Error al solicitar la propuesta.',
+          : 'Error requesting AI fix proposal.',
       );
     } finally {
       setBusy(false);
@@ -409,7 +412,7 @@ export function PullRequestReviewPanel() {
                   </div>
                   <div>
                     <span>Commits</span>
-                    <strong>{review.value.commitCount}</strong>
+                    <strong>{review.value.commits.length}</strong>
                   </div>
                   <div>
                     <span>Archivos cambiados</span>
@@ -470,7 +473,7 @@ export function PullRequestReviewPanel() {
                       {review.value.commits.map(commit => (
                         <li key={commit.sha}>
                           <a
-                            href={`${review.value.repository.url}/commit/${commit.sha}`}
+                            href={`${review.value?.repository.url}/commit/${commit.sha}`}
                             target="_blank"
                             rel="noreferrer"
                           >
@@ -535,24 +538,27 @@ export function PullRequestReviewPanel() {
                 {canRequestFix && (
                   <section className="chaski-ai-review">
                     <div>
-                      <span className="chaski-eyebrow">ASISTENCIA LOCAL</span>
-                      <h4>¿Quieres que la IA proponga una corrección?</h4>
+                      <span className="chaski-eyebrow">
+                        AI CODE FIX · GEMINI AI STUDIO
+                      </span>
+                      <h4>Let AI propose a fix for this failing PR?</h4>
                       <p>
-                        Ollama analiza el fallo y los cambios de esta PR
-                        localmente. Revisas el diff antes de confirmar la
-                        creación de un PR borrador. Los guardrails no permiten
-                        editar tests, políticas ni CI.
+                        Gemini analyzes the failed pipeline output and code
+                        changes in this pull request automatically. Review the
+                        bounded diff before opening a Draft PR. Guardrails block
+                        edits to tests, policies, or CI and never auto-merge.
                       </p>
                     </div>
                     {!proposal && (
                       <button
                         type="button"
+                        className="chaski-btn chaski-btn--primary"
                         disabled={busy}
                         onClick={requestProposal}
                       >
                         {busy
-                          ? 'Analizando…'
-                          : 'Proponer corrección con IA local'}
+                          ? 'Analyzing PR with Gemini…'
+                          : 'Fix with AI (Gemini)'}
                       </button>
                     )}
                     {proposal && (
@@ -567,18 +573,19 @@ export function PullRequestReviewPanel() {
                         )}
                         <details open>
                           <summary>
-                            Revisar diff · {proposal.files.length} archivos ·{' '}
-                            {proposal.changedLines} líneas
+                            Review diff · {proposal.files.length} files ·{' '}
+                            {proposal.changedLines} lines
                           </summary>
                           <pre>{proposal.diff}</pre>
                         </details>
                         {!createdPrUrl && (
                           <button
                             type="button"
+                            className="chaski-btn chaski-btn--primary"
                             disabled={busy}
                             onClick={applyProposal}
                           >
-                            Confirmar y abrir PR borrador
+                            Confirm &amp; Open Draft PR
                           </button>
                         )}
                       </>
@@ -589,7 +596,7 @@ export function PullRequestReviewPanel() {
                     {createdPrUrl && (
                       <p>
                         <a href={createdPrUrl} target="_blank" rel="noreferrer">
-                          Ver PR borrador creado
+                          View created Draft PR
                         </a>
                       </p>
                     )}

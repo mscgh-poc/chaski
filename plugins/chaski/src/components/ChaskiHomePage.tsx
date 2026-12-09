@@ -31,7 +31,7 @@ const TABS: Array<{ id: WorkspaceTab; label: string }> = [
   { id: 'activity', label: 'Activity & Deployments' },
   { id: 'evidence', label: 'Quality Evidence' },
   { id: 'metrics', label: 'Delivery Metrics' },
-  { id: 'operations', label: 'Remediation & Ops' },
+  { id: 'operations', label: 'Operations' },
 ];
 
 export const ChaskiHomePage = () => {

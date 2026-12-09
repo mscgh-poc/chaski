@@ -6,7 +6,7 @@ import {
   useApi,
 } from '@backstage/frontend-plugin-api';
 
-type OpsSubTab = 'fix' | 'policy' | 'campaign' | 'secrets';
+type OpsSubTab = 'policy' | 'campaign' | 'secrets';
 
 const APPROVED_IMAGES = [
   {
@@ -22,24 +22,6 @@ const APPROVED_IMAGES = [
   {
     label: 'Custom digest-pinned image…',
     value: '__custom__',
-  },
-];
-
-const FIX_PRESETS = [
-  {
-    label: 'Add X-Content-Type-Options: nosniff header',
-    prompt:
-      'In src/app.ts, add an onSend hook that sets the HTTP security header "x-content-type-options: nosniff" on every response so browsers do not MIME-sniff content.',
-  },
-  {
-    label: 'Add strict payload validation',
-    prompt:
-      'In src/app.ts, validate that incoming POST /items requests include a non-empty string name (max 100 chars) and return HTTP 400 with a clear error message if invalid.',
-  },
-  {
-    label: 'Add Cache-Control: no-store on API responses',
-    prompt:
-      'In src/app.ts, ensure API responses include the header "cache-control: no-store" to prevent sensitive response caching.',
   },
 ];
 
@@ -151,30 +133,11 @@ export function AssistancePanel() {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
 
-  const [subTab, setSubTab] = useState<OpsSubTab>('fix');
+  const [subTab, setSubTab] = useState<OpsSubTab>('policy');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // 1. AI Code Fix state
-  const [fixRepoId, setFixRepoId] = useState('');
-  const [fixBaseSha, setFixBaseSha] = useState('');
-  const [fixTargetBranch, setFixTargetBranch] = useState('main');
-  const [context, setContext] = useState(FIX_PRESETS[0].prompt);
-  const [proposal, setProposal] = useState<{
-    provider: 'gemini' | 'ollama' | 'fixture';
-    model?: string;
-    diff: string;
-    explanation?: string;
-    risks?: string[];
-  } | null>(null);
-  const [prOutcome, setPrOutcome] = useState<{
-    branch?: string;
-    prUrl?: string;
-    prNumber?: number;
-    message?: string;
-  } | null>(null);
-
-  // 2. K8s Policy Check state
+  // 1. K8s Policy Check state
   const [manifests, setManifests] = useState(COMPLIANT_MANIFEST);
   const [policyOutcome, setPolicyOutcome] = useState<{
     decision?: string;
@@ -254,53 +217,6 @@ export function AssistancePanel() {
       return null;
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function generateFix() {
-    setPrOutcome(null);
-    const repoName =
-      repositories.value?.find(r => r.id === fixRepoId)?.name ??
-      'chaski-service';
-    const enrichedPrompt = `Repository: ${repoName}\nRequest: ${context.trim()}`;
-    const data = await postJson('fix/proposals', {
-      provider: 'gemini',
-      context: enrichedPrompt,
-    });
-    if (data && typeof data.diff === 'string') {
-      setProposal({
-        provider:
-          data.provider === 'gemini'
-            ? 'gemini'
-            : data.provider === 'ollama'
-              ? 'ollama'
-              : 'fixture',
-        model: data.model,
-        diff: data.diff,
-        explanation: data.explanation,
-        risks: Array.isArray(data.risks) ? data.risks : [],
-      });
-    }
-  }
-
-  async function applyFix() {
-    if (!proposal || !fixRepoId || !fixBaseSha) return;
-    const data = await postJson('fix/apply', {
-      repositoryId: fixRepoId,
-      baseSha: fixBaseSha,
-      targetBranch: fixTargetBranch,
-      diff: proposal.diff,
-      provider: proposal.provider,
-      explanation: proposal.explanation,
-    });
-    if (data) {
-      setPrOutcome({
-        branch: data.branch,
-        prUrl: data.prUrl ?? data.url,
-        prNumber: data.prNumber,
-        message:
-          'Draft pull request created for human review (auto-merge disabled).',
-      });
     }
   }
 
@@ -387,11 +303,12 @@ export function AssistancePanel() {
     <section className="chaski-panel" aria-labelledby="assistance-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="assistance-title">Remediation &amp; Operations</h2>
+          <h2 id="assistance-title">Operations &amp; Governance</h2>
           <p className="chaski-panel-subtitle">
-            Guided engineering workflows for AI-assisted remediation, Kubernetes
-            security policy checks, sequential fleet image updates, and
-            credential rotation.
+            Guided platform operations for Kubernetes security policy checks,
+            sequential fleet image updates, and credential rotation. (AI Code
+            Fix runs directly inside failing pull requests in the Pull Requests
+            tab.)
           </p>
         </div>
       </div>
@@ -401,18 +318,6 @@ export function AssistancePanel() {
         role="tablist"
         aria-label="Operations workflows"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={subTab === 'fix'}
-          className="chaski-subtab"
-          onClick={() => {
-            setSubTab('fix');
-            setErrorMsg('');
-          }}
-        >
-          AI Code Fix
-        </button>
         <button
           type="button"
           role="tab"
@@ -455,159 +360,6 @@ export function AssistancePanel() {
         <p role="alert" className="chaski-alert chaski-alert--danger">
           {errorMsg}
         </p>
-      )}
-
-      {subTab === 'fix' && (
-        <div className="chaski-step-list">
-          <div className="chaski-step">
-            <div className="chaski-step-head">
-              <span className="chaski-step-num">1</span>
-              <h3>Select a service and describe what to fix</h3>
-            </div>
-            <p className="chaski-field-hint">
-              Powered by Gemini AI Studio with strict security guardrails (max 3
-              files, max 50 lines, never modifies tests or policies, and always
-              opens a Draft PR for human review).
-            </p>
-            <div className="chaski-form-row">
-              <label className="chaski-field chaski-field--grow">
-                <span className="chaski-field-label">Target Repository</span>
-                <select
-                  className="chaski-select"
-                  value={fixRepoId}
-                  onChange={e => {
-                    const id = e.target.value;
-                    setFixRepoId(id);
-                    const match = repositories.value?.find(r => r.id === id);
-                    setFixBaseSha(match?.commitSha ?? '');
-                  }}
-                >
-                  <option value="">Select a managed repository…</option>
-                  {repositories.value?.map(repo => (
-                    <option key={repo.id} value={repo.id}>
-                      {repo.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="chaski-field">
-                <span className="chaski-field-label">Target Branch</span>
-                <input
-                  className="chaski-input"
-                  value={fixTargetBranch}
-                  onChange={e => setFixTargetBranch(e.target.value)}
-                />
-              </label>
-            </div>
-            {fixBaseSha && (
-              <p className="chaski-field-hint">
-                Base commit resolved:{' '}
-                <code className="chaski-code">{fixBaseSha.slice(0, 12)}</code>
-              </p>
-            )}
-
-            <div className="chaski-filter-bar">
-              {FIX_PRESETS.map(preset => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  className="chaski-filter-btn"
-                  aria-pressed={context === preset.prompt}
-                  onClick={() => setContext(preset.prompt)}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-
-            <label className="chaski-field">
-              <span className="chaski-field-label">
-                Describe the remediation in plain language ({context.length}
-                /8000)
-              </span>
-              <textarea
-                className="chaski-textarea"
-                value={context}
-                maxLength={8000}
-                placeholder="Example: Add X-Content-Type-Options: nosniff header to all responses in src/app.ts…"
-                onChange={e => setContext(e.target.value)}
-              />
-            </label>
-            <div className="chaski-actions">
-              <button
-                type="button"
-                className="chaski-btn chaski-btn--primary"
-                disabled={busy || !context.trim()}
-                onClick={generateFix}
-              >
-                {busy ? 'Generating with Gemini…' : 'Generate Fix Proposal'}
-              </button>
-            </div>
-          </div>
-
-          {proposal && (
-            <div className="chaski-step">
-              <div className="chaski-step-head">
-                <span className="chaski-step-num">2</span>
-                <h3>Review proposed patch and open Draft PR</h3>
-                {proposal.model && (
-                  <span className="chaski-badge chaski-badge--ok">
-                    {proposal.model}
-                  </span>
-                )}
-              </div>
-              {proposal.explanation && (
-                <p style={{ margin: 0 }}>{proposal.explanation}</p>
-              )}
-              {proposal.risks && proposal.risks.length > 0 && (
-                <p className="chaski-field-hint">
-                  <strong>Risks to review:</strong> {proposal.risks.join(' · ')}
-                </p>
-              )}
-              <pre className="chaski-output">{proposal.diff}</pre>
-              <div className="chaski-actions">
-                <button
-                  type="button"
-                  className="chaski-btn chaski-btn--primary"
-                  disabled={busy || !fixRepoId || !fixBaseSha}
-                  onClick={applyFix}
-                >
-                  Open Draft PR
-                </button>
-                {!fixRepoId && (
-                  <span className="chaski-field-hint">
-                    Select a target repository in Step 1 to open a draft PR.
-                  </span>
-                )}
-              </div>
-              {prOutcome && (
-                <div className="chaski-alert chaski-alert--ok" role="status">
-                  <strong>{prOutcome.message}</strong>
-                  {prOutcome.branch && (
-                    <span>
-                      {' '}
-                      Branch:{' '}
-                      <code className="chaski-code">{prOutcome.branch}</code>
-                    </span>
-                  )}
-                  {prOutcome.prUrl && (
-                    <span>
-                      {' '}
-                      ·{' '}
-                      <a
-                        href={prOutcome.prUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        View Draft PR #{prOutcome.prNumber ?? ''}
-                      </a>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        </div>
       )}
 
       {subTab === 'policy' && (
