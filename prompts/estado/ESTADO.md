@@ -1,8 +1,8 @@
 # Estado persistente de implementación
 
-**Vigente el 7 de diciembre de 2026 (S039).** Rama `feat/h09-dast-promocion-real` sobre `eef80e7`. **Todos los hitos H00–H14 están `HECHO`** (`H06.5` queda `OMITIDO_POR_PERFIL` por D017/D021). Se cerró en vivo el recorrido completo `merge PR #2 (cf68a2e0) → pipeline.merge PASS → chaski-dev HEALTHY → OWASP ZAP Baseline+API Scan PASS (y negativo FAIL) → chaski-qa HEALTHY → aprobación distinta approver → chaski-prod-local HEALTHY → métricas reales H13 OK` sobre `kind-chaski-lab` con `pwsh 7.7.0`.
+**Vigente el 9 de diciembre de 2026 (S040).** Rama `feat/ui-ux-impeccable-audit` sobre `main` (`ba67cd1`, tras fusión del PR #18). **Todos los hitos H00–H14 están `HECHO`** (`H06.5` queda `OMITIDO_POR_PERFIL` por D017/D021). En S040 se realizó auditoría UI/UX en vivo (modo claro/oscuro, escritorio `1280×800` y móvil `390×844`) y rediseño integral del portal con la skill `impeccable` (tokens OKLCH, eliminación de AI slop/boilerplate y controles nativos sin estilo, enfoque de herramienta final, compatibilidad total con pruebas y smokes).
 
-**Próxima continuación.** Fusionar el PR de `feat/h09-dast-promocion-real` a `main` y entregar el paquete ZIP reproducible (`chaski:evidence:package`).
+**Próxima continuación.** Revisar y fusionar el PR de `feat/ui-ux-impeccable-audit` a `main`.
 
 ## Tablero de hitos
 

@@ -25,17 +25,17 @@ export const SidebarContent = NavContentBlueprint.make({
       // Skipped items
       nav.take('page:search'); // Using search modal instead
       nav.take('page:notifications'); // Using NotificationsSidebarItem manually instead
+      nav.take('page:home'); // Chaski root (/) is the primary home view
 
       return (
         <Sidebar>
           <SidebarLogo />
-          <SidebarGroup label="Search" icon={<SearchIcon />} to="/search">
+          <SidebarGroup label="Buscar" icon={<SearchIcon />} to="/search">
             <SidebarSearchModal />
           </SidebarGroup>
           <SidebarDivider />
-          <SidebarGroup label="Menu" icon={<MenuIcon />}>
-            <SidebarItem icon={HomeIcon} to="/" text="Chaski" />
-            {nav.take('page:home')}
+          <SidebarGroup label="Menú" icon={<MenuIcon />}>
+            <SidebarItem icon={HomeIcon} to="/" text="Inicio" />
             {nav.take('page:catalog')}
             {nav.take('page:scaffolder')}
             <SidebarDivider />
@@ -48,7 +48,7 @@ export const SidebarContent = NavContentBlueprint.make({
           <NotificationsSidebarItem />
           <SidebarDivider />
           <SidebarGroup
-            label="Settings"
+            label="Ajustes"
             icon={<UserSettingsSignInAvatar />}
             to="/settings"
           >

@@ -19,6 +19,7 @@ export function SimulationPanel() {
     repositoryId: string;
     scenario: string;
   }>();
+
   const { value, error } = useAsync(async () => {
     const base = await discovery.getBaseUrl('chaski');
     const [repos, runs] = await Promise.all([
@@ -35,6 +36,7 @@ export function SimulationPanel() {
       }[],
     };
   }, [api, discovery, revision]);
+
   async function execute() {
     const selected = repositoryId || value?.repos[0]?.id;
     if (!selected) return;
@@ -68,6 +70,7 @@ export function SimulationPanel() {
       setBusy(false);
     }
   }
+
   async function evidence(id: string) {
     try {
       const base = await discovery.getBaseUrl('chaski');
@@ -87,6 +90,7 @@ export function SimulationPanel() {
       setMessage('Evidencia no disponible o integridad inválida.');
     }
   }
+
   async function archive(id: string) {
     try {
       const base = await discovery.getBaseUrl('chaski');
@@ -108,52 +112,101 @@ export function SimulationPanel() {
       );
     }
   }
+
   return (
-    <section aria-labelledby="simulation-title">
-      <h2 id="simulation-title">Laboratorio de calidad · SIMULATED</h2>
-      <p>
-        Escenarios de demostración. No ejecutan scanners ni autorizan
-        despliegues reales.
-      </p>
-      {error && <p>No se pudo cargar el laboratorio.</p>}
-      <label>
-        Repositorio{' '}
-        <select
-          value={repositoryId || value?.repos[0]?.id || ''}
-          onChange={e => setRepositoryId(e.target.value)}
+    <section
+      className="chaski-panel chaski-panel--sandbox"
+      aria-labelledby="simulation-title"
+    >
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="simulation-title">Simulador de calidad · SIMULATED</h2>
+          <p className="chaski-panel-subtitle">
+            Ejecuta escenarios controlados para ensayar flujos de verificación.
+            No reemplaza controles reales ni autoriza despliegues.
+          </p>
+        </div>
+        <span className="chaski-badge chaski-badge--sim">SIMULATED</span>
+      </div>
+
+      {error && (
+        <p className="chaski-alert chaski-alert--danger" role="alert">
+          No se pudo cargar el simulador.
+        </p>
+      )}
+
+      <div className="chaski-form-row">
+        <label className="chaski-field chaski-field--grow">
+          <span className="chaski-field-label">Repositorio</span>
+          <select
+            className="chaski-select"
+            value={repositoryId || value?.repos[0]?.id || ''}
+            onChange={e => setRepositoryId(e.target.value)}
+          >
+            {value?.repos.map(r => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="chaski-field">
+          <span className="chaski-field-label">Escenario</span>
+          <select
+            className="chaski-select"
+            value={scenario}
+            onChange={e => setScenario(e.target.value)}
+          >
+            <option value="success">Éxito simulado</option>
+            <option value="failure">Fallo simulado</option>
+            <option value="error">Error simulado</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className="chaski-btn"
+          disabled={busy || !value?.repos.length}
+          onClick={execute}
         >
-          {value?.repos.map(r => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
+          Ejecutar simulación
+        </button>
+      </div>
+
+      {message && (
+        <p role="status" className="chaski-alert">
+          {message}
+        </p>
+      )}
+
+      {Boolean(value?.runs.length) && (
+        <ul className="chaski-list">
+          {value?.runs.map(run => (
+            <li key={run.id} className="chaski-list-item">
+              <div className="chaski-list-main">
+                <span className="chaski-badge chaski-badge--sim">SIMULATED</span>
+                <span>{run.scenario}</span>
+                <strong>{run.decision}</strong>
+              </div>
+              <div className="chaski-actions">
+                <button
+                  type="button"
+                  className="chaski-btn chaski-btn--sm"
+                  onClick={() => evidence(run.id)}
+                >
+                  Verificar y descargar manifiesto {run.id.slice(0, 8)}
+                </button>
+                <button
+                  type="button"
+                  className="chaski-btn chaski-btn--ghost chaski-btn--sm"
+                  onClick={() => archive(run.id)}
+                >
+                  Descargar ZIP {run.id.slice(0, 8)}
+                </button>
+              </div>
+            </li>
           ))}
-        </select>
-      </label>{' '}
-      <label>
-        Escenario{' '}
-        <select value={scenario} onChange={e => setScenario(e.target.value)}>
-          <option value="success">Éxito simulado</option>
-          <option value="failure">Fallo simulado</option>
-          <option value="error">Error simulado</option>
-        </select>
-      </label>{' '}
-      <button disabled={busy || !value?.repos.length} onClick={execute}>
-        Ejecutar simulación
-      </button>
-      <p role="status">{message}</p>
-      <ul>
-        {value?.runs.map(run => (
-          <li key={run.id}>
-            SIMULATED · {run.scenario} · {run.decision}{' '}
-            <button onClick={() => evidence(run.id)}>
-              Verificar y descargar manifiesto {run.id.slice(0, 8)}
-            </button>
-            <button onClick={() => archive(run.id)}>
-              Descargar ZIP {run.id.slice(0, 8)}
-            </button>
-          </li>
-        ))}
-      </ul>
+        </ul>
+      )}
     </section>
   );
 }

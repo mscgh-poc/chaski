@@ -26,6 +26,7 @@ export function AssistancePanel() {
     explanation?: string;
   } | null>(null);
   const [secretService, setSecretService] = useState('');
+
   const repositories = useAsync(async () => {
     const response = await api.fetch(
       `${await discovery.getBaseUrl('chaski')}/repositories`,
@@ -37,6 +38,7 @@ export function AssistancePanel() {
       commitSha?: string;
     }[];
   }, [api, discovery]);
+
   async function invoke(route: string, body: unknown) {
     setBusy(true);
     try {
@@ -64,7 +66,10 @@ export function AssistancePanel() {
             explanation: data.explanation,
           });
         }
-        if (route === 'operations/campaign-plans' && typeof data.id === 'string') {
+        if (
+          route === 'operations/campaign-plans' &&
+          typeof data.id === 'string'
+        ) {
           setLastPlanId(data.id);
         }
       }
@@ -79,6 +84,7 @@ export function AssistancePanel() {
       setBusy(false);
     }
   }
+
   function validate() {
     try {
       invoke('operations/validate-manifests', {
@@ -88,175 +94,278 @@ export function AssistancePanel() {
       setResult('Escribe una lista JSON válida de manifiestos.');
     }
   }
+
   return (
-    <section aria-labelledby="assistance-title">
-      <h2 id="assistance-title">Chaski Fix y revisión de manifiestos</h2>
-      <p>
-        Propuestas para revisión humana. La aplicación crea una rama{' '}
-        <code>chaski/fix/&lt;id&gt;</code> y un PR borrador sin automerge.
-      </p>
-      <label>
-        Contexto de código sin secretos{' '}
-        <textarea
-          value={context}
-          maxLength={8000}
-          onChange={e => setContext(e.target.value)}
-        />
-      </label>{' '}
-      <button
-        disabled={busy || !context.trim()}
-        onClick={() => invoke('fix/proposals', { provider: 'ollama', context })}
-      >
-        Solicitar propuesta a Ollama local
-      </button>{' '}
-      <button
-        disabled={busy}
-        onClick={() => invoke('fix/proposals', { provider: 'fixture' })}
-      >
-        Ver ejemplo SIMULATED
-      </button>
-      {lastProposal && (
-        <div style={{ marginTop: 8 }}>
-          <label>
-            Repositorio objetivo{' '}
-            <select
-              value={fixRepoId}
-              onChange={e => {
-                const id = e.target.value;
-                setFixRepoId(id);
-                const match = repositories.value?.find(r => r.id === id);
-                if (match?.commitSha) setFixBaseSha(match.commitSha);
-              }}
+    <section className="chaski-panel" aria-labelledby="assistance-title">
+      <div className="chaski-panel-header">
+        <div>
+          <h2 id="assistance-title">Chaski Fix y revisión de manifiestos</h2>
+          <p className="chaski-panel-subtitle">
+            Remediación asistida para revisión humana (crea una rama{' '}
+            <code className="chaski-code">chaski/fix/&lt;id&gt;</code> y un PR
+            borrador sin automerge), validación estática de manifiestos y
+            operaciones de mantenimiento.
+          </p>
+        </div>
+      </div>
+
+      <div className="chaski-subgrid">
+        <div className="chaski-subblock">
+          <h3>Remediación asistida (Chaski Fix)</h3>
+          <label className="chaski-field">
+            <span className="chaski-field-label">
+              Contexto de código sin secretos ({context.length}/8000)
+            </span>
+            <textarea
+              className="chaski-textarea"
+              value={context}
+              maxLength={8000}
+              placeholder="Pega el fragmento de código o hallazgo de seguridad que deseas analizar…"
+              onChange={e => setContext(e.target.value)}
+            />
+          </label>
+          <div className="chaski-actions">
+            <button
+              type="button"
+              className="chaski-btn chaski-btn--primary"
+              disabled={busy || !context.trim()}
+              onClick={() =>
+                invoke('fix/proposals', { provider: 'ollama', context })
+              }
             >
-              <option value="">Selecciona repositorio…</option>
-              {repositories.value?.map(repo => (
-                <option key={repo.id} value={repo.id}>
-                  {repo.name}
-                </option>
-              ))}
-            </select>
-          </label>{' '}
-          <label>
-            SHA base{' '}
-            <input
-              value={fixBaseSha}
-              onChange={e => setFixBaseSha(e.target.value)}
-              placeholder="40 hex"
+              Solicitar propuesta a Ollama local
+            </button>
+            <button
+              type="button"
+              className="chaski-btn chaski-btn--ghost chaski-btn--sm"
+              disabled={busy}
+              onClick={() => invoke('fix/proposals', { provider: 'fixture' })}
+            >
+              Ver ejemplo SIMULATED
+            </button>
+          </div>
+          {!context.trim() && (
+            <p className="chaski-field-hint">
+              Agrega un fragmento de contexto arriba para habilitar la consulta
+              al modelo local.
+            </p>
+          )}
+
+          {lastProposal && (
+            <div className="chaski-form-row">
+              <label className="chaski-field chaski-field--grow">
+                <span className="chaski-field-label">Repositorio objetivo</span>
+                <select
+                  className="chaski-select"
+                  value={fixRepoId}
+                  onChange={e => {
+                    const id = e.target.value;
+                    setFixRepoId(id);
+                    const match = repositories.value?.find(r => r.id === id);
+                    if (match?.commitSha) setFixBaseSha(match.commitSha);
+                  }}
+                >
+                  <option value="">Selecciona repositorio…</option>
+                  {repositories.value?.map(repo => (
+                    <option key={repo.id} value={repo.id}>
+                      {repo.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="chaski-field">
+                <span className="chaski-field-label">SHA base</span>
+                <input
+                  className="chaski-input"
+                  value={fixBaseSha}
+                  onChange={e => setFixBaseSha(e.target.value)}
+                  placeholder="40 caracteres hex"
+                />
+              </label>
+              <label className="chaski-field">
+                <span className="chaski-field-label">Rama destino</span>
+                <input
+                  className="chaski-input"
+                  value={fixTargetBranch}
+                  onChange={e => setFixTargetBranch(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="chaski-btn chaski-btn--primary"
+                disabled={busy || !fixRepoId || !fixBaseSha}
+                onClick={() =>
+                  invoke('fix/apply', {
+                    repositoryId: fixRepoId,
+                    baseSha: fixBaseSha,
+                    targetBranch: fixTargetBranch,
+                    diff: lastProposal.diff,
+                    provider: lastProposal.provider,
+                    explanation: lastProposal.explanation,
+                  })
+                }
+              >
+                Aplicar propuesta en PR borrador
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="chaski-subblock">
+          <h3>Revisión estática de manifiestos</h3>
+          <p className="chaski-field-hint">
+            Valida una lista de manifiestos Kubernetes en formato JSON antes de
+            aplicarlos (requiere rol de operador).
+          </p>
+          <label className="chaski-field">
+            <span className="chaski-field-label">
+              Manifiestos Kubernetes (lista JSON)
+            </span>
+            <textarea
+              className="chaski-textarea"
+              value={manifests}
+              onChange={e => setManifests(e.target.value)}
             />
-          </label>{' '}
-          <label>
-            Rama destino{' '}
+          </label>
+          <div className="chaski-actions">
+            <button
+              type="button"
+              className="chaski-btn"
+              disabled={busy}
+              onClick={validate}
+            >
+              Validar manifiestos
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="chaski-subblock">
+        <h3>Plan de mantenimiento · campaña secuencial y rotación local</h3>
+        <p className="chaski-field-hint">
+          Selecciona los repositorios a actualizar con una imagen fijada por
+          digest y ejecuta la campaña secuencialmente (concurrencia 1, PR
+          borrador por repositorio, sin automerge).
+        </p>
+
+        {Boolean(repositories.value?.length) && (
+          <div className="chaski-checkbox-group">
+            {repositories.value?.map(repo => (
+              <label key={repo.id} className="chaski-checkbox">
+                <input
+                  type="checkbox"
+                  checked={targets.includes(repo.id)}
+                  onChange={e => {
+                    setTargets(current =>
+                      e.target.checked
+                        ? [...current, repo.id]
+                        : current.filter(id => id !== repo.id),
+                    );
+                    setPlanKey(crypto.randomUUID());
+                  }}
+                />
+                <span>{repo.name}</span>
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div className="chaski-form-row">
+          <label className="chaski-field chaski-field--grow">
+            <span className="chaski-field-label">
+              Imagen objetivo fijada por digest
+            </span>
             <input
-              value={fixTargetBranch}
-              onChange={e => setFixTargetBranch(e.target.value)}
+              className="chaski-input"
+              value={image}
+              onChange={e => {
+                setImage(e.target.value);
+                setPlanKey(crypto.randomUUID());
+              }}
+              placeholder="node@sha256:…"
             />
-          </label>{' '}
+          </label>
           <button
-            disabled={busy || !fixRepoId || !fixBaseSha}
+            type="button"
+            className="chaski-btn chaski-btn--primary"
+            disabled={busy || !targets.length || !image}
             onClick={() =>
-              invoke('fix/apply', {
-                repositoryId: fixRepoId,
-                baseSha: fixBaseSha,
-                targetBranch: fixTargetBranch,
-                diff: lastProposal.diff,
-                provider: lastProposal.provider,
-                explanation: lastProposal.explanation,
+              invoke('operations/campaign-plans', {
+                repositoryIds: targets,
+                image,
               })
             }
           >
-            Aplicar propuesta en PR borrador
+            Guardar plan de campaña
+          </button>
+          <button
+            type="button"
+            className="chaski-btn"
+            disabled={busy || !lastPlanId}
+            onClick={() =>
+              invoke(`operations/campaign-plans/${lastPlanId}/execute`, {})
+            }
+          >
+            Ejecutar campaña secuencial
           </button>
         </div>
-      )}
-      <p>
-        La revisión estática requiere operador; no es un admission controller.
-        Las políticas OPA/Conftest se validan con <code>iac-policy-smoke.ps1</code>.
-      </p>
-      <label>
-        Manifiestos Kubernetes (lista JSON){' '}
-        <textarea
-          value={manifests}
-          onChange={e => setManifests(e.target.value)}
-        />
-      </label>{' '}
-      <button disabled={busy} onClick={validate}>
-        Validar manifiestos
-      </button>
-      <h3>Plan de mantenimiento · campaña secuencial y rotación local</h3>
-      <p>
-        Guarda una selección con su SHA actual y ejecútala secuencialmente
-        (concurrencia 1, PR borrador por repo, sin automerge).
-      </p>
-      {repositories.value?.map(repo => (
-        <label key={repo.id}>
-          <input
-            type="checkbox"
-            checked={targets.includes(repo.id)}
-            onChange={e => {
-              setTargets(current =>
-                e.target.checked
-                  ? [...current, repo.id]
-                  : current.filter(id => id !== repo.id),
-              );
-              setPlanKey(crypto.randomUUID());
-            }}
-          />
-          {repo.name}{' '}
-        </label>
-      ))}
-      <label>
-        Imagen objetivo fijada por digest{' '}
-        <input
-          value={image}
-          onChange={e => {
-            setImage(e.target.value);
-            setPlanKey(crypto.randomUUID());
-          }}
-          placeholder="node@sha256:…"
-        />
-      </label>{' '}
-      <button
-        disabled={busy || !targets.length || !image}
-        onClick={() =>
-          invoke('operations/campaign-plans', { repositoryIds: targets, image })
-        }
-      >
-        Guardar plan de campaña
-      </button>{' '}
-      <button
-        disabled={busy || !lastPlanId}
-        onClick={() =>
-          invoke(`operations/campaign-plans/${lastPlanId}/execute`, {})
-        }
-      >
-        Ejecutar campaña secuencial
-      </button>
-      <div style={{ marginTop: 8 }}>
-        <label>
-          Servicio para rotar credencial local{' '}
-          <input
-            value={secretService}
-            onChange={e => setSecretService(e.target.value)}
-            placeholder="chaski-demo-…"
-          />
-        </label>{' '}
-        <button
-          disabled={busy || !secretService.trim()}
-          onClick={() =>
-            invoke('operations/secrets/rotate', {
-              serviceName: secretService.trim(),
-            })
-          }
-        >
-          Rotar credencial local
-        </button>
+        {(!targets.length || !image) && (
+          <p className="chaski-field-hint">
+            Selecciona al menos un repositorio e ingresa una imagen con digest
+            para habilitar el guardado del plan.
+          </p>
+        )}
+
+        <div className="chaski-form-row" style={{ paddingTop: 8 }}>
+          <label className="chaski-field chaski-field--grow">
+            <span className="chaski-field-label">
+              Servicio para rotar credencial local
+            </span>
+            <input
+              className="chaski-input"
+              list="chaski-known-services"
+              value={secretService}
+              onChange={e => setSecretService(e.target.value)}
+              placeholder="Selecciona o escribe un servicio gestionado…"
+            />
+            <datalist id="chaski-known-services">
+              {repositories.value?.map(repo => (
+                <option key={repo.id} value={repo.name} />
+              ))}
+            </datalist>
+          </label>
+          <button
+            type="button"
+            className="chaski-btn"
+            disabled={busy || !secretService.trim()}
+            onClick={() =>
+              invoke('operations/secrets/rotate', {
+                serviceName: secretService.trim(),
+              })
+            }
+          >
+            Rotar credencial local
+          </button>
+        </div>
       </div>
-      <pre
-        aria-live="polite"
-        style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
-      >
-        {result}
-      </pre>
+
+      {result && (
+        <div>
+          <div className="chaski-panel-header" style={{ marginBottom: 8 }}>
+            <h3>Resultado de la operación</h3>
+            <button
+              type="button"
+              className="chaski-btn chaski-btn--ghost chaski-btn--sm"
+              onClick={() => setResult('')}
+            >
+              Limpiar salida
+            </button>
+          </div>
+          <pre aria-live="polite" className="chaski-output">
+            {result}
+          </pre>
+        </div>
+      )}
     </section>
   );
 }
