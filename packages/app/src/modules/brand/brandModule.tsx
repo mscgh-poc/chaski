@@ -73,7 +73,7 @@ const themes = (['light', 'dark'] as const).map(mode => {
     params: {
       theme: {
         id: mode,
-        title: dark ? 'Chaski · Noche' : 'Chaski · Día',
+        title: dark ? 'Chaski · Dark' : 'Chaski · Light',
         variant: mode,
         Provider: ({ children }) => (
           <UnifiedThemeProvider theme={theme}>{children}</UnifiedThemeProvider>

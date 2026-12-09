@@ -2,8 +2,8 @@ apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: chaski-demo
-  title: Chaski Demo
-  description: Sistema de referencia del portal Chaski local.
+  title: Chaski Platform
+  description: Core system grouping Chaski portal services and infrastructure.
 spec:
   owner: group:default/chaski-development
 ---
@@ -11,12 +11,12 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: chaski-development
-  title: Desarrollo Chaski
-  description: Equipo que mantiene componentes y APIs del portal.
+  title: Chaski Development
+  description: Engineering team maintaining portal services and APIs.
 spec:
   type: team
   profile:
-    displayName: Desarrollo Chaski
+    displayName: Chaski Development
   children: []
   members: [developer]
 ---
@@ -24,12 +24,12 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: chaski-operations
-  title: Operaciones Chaski
-  description: Equipo responsable de operaciones locales.
+  title: Chaski Operations
+  description: Platform operations team managing governance and deployments.
 spec:
   type: team
   profile:
-    displayName: Operaciones Chaski
+    displayName: Chaski Operations
   children: []
   members: [operator]
 ---
@@ -37,12 +37,12 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: chaski-approvers
-  title: Aprobadores Chaski
-  description: Grupo de demostración para aprobaciones independientes.
+  title: Chaski Approvers
+  description: Independent reviewers authorized to approve environment promotions.
 spec:
   type: team
   profile:
-    displayName: Aprobadores Chaski
+    displayName: Chaski Approvers
   children: []
   members: [approver]
 ---
@@ -50,12 +50,12 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: chaski-viewers
-  title: Lectura Chaski
-  description: Grupo de solo lectura de la demostración.
+  title: Chaski Viewers
+  description: Read-only access group for service catalog and documentation.
 spec:
   type: team
   profile:
-    displayName: Lectura Chaski
+    displayName: Chaski Viewers
   children: []
   members: [viewer]
 ---
@@ -126,8 +126,8 @@ apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: chaski-postgres
-  title: PostgreSQL Chaski
-  description: Persistencia local del perfil Chaski.
+  title: Chaski PostgreSQL
+  description: Primary relational database for the Chaski platform.
 spec:
   type: database
   owner: group:default/chaski-operations
@@ -138,7 +138,7 @@ kind: API
 metadata:
   name: chaski-status-api
   title: Chaski Status API
-  description: Endpoints de salud y capacidades del plugin Chaski.
+  description: Health and capability endpoints for the Chaski backend plugin.
 spec:
   type: openapi
   lifecycle: experimental
@@ -172,7 +172,7 @@ kind: Component
 metadata:
   name: chaski-portal
   title: Chaski Portal
-  description: Portal local Backstage para el proyecto Chaski.
+  description: Backstage-based internal developer portal for Chaski.
   annotations:
     backstage.io/techdocs-ref: dir:docs
 spec:

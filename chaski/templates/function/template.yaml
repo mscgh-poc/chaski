@@ -2,37 +2,37 @@ apiVersion: scaffolder.backstage.io/v1beta3
 kind: Template
 metadata:
   name: chaski-function
-  title: Function local Chaski (HTTP + Azurite Queue)
-  description: Arquetipo serverless local con trigger HTTP y cola Storage Queue mediante Azurite gratuito.
+  title: Serverless Function (HTTP + Queue)
+  description: Event-driven TypeScript function archetype with HTTP trigger and queue worker support.
 spec:
   owner: group:default/chaski-development
   type: function
   parameters:
-    - title: Function local
+    - title: Function Configuration
       required: [name, description, owner, system, visibility, runtime]
       properties:
         name:
-          title: Nombre
+          title: Function Name
           type: string
           pattern: '^chaski-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$'
           maxLength: 48
-        description: { title: Descripción, type: string, minLength: 1, maxLength: 200 }
+        description: { title: Description, type: string, minLength: 1, maxLength: 200 }
         owner:
-          title: Grupo propietario
+          title: Owner Team
           type: string
           ui:field: OwnerPicker
           ui:options:
             catalogFilter: { kind: Group }
-        system: { type: string, enum: ['system:default/chaski-demo'], default: 'system:default/chaski-demo' }
-        visibility: { type: string, enum: [public], default: public }
-        runtime: { type: string, enum: [node24], default: node24 }
+        system: { title: System, type: string, enum: ['system:default/chaski-demo'], default: 'system:default/chaski-demo' }
+        visibility: { title: Repository Visibility, type: string, enum: [public], default: public }
+        runtime: { title: Runtime, type: string, enum: [node24], default: node24 }
         publish:
-          title: Publicar en GitHub y registrar en el catálogo
+          title: Publish to GitHub and register in Catalog
           type: boolean
           default: false
-          description: Repositorio público en mscgh-poc (prefijo chaski-demo-).
+          description: Creates a public repository under mscgh-poc (prefix chaski-demo-) and registers it in the catalog.
         idempotencyKey:
-          title: Clave de operación (obligatoria al publicar)
+          title: Operation Key (required when publishing)
           type: string
           pattern: '^[a-zA-Z0-9_-]{8,128}$'
   steps:

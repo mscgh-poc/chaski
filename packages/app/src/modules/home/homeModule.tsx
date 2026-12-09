@@ -3,23 +3,23 @@ import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import { MarkdownContent } from '@backstage/core-components';
 
 const content = `
-## Bienvenido a Chaski
+## Welcome to Chaski
 
-Chaski centraliza el catálogo de servicios, la creación de nuevos componentes y el seguimiento de calidad y despliegues de tu equipo.
+Chaski unifies your service catalog, standardized scaffolding templates, quality gates, and deployment governance in one engineering workspace.
 
-### Accesos principales
+### Quick Navigation
 
-- **Panel operativo**: consulta repositorios, pipelines, evidencias y métricas desde [Inicio](/).
-- **Catálogo de software**: revisa servicios, APIs, propietarios y documentación técnica en el [Catálogo](/catalog).
-- **Plantillas de creación**: genera microservicios, APIs y funciones estandarizadas desde [Crear](/create).
+- **Operations Workspace**: review repositories, pipelines, quality evidence, and delivery metrics on [Home](/).
+- **Software Catalog**: explore services, APIs, owners, and documentation in [Catalog](/catalog).
+- **Service Templates**: scaffold standardized microservices, APIs, and functions in [Create](/create).
 `;
 
 const gettingStartedWidget = HomePageWidgetBlueprint.make({
   name: 'getting-started',
   params: {
     name: 'GettingStarted',
-    title: 'Guía rápida de Chaski',
-    description: 'Accesos directos a las funciones principales del portal',
+    title: 'Chaski Quick Guide',
+    description: 'Direct links to core developer portal capabilities',
     components: async () => ({
       Content: () => <MarkdownContent content={content} />,
     }),

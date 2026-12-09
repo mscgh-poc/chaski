@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Progress } from '@backstage/core-components';
 import { discoveryApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { Container } from '@backstage/ui';
@@ -6,9 +6,7 @@ import useAsync from 'react-use/esm/useAsync';
 import { RepositoriesPanel } from './RepositoriesPanel';
 import { EnginePanel } from './EnginePanel';
 import { PullRequestReviewPanel } from './PullRequestReviewPanel';
-import { SimulationPanel } from './SimulationPanel';
 import { RunnerEvidencePanel } from './RunnerEvidencePanel';
-import { DeliveryDemoPanel } from './DeliveryDemoPanel';
 import { AssistancePanel } from './AssistancePanel';
 import { MetricsPanel } from './MetricsPanel';
 
@@ -19,11 +17,29 @@ type Capabilities = {
   status: 'ready';
 };
 
+type WorkspaceTab =
+  | 'repositories'
+  | 'reviews'
+  | 'activity'
+  | 'evidence'
+  | 'metrics'
+  | 'operations';
+
+const TABS: Array<{ id: WorkspaceTab; label: string }> = [
+  { id: 'repositories', label: 'Repositories' },
+  { id: 'reviews', label: 'Pull Requests' },
+  { id: 'activity', label: 'Activity & Deployments' },
+  { id: 'evidence', label: 'Quality Evidence' },
+  { id: 'metrics', label: 'Delivery Metrics' },
+  { id: 'operations', label: 'Remediation & Ops' },
+];
+
 export const ChaskiHomePage = () => {
   const discoveryApi = useApi(discoveryApiRef);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('repositories');
 
   useEffect(() => {
-    document.title = 'Chaski · Portal de ingeniería';
+    document.title = 'Chaski · Internal Developer Platform';
   }, []);
 
   const { value, loading, error } = useAsync(async () => {
@@ -42,19 +58,19 @@ export const ChaskiHomePage = () => {
             aria-labelledby="chaski-welcome-title"
           >
             <div className="chaski-topbar-copy">
-              <h1 id="chaski-welcome-title">Chaski · Panel operativo</h1>
+              <h1 id="chaski-welcome-title">Chaski · Operations Workspace</h1>
               <p>
-                Gestiona repositorios, pipelines, evidencias de seguridad,
-                despliegues y métricas de entrega de tu equipo desde un solo
-                lugar.
+                Manage repositories, review pull requests, track pipelines and
+                deployments, download verified security evidence, and run guided
+                operations from one portal.
               </p>
             </div>
             <div className="chaski-topbar-actions">
               <a className="chaski-btn chaski-btn--primary" href="/create">
-                Crear servicio
+                Create Service
               </a>
               <a className="chaski-btn" href="/catalog">
-                Explorar catálogo
+                Browse Catalog
               </a>
             </div>
           </header>
@@ -63,43 +79,22 @@ export const ChaskiHomePage = () => {
             className="chaski-platform-strip"
             aria-labelledby="chaski-platform-status-title"
           >
-            <h2 id="chaski-platform-status-title">Estado de la plataforma</h2>
+            <h2 id="chaski-platform-status-title">Platform Status</h2>
             {loading && <Progress />}
             {error && (
               <p role="alert" className="chaski-alert chaski-alert--danger">
-      <Header title="Chaski · Pull requests" />
-      <Container>
-        <section className="chaski-review-intro">
-          <div>
-            <span className="chaski-eyebrow">REVISIÓN DE CÓDIGO</span>
-            <h1>Tu pull request, de un vistazo.</h1>
-            <p>
-              Título, commits, cambios y resultados reales del pipeline en un
-              mismo espacio.
-            </p>
-          </div>
-          <span className="chaski-local-badge">REAL_LOCAL · DOCKER</span>
-        </section>
-        <PullRequestReviewPanel />
-        <details className="chaski-tools">
-          <summary>Más herramientas de Chaski</summary>
-          <section aria-labelledby="chaski-platform-title">
-            <h2 id="chaski-platform-title">Estado de la plataforma</h2>
-            {loading && <Progress />}
-            {error && (
-              <p role="alert">
-                No se pudo consultar el backend de Chaski. Comprueba que el
-                servicio esté iniciado y que PostgreSQL esté disponible.
+                Unable to reach the Chaski backend. Verify that the backend
+                service and PostgreSQL are running.
               </p>
             )}
             {value && (
               <dl className="chaski-status-inline">
                 <div className="chaski-status-pill">
-                  <dt>Entorno de trabajo</dt>
+                  <dt>Environment</dt>
                   <dd>{value.mode}</dd>
                 </div>
                 <div className="chaski-status-pill">
-                  <dt>Base de datos</dt>
+                  <dt>Database</dt>
                   <dd>
                     <span
                       className={`chaski-badge ${
@@ -108,14 +103,12 @@ export const ChaskiHomePage = () => {
                           : 'chaski-badge--danger'
                       }`}
                     >
-                      {value.database === 'ready'
-                        ? 'Disponible'
-                        : 'No disponible'}
+                      {value.database === 'ready' ? 'Available' : 'Unavailable'}
                     </span>
                   </dd>
                 </div>
                 <div className="chaski-status-pill">
-                  <dt>Servicio</dt>
+                  <dt>Service</dt>
                   <dd>
                     <span
                       className={`chaski-badge ${
@@ -124,80 +117,48 @@ export const ChaskiHomePage = () => {
                           : 'chaski-badge--danger'
                       }`}
                     >
-                      {value.status === 'ready' ? 'Listo' : 'No disponible'}
+                      {value.status === 'ready' ? 'Ready' : 'Unavailable'}
                     </span>
-              <dl className="chaski-status-grid">
-                <div className="chaski-status-card">
-                  <dt>Entorno de trabajo</dt>
-                  <dd>{value.mode}</dd>
-                </div>
-                <div className="chaski-status-card">
-                  <dt>Base de datos</dt>
-                  <dd>
-                    {value.database === 'ready'
-                      ? 'Disponible'
-                      : 'No disponible'}
-                  </dd>
-                </div>
-                <div className="chaski-status-card">
-                  <dt>Servicio</dt>
-                  <dd>
-                    {value.status === 'ready' ? 'Listo' : 'No disponible'}
                   </dd>
                 </div>
               </dl>
             )}
           </section>
 
-          <nav
-            className="chaski-section-nav"
-            aria-label="Secciones del panel operativo"
+          <div
+            className="chaski-tabs"
+            role="tablist"
+            aria-label="Operations workspace views"
           >
-            <a href="#repositorios">Repositorios</a>
-            <a href="#actividad">Actividad y despliegues</a>
-            <a href="#evidencias">Evidencias</a>
-            <a href="#metricas">Métricas</a>
-            <a href="#operaciones">Operaciones y Fix</a>
-            <span className="chaski-section-nav-spacer" aria-hidden="true" />
-            <a href="#simulacion">Entorno de simulación</a>
-          </nav>
-
-          <div id="repositorios">
-            <RepositoriesPanel />
-          </div>
-          <div id="actividad">
-            <EnginePanel />
-          </div>
-          <div id="evidencias">
-            <RunnerEvidencePanel />
-          </div>
-          <div id="metricas">
-            <MetricsPanel />
-          </div>
-          <div id="operaciones">
-            <AssistancePanel />
+            {TABS.map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                id={`chaski-tab-${tab.id}`}
+                aria-selected={activeTab === tab.id}
+                aria-controls={`chaski-panel-${tab.id}`}
+                className="chaski-tab"
+                onClick={() => setActiveTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
-          <div id="simulacion" className="chaski-sandbox-divider">
-            <div className="chaski-sandbox-banner">
-              <span className="chaski-badge chaski-badge--sim">SIMULATED</span>
-              <span>
-                Herramientas opcionales de ensayo sin impacto en calidad real ni
-                despliegues productivos.
-              </span>
-            </div>
-            <SimulationPanel />
-            <DeliveryDemoPanel />
+          <div
+            role="tabpanel"
+            id={`chaski-panel-${activeTab}`}
+            aria-labelledby={`chaski-tab-${activeTab}`}
+          >
+            {activeTab === 'repositories' && <RepositoriesPanel />}
+            {activeTab === 'reviews' && <PullRequestReviewPanel />}
+            {activeTab === 'activity' && <EnginePanel />}
+            {activeTab === 'evidence' && <RunnerEvidencePanel />}
+            {activeTab === 'metrics' && <MetricsPanel />}
+            {activeTab === 'operations' && <AssistancePanel />}
           </div>
         </div>
-          <RepositoriesPanel />
-          <EnginePanel />
-          <SimulationPanel />
-          <RunnerEvidencePanel />
-          <DeliveryDemoPanel />
-          <AssistancePanel />
-          <MetricsPanel />
-        </details>
       </Container>
     </div>
   );

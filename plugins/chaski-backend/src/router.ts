@@ -101,7 +101,12 @@ export async function createRouter({
   evidenceRoot?: string;
   devHealthDirectory?: string;
   githubSettings?: GithubSettings;
-  fixSettings?: { enabled: boolean; model?: string };
+  fixSettings?: {
+    enabled: boolean;
+    model?: string;
+    geminiApiKey?: string;
+    geminiModel?: string;
+  };
   mode: string;
   github?: GithubSettings;
   runner?: RunnerSettings;

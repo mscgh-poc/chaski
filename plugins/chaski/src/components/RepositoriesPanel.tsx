@@ -13,6 +13,7 @@ type Repository = {
   commitSha: string;
   visibility: string;
 };
+
 type Protection = {
   status: string;
   reason: string;
@@ -22,7 +23,7 @@ type Protection = {
 
 function protectionBadgeClass(status: string): string {
   if (status === 'VERIFIED') return 'chaski-badge--ok';
-  if (status === 'CONSULTANDO' || status === 'PENDING') {
+  if (status === 'CHECKING' || status === 'PENDING') {
     return 'chaski-badge--warn';
   }
   return 'chaski-badge--danger';
@@ -33,6 +34,7 @@ export function RepositoriesPanel() {
   const api = useApi(fetchApiRef);
   const [cursor, setCursor] = useState<string>();
   const [checks, setChecks] = useState<Record<string, Protection>>({});
+
   const { value, loading, error } = useAsync(async () => {
     const base = await discovery.getBaseUrl('chaski');
     const response = await api.fetch(
@@ -50,12 +52,12 @@ export function RepositoriesPanel() {
   async function check(id: string) {
     setChecks(previous => ({
       ...previous,
-      [id]: { status: 'CONSULTANDO', reason: 'Consultando reglas en GitHub…' },
+      [id]: { status: 'CHECKING', reason: 'Querying GitHub branch protection…' },
     }));
     try {
       const base = await discovery.getBaseUrl('chaski');
       const response = await api.fetch(`${base}/repositories/${id}/protection`);
-      if (!response.ok) throw new Error('No se pudo consultar la protección.');
+      if (!response.ok) throw new Error('Unable to check branch protection.');
       const result = await response.json();
       setChecks(previous => ({ ...previous, [id]: result }));
     } catch {
@@ -63,7 +65,7 @@ export function RepositoriesPanel() {
         ...previous,
         [id]: {
           status: 'UNAVAILABLE',
-          reason: 'No se pudo consultar la protección. Vuelve a intentarlo.',
+          reason: 'Unable to query branch protection. Please try again.',
         },
       }));
     }
@@ -73,10 +75,10 @@ export function RepositoriesPanel() {
     <section className="chaski-panel" aria-labelledby="chaski-repositories-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="chaski-repositories-title">Repositorios publicados</h2>
+          <h2 id="chaski-repositories-title">Published Repositories</h2>
           <p className="chaski-panel-subtitle">
-            Servicios publicados en GitHub bajo tu alcance y estado de
-            protección de su rama principal.
+            Managed GitHub repositories within your team scope and live branch
+            protection verification.
           </p>
         </div>
         <div className="chaski-actions">
@@ -86,7 +88,7 @@ export function RepositoriesPanel() {
               className="chaski-btn chaski-btn--sm"
               onClick={() => setCursor(undefined)}
             >
-              Primera página
+              First Page
             </button>
           )}
           {value?.nextCursor && (
@@ -95,22 +97,23 @@ export function RepositoriesPanel() {
               className="chaski-btn chaski-btn--sm"
               onClick={() => setCursor(value.nextCursor!)}
             >
-              Más repositorios
+              More Repositories
             </button>
           )}
         </div>
       </div>
 
-      {loading && <p className="chaski-field-hint">Cargando repositorios…</p>}
+      {loading && <p className="chaski-field-hint">Loading repositories…</p>}
       {error && (
         <p className="chaski-alert chaski-alert--danger" role="alert">
-          No se pudieron consultar tus repositorios.
+          Unable to load your repositories.
         </p>
       )}
       {value?.items.length === 0 && (
         <p className="chaski-empty">
-          Aún no tienes publicaciones accesibles. Crea un servicio desde{' '}
-          <a href="/create">Plantillas</a> para registrarlo automáticamente.
+          No published repositories found yet. Use{' '}
+          <a href="/create">Create Service</a> to scaffold and publish your
+          first repository.
         </p>
       )}
 
@@ -127,22 +130,23 @@ export function RepositoriesPanel() {
                 </h3>
                 <p className="chaski-meta">
                   <span className="chaski-badge">
-                    {repo.visibility === 'public'
-                      ? 'Público'
-                      : 'Privado histórico'}
+                    {repo.visibility === 'public' ? 'Public' : 'Private'}
                   </span>
                   <span>
-                    SHA <code className="chaski-code">{repo.commitSha.slice(0, 12)}</code>
+                    Commit{' '}
+                    <code className="chaski-code">
+                      {repo.commitSha.slice(0, 12)}
+                    </code>
                   </span>
                 </p>
                 <div className="chaski-actions">
                   <button
                     type="button"
                     className="chaski-btn chaski-btn--sm"
-                    disabled={checkResult?.status === 'CONSULTANDO'}
+                    disabled={checkResult?.status === 'CHECKING'}
                     onClick={() => check(repo.id)}
                   >
-                    Consultar protección de {repo.name}
+                    Check Branch Protection
                   </button>
                 </div>
                 {checkResult && (
@@ -157,8 +161,10 @@ export function RepositoriesPanel() {
                       </strong>
                       {checkResult.checkedAt && (
                         <span>
-                          Comprobado:{' '}
-                          {new Date(checkResult.checkedAt).toLocaleString()}
+                          Checked:{' '}
+                          {new Date(checkResult.checkedAt).toLocaleString(
+                            'en-US',
+                          )}
                         </span>
                       )}
                     </div>

@@ -19,10 +19,11 @@ export function RunnerEvidencePanel() {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
   const [message, setMessage] = useState('');
+
   const { value, error } = useAsync(async () => {
     const base = await discovery.getBaseUrl('chaski');
     const response = await api.fetch(`${base}/evidence/runs`);
-    if (!response.ok) throw new Error('Consulta fallida');
+    if (!response.ok) throw new Error('Unable to load evidence');
     return (await response.json()).items as Evidence[];
   }, [api, discovery]);
 
@@ -38,15 +39,15 @@ export function RunnerEvidencePanel() {
       const link = document.createElement('a');
       link.href = url;
       link.download = receipt
-        ? `REAL_LOCAL-${id}-receipt.json`
-        : `REAL_LOCAL-${id}.zip`;
+        ? `chaski-evidence-${id}-receipt.json`
+        : `chaski-evidence-${id}.zip`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setMessage(
-        'Evidencia verificada. Conserva el archivo ZIP y su recibo para auditoría externa.',
+        'Integrity verified. Keep both the ZIP bundle and JSON receipt for independent audit verification.',
       );
     } catch {
-      setMessage('Evidencia no disponible o integridad inválida.');
+      setMessage('Evidence bundle unavailable or integrity check failed.');
     }
   }
 
@@ -54,18 +55,19 @@ export function RunnerEvidencePanel() {
     <section className="chaski-panel" aria-labelledby="runner-evidence-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="runner-evidence-title">Evidencias de calidad y seguridad</h2>
+          <h2 id="runner-evidence-title">Quality &amp; Security Evidence</h2>
           <p className="chaski-panel-subtitle">
-            Paquetes sellados de ejecuciones verificadas. Cada descarga valida
-            su integridad SHA-256 antes de entregarse.
+            Tamper-evident audit bundles from completed pipelines (unit tests,
+            coverage, Semgrep, Trivy, Gitleaks, and SBOM). Every download is
+            verified against its SHA-256 hash.
           </p>
         </div>
-        <span className="chaski-badge chaski-badge--ok">REAL_LOCAL</span>
+        <span className="chaski-badge chaski-badge--ok">SHA-256 Verified</span>
       </div>
 
       {error && (
         <p role="alert" className="chaski-alert chaski-alert--danger">
-          No se pudo consultar la evidencia real.
+          Unable to load quality evidence bundles.
         </p>
       )}
       {message && (
@@ -92,7 +94,7 @@ export function RunnerEvidencePanel() {
                   <strong>{run.outcome}</strong>
                 </span>
                 <span>
-                  SHA{' '}
+                  Commit{' '}
                   <code className="chaski-code">{run.sha.slice(0, 12)}</code>
                 </span>
               </div>
@@ -102,14 +104,14 @@ export function RunnerEvidencePanel() {
                   className="chaski-btn chaski-btn--sm"
                   onClick={() => archive(run.job_id)}
                 >
-                  Descargar ZIP {run.job_id.slice(0, 8)}
+                  Download Bundle ({run.job_id.slice(0, 8)})
                 </button>
                 <button
                   type="button"
                   className="chaski-btn chaski-btn--ghost chaski-btn--sm"
                   onClick={() => archive(run.job_id, true)}
                 >
-                  Descargar recibo {run.job_id.slice(0, 8)}
+                  Download Receipt
                 </button>
               </div>
             </li>
@@ -119,7 +121,8 @@ export function RunnerEvidencePanel() {
 
       {!error && !value?.length && (
         <p className="chaski-empty">
-          Aún no hay paquetes de evidencia sellados disponibles.
+          No sealed evidence bundles are available yet. Run a pull request
+          pipeline to generate your first audit bundle.
         </p>
       )}
     </section>

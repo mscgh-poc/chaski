@@ -49,17 +49,18 @@ type Engine = {
 };
 
 const incidentLabels = {
-  RESTORING: 'Restaurando',
-  RECOVERED: 'Recuperado',
-  ESCALATED: 'Escalado',
+  RESTORING: 'Restoring',
+  RECOVERED: 'Recovered',
+  ESCALATED: 'Escalated',
 };
 
-const seconds = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+const seconds = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 function stateBadgeClass(state: string): string {
   const upper = state.toUpperCase();
   if (
     upper.includes('PASS') ||
+    upper === 'SUCCEEDED' ||
     upper === 'HEALTHY' ||
     upper === 'RECOVERED' ||
     upper === 'COMPLETED' ||
@@ -96,24 +97,24 @@ export function EnginePanel() {
   const { value, loading, error } = useAsync(async () => {
     const base = await discovery.getBaseUrl('chaski');
     const response = await api.fetch(`${base}/engine`);
-    if (!response.ok) throw new Error('Consulta no disponible');
+    if (!response.ok) throw new Error('Activity unavailable');
     return (await response.json()) as Engine;
   }, [api, discovery, revision]);
 
   async function retry(id: string) {
-    setMessage('Solicitando reintento…');
+    setMessage('Requesting delivery retry…');
     try {
       const base = await discovery.getBaseUrl('chaski');
       const response = await api.fetch(
         `${base}/engine/deliveries/${id}/retry`,
         { method: 'POST' },
       );
-      if (!response.ok) throw new Error('Reintento rechazado');
-      setMessage('Reintento encolado con historial conservado.');
+      if (!response.ok) throw new Error('Retry rejected');
+      setMessage('Delivery queued for retry with history preserved.');
       setRevision(r => r + 1);
     } catch {
       setMessage(
-        'No se pudo reintentar. Comprueba tu rol y el estado de la entrega.',
+        'Unable to retry delivery. Check your role permissions and delivery state.',
       );
     }
   }
@@ -131,10 +132,10 @@ export function EnginePanel() {
     <section className="chaski-panel" aria-labelledby="chaski-engine-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="chaski-engine-title">Eventos y trabajos</h2>
+          <h2 id="chaski-engine-title">Activity &amp; Deployments</h2>
           <p className="chaski-panel-subtitle">
-            Historial reciente de ejecuciones de pipeline, despliegues en
-            entorno de desarrollo e incidentes de salud.
+            Recent pipeline executions, development deployments, and automated
+            health recovery incidents.
           </p>
         </div>
         <button
@@ -143,13 +144,13 @@ export function EnginePanel() {
           disabled={loading}
           onClick={() => setRevision(r => r + 1)}
         >
-          {loading ? 'Actualizando…' : 'Actualizar actividad'}
+          {loading ? 'Refreshing…' : 'Refresh Activity'}
         </button>
       </div>
 
       {error && (
         <p role="status" className="chaski-alert chaski-alert--danger">
-          No se pudo consultar la actividad.
+          Unable to load activity feed.
         </p>
       )}
       {message && (
@@ -162,8 +163,8 @@ export function EnginePanel() {
         <>
           <div className="chaski-meta">
             <span>
-              Últimos <strong>{value.events.length}</strong> eventos ·{' '}
-              <strong>{value.jobs.length}</strong> trabajos visibles (máximo 30)
+              <strong>{value.events.length}</strong> recent events ·{' '}
+              <strong>{value.jobs.length}</strong> pipeline jobs (last 30)
             </span>
             {value.cursors.map(c => (
               <span key={c.repository_id} className="chaski-badge">
@@ -174,14 +175,18 @@ export function EnginePanel() {
           </div>
 
           {uniqueStates.length > 1 && (
-            <div className="chaski-filter-bar" role="group" aria-label="Filtrar trabajos por estado">
+            <div
+              className="chaski-filter-bar"
+              role="group"
+              aria-label="Filter jobs by status"
+            >
               <button
                 type="button"
                 className="chaski-filter-btn"
                 aria-pressed={stateFilter === 'ALL'}
                 onClick={() => setStateFilter('ALL')}
               >
-                Todos ({value.jobs.length})
+                All ({value.jobs.length})
               </button>
               {uniqueStates.map(st => {
                 const count = value.jobs.filter(j => j.state === st).length;
@@ -205,11 +210,11 @@ export function EnginePanel() {
               <table className="chaski-table">
                 <thead>
                   <tr>
-                    <th>Tipo</th>
-                    <th>Estado</th>
-                    <th>SHA</th>
-                    <th>Intento</th>
-                    <th>Correlación</th>
+                    <th>Pipeline</th>
+                    <th>Status</th>
+                    <th>Commit</th>
+                    <th>Attempt</th>
+                    <th>Correlation ID</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,9 +237,9 @@ export function EnginePanel() {
                           {job.head_sha.slice(0, 12)}
                         </code>
                       </td>
-                      <td>intento {job.attempts}</td>
+                      <td>#{job.attempts}</td>
                       <td>
-                        <small>Correlación: {job.correlation_id}</small>
+                        <small>{job.correlation_id}</small>
                       </td>
                     </tr>
                   ))}
@@ -243,13 +248,13 @@ export function EnginePanel() {
             </div>
           ) : (
             <p className="chaski-empty">
-              No hay trabajos registrados para el filtro seleccionado.
+              No pipeline jobs match the selected status filter.
             </p>
           )}
 
           {value.deployments?.length ? (
             <div>
-              <h3>Despliegues a dev</h3>
+              <h3>Development Deployments</h3>
               <ul className="chaski-list" style={{ marginTop: 8 }}>
                 {value.deployments.map((deployment, index) => (
                   <li key={deployment.job_id} className="chaski-list-item">
@@ -262,7 +267,7 @@ export function EnginePanel() {
                         {deployment.state}
                       </strong>
                       <span>
-                        SHA{' '}
+                        Commit{' '}
                         <code className="chaski-code">
                           {deployment.sha.slice(0, 12)}
                         </code>
@@ -283,7 +288,7 @@ export function EnginePanel() {
                         target="_blank"
                         rel="noreferrer"
                       >
-                        Verificar endpoint de salud
+                        Check Health Endpoint
                       </a>
                     ) : null}
                   </li>
@@ -293,8 +298,8 @@ export function EnginePanel() {
           ) : null}
 
           {value.devHealth ? (
-            <section aria-label="Incidentes de dev">
-              <h3>Incidentes de dev</h3>
+            <section aria-label="Development incidents">
+              <h3>Health Incidents</h3>
               {value.devHealth.incidents.length ? (
                 <ul className="chaski-list" style={{ marginTop: 8 }}>
                   {value.devHealth.incidents.map(incident => (
@@ -308,7 +313,7 @@ export function EnginePanel() {
                           {incidentLabels[incident.state]}
                         </strong>
                         <span>
-                          SHA{' '}
+                          Commit{' '}
                           <code className="chaski-code">
                             {incident.sha.slice(0, 12)}
                           </code>
@@ -322,11 +327,13 @@ export function EnginePanel() {
                         <time
                           dateTime={new Date(incident.detectedAt).toISOString()}
                         >
-                          {new Date(incident.detectedAt).toLocaleString('es-PE')}
+                          {new Date(incident.detectedAt).toLocaleString(
+                            'en-US',
+                          )}
                         </time>
                         {incident.recoveryMs !== null ? (
                           <span>
-                            Recuperación en{' '}
+                            Recovered in{' '}
                             {seconds.format(incident.recoveryMs / 1000)} s
                           </span>
                         ) : null}
@@ -337,15 +344,15 @@ export function EnginePanel() {
               ) : (
                 <p className="chaski-empty" style={{ marginTop: 8 }}>
                   {value.devHealth.status === 'available'
-                    ? 'Sin incidentes visibles en desarrollo.'
-                    : 'El registro de salud todavía no tiene eventos.'}
+                    ? 'No active or recent incidents.'
+                    : 'Health log is not available yet.'}
                 </p>
               )}
             </section>
           ) : null}
 
           <details className="chaski-details">
-            <summary>Ver eventos ({value.events.length})</summary>
+            <summary>View Raw Events ({value.events.length})</summary>
             <ul className="chaski-list" style={{ marginTop: 10 }}>
               {value.events.map(e => (
                 <li key={e.id} className="chaski-list-item">
@@ -367,8 +374,8 @@ export function EnginePanel() {
               <div key={d.id} className="chaski-list-item">
                 <span>
                   <span className="chaski-badge chaski-badge--danger">DLQ</span>{' '}
-                  Entrega fallida <code className="chaski-code">{d.id}</code> ·{' '}
-                  {d.attempts} intentos
+                  Failed delivery <code className="chaski-code">{d.id}</code> ·{' '}
+                  {d.attempts} attempts
                 </span>
                 {value.canRetry && (
                   <button
@@ -376,7 +383,7 @@ export function EnginePanel() {
                     className="chaski-btn chaski-btn--sm"
                     onClick={() => retry(d.id)}
                   >
-                    Reintentar entrega
+                    Retry Delivery
                   </button>
                 )}
               </div>

@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import {
@@ -11,25 +12,50 @@ describe('ChaskiHomePage', () => {
   const server = setupServer(
     http.get('*/api/chaski/metrics', () =>
       HttpResponse.json({
-        title: 'Métricas de entrega del laboratorio',
+        title: 'Delivery Metrics',
         definitionVersion: 'chaski-metrics-v1',
-        caveat: 'Laboratorio local',
+        caveat: 'Local platform',
         windowDays: 7,
         environment: 'prod-local',
         origin: 'REAL_LOCAL',
         metrics: {
-          deploymentFrequency: { status: 'NO_DATA', value: null, count: 0, unit: 'despliegues/día' },
-          leadTime: { status: 'NO_DATA', value: null, sampleSize: 0, unit: 'minutos' },
-          changeFailureRate: { status: 'NO_DATA', value: null, failedCount: 0, eligibleCount: 0, provisional: false, unit: '%' },
-          recoveryTime: { status: 'NO_DATA', value: null, recoveredCount: 0, openIncidents: [], unit: 'minutos' },
+          deploymentFrequency: {
+            status: 'NO_DATA',
+            value: null,
+            count: 0,
+            unit: 'deploys/day',
+          },
+          leadTime: {
+            status: 'NO_DATA',
+            value: null,
+            sampleSize: 0,
+            unit: 'min',
+          },
+          changeFailureRate: {
+            status: 'NO_DATA',
+            value: null,
+            failedCount: 0,
+            eligibleCount: 0,
+            provisional: false,
+            unit: '%',
+          },
+          recoveryTime: {
+            status: 'NO_DATA',
+            value: null,
+            recoveredCount: 0,
+            openIncidents: [],
+            unit: 'min',
+          },
         },
-        auxiliary: { note: 'Auxiliares', pipelineMedianSeconds: null, fixRequested: 0, fixVerified: 0, provisionsCompleted: 0 },
+        auxiliary: {
+          note: 'Auxiliary',
+          pipelineMedianSeconds: null,
+          fixRequested: 0,
+          fixVerified: 0,
+          provisionsCompleted: 0,
+        },
         records: { deployments: [] },
       }),
-    ),
-    http.get('*/api/chaski/delivery-demos', () => HttpResponse.json({ items: [] })),
-    http.get('*/api/chaski/simulations', () =>
-      HttpResponse.json({ items: [] }),
     ),
     http.get('*/api/chaski/evidence/runs', () =>
       HttpResponse.json({ items: [] }),
@@ -44,16 +70,25 @@ describe('ChaskiHomePage', () => {
         cursors: [],
         deliveries: [],
         canRetry: false,
-        devHealth: { status: 'available', incidents: [{
-          id: 'test', sha: 'a'.repeat(40), commit: 'b'.repeat(40),
-          state: 'RECOVERED', detectedAt: 1796431425092, recoveryMs: 14463,
-        }] },
+        devHealth: {
+          status: 'available',
+          incidents: [
+            {
+              id: 'test',
+              sha: 'a'.repeat(40),
+              commit: 'b'.repeat(40),
+              state: 'RECOVERED',
+              detectedAt: 1796431425092,
+              recoveryMs: 14463,
+            },
+          ],
+        },
       }),
     ),
   );
   registerMswTestHooks(server);
 
-  it('shows capability data returned by the backend', async () => {
+  it('shows platform status and switches cleanly between workspace tabs', async () => {
     server.use(
       http.get('*/api/chaski/capabilities', () =>
         HttpResponse.json({
@@ -67,10 +102,20 @@ describe('ChaskiHomePage', () => {
 
     await renderInTestApp(<ChaskiHomePage />);
 
-    expect(await screen.findByText('Disponible')).toBeInTheDocument();
+    expect(await screen.findByText('Available')).toBeInTheDocument();
     expect(screen.getByText('local')).toBeInTheDocument();
-    expect(await screen.findByText('Recuperado')).toBeInTheDocument();
-    expect(screen.getByText(/Recuperación en 14[,.]5 s/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Published Repositories' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole('tab', { name: 'Activity & Deployments' }),
+    );
+    expect(await screen.findByText('Recovered')).toBeInTheDocument();
+    expect(screen.getByText(/Recovered in 14\.5 s/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Published Repositories' }),
+    ).not.toBeInTheDocument();
   });
 
   it('shows a useful error instead of substituting sample data', async () => {
@@ -83,7 +128,7 @@ describe('ChaskiHomePage', () => {
     await renderInTestApp(<ChaskiHomePage />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'No se pudo consultar el backend de Chaski',
+      'Unable to reach the Chaski backend',
     );
   });
 });

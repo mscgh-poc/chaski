@@ -2,6 +2,8 @@ app:
   title: Chaski
   baseUrl: http://localhost:${CHASKI_FRONTEND_PORT}
 
+enableExperimentalRedirectFlow: true
+
 backend:
   baseUrl: http://localhost:${CHASKI_BACKEND_PORT}
   listen:

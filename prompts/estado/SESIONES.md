@@ -12,8 +12,15 @@
   - Refactorización de `ChaskiHomePage.tsx` y los 7 paneles (`RepositoriesPanel`, `EnginePanel`, `RunnerEvidencePanel`, `MetricsPanel`, `AssistancePanel`, `SimulationPanel`, `DeliveryDemoPanel`) con tono de herramienta terminada, tabla filtrable de trabajos, formularios empáticos con pistas contextuales, aislamiento visual del bloque `SIMULATED` y 100 % de compatibilidad con los selectores de pruebas existentes.
 - **Verificación:**
   - `plugins/chaski` unit tests: **2/2 suites, 3/3 tests PASS** (`ChaskiHomePage.test.tsx`, `plugin.test.ts`).
+  - `plugins/chaski-backend` `assistance.test.ts`: **6/6 tests PASS**.
   - `yarn tsc`: **0 errores**.
   - Re-auditoría en vivo en navegador: Heurísticas de Nielsen **`33/40`**, Auditoría Técnica **`17/20`**, `Chaski Catalog` verificado, cero desbordes en `MetricsPanel` y cero controles nativos sin estilo en modo claro y oscuro.
+- **Iteración v2 (100 % inglés, herramienta final, Sign-Out y Gemini AI Studio):**
+  - Pantalla de Sign-In minimalista (`Sign in to Chaski`) con flujo de redirección en misma pestaña (`enableExperimentalRedirectFlow: true`) y botón directo **Sign Out** en el menú lateral (`Sidebar.tsx`).
+  - Inicio convertido en espacio de trabajo con **5 pestañas exclusivas** (`Repositories`, `Activity & Deployments`, `Quality Evidence`, `Delivery Metrics`, `Remediation & Ops`), eliminando de la UI los paneles `SIMULATED` y traduciendo portal, `catalog-info.yaml` y las 3 plantillas Scaffolder a inglés.
+  - `Remediation & Ops` dividido en 4 flujos guiados paso a paso (`AI Code Fix`, `Kubernetes Policy Check`, `Fleet Image Campaign`, `Credential Rotation`).
+  - Eliminado el enlace `404` `Register Existing Component` del sidebar, precargado `Catalog Graph` con `system:default/chaski-demo` y mejorado el espaciado en `/catalog` y `/create`.
+  - Añadido proveedor **Gemini AI Studio** (`provider: 'gemini'`) en `plugins/chaski-backend/src/assistance.ts` leyendo `GEMINI_API_KEY` y `GEMINI_MODEL` únicamente desde `.env` local, manteniendo todos los guardrails de `validateFixDiff` y PR borrador sin automerge.
 
 ### S039 · 2026-12-07 · Cierre integral H08, H09, H13 y H14 con `kind` y OWASP ZAP reales
 

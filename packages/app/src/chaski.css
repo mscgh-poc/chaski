@@ -97,33 +97,107 @@ body {
   color: var(--chaski-text);
 }
 
-/* Sign-In screen polish: high-contrast primary CTA & elevated card */
-.chaski-signin-shell {
+/* Minimal SSO Sign-In Page */
+.chaski-signin-page {
   min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
   background: var(--chaski-bg);
+  color: var(--chaski-text);
 }
 
-.chaski-signin-shell .MuiCard-root {
+.chaski-signin-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 32px 28px;
   background: var(--chaski-surface);
-  border: 1px solid var(--chaski-border-strong);
-  border-radius: var(--chaski-radius);
-  max-width: 440px;
-  margin-inline: auto;
+  border: 1px solid var(--chaski-border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 20px;
 }
 
-.chaski-signin-shell .MuiButton-outlined,
-.chaski-signin-shell .MuiButton-root {
-  background: var(--chaski-primary);
-  color: var(--chaski-primary-fg);
-  border: 1px solid transparent;
-  padding: 10px 22px;
+.chaski-signin-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.chaski-signin-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #132734;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.chaski-signin-header h1 {
+  margin: 0;
+  font-size: 1.35rem;
   font-weight: 700;
-  min-height: 42px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--chaski-text);
 }
 
-.chaski-signin-shell .MuiButton-outlined:hover,
-.chaski-signin-shell .MuiButton-root:hover {
-  background: var(--chaski-primary-hover);
+.chaski-signin-sub {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--chaski-muted);
+}
+
+.chaski-signin-cta {
+  width: 100%;
+  min-height: 42px;
+  font-size: 0.925rem;
+  font-weight: 700;
+}
+
+.chaski-signin-foot {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--chaski-muted);
+}
+
+/* Backstage Stock Views Layout Comfort (/catalog, /create, /api-docs, /docs, /catalog-graph) */
+[class*='BackstageContent-root'] {
+  padding: 20px 24px 36px;
+}
+
+[class*='BackstageCatalogFilterLayout'] .MuiGrid-grid-lg-2 {
+  flex-basis: 220px;
+  max-width: 220px;
+}
+
+[class*='BackstageCatalogFilterLayout'] .MuiGrid-grid-lg-10 {
+  flex: 1 1 0%;
+  max-width: calc(100% - 220px);
+  min-width: 0;
+}
+
+.MuiTable-root th,
+.MuiTable-root td {
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.MuiTableContainer-root,
+[class*='MTableToolbar'] + div {
+  overflow-x: auto;
+}
+
+[class*='BackstageItemCardGrid'] {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)) !important;
+  gap: 18px !important;
 }
 
 /* Main Chaski Workspace Layout */
@@ -229,8 +303,8 @@ body {
   color: var(--chaski-text);
 }
 
-/* In-page section navigation bar */
-.chaski-section-nav {
+/* Interactive Workspace Tab Bar */
+.chaski-tabs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -241,31 +315,136 @@ body {
   border-radius: var(--chaski-radius);
 }
 
-.chaski-section-nav a {
+.chaski-tab {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
-  padding: 6px 12px;
+  gap: 8px;
+  min-height: 38px;
+  padding: 7px 14px;
   border-radius: var(--chaski-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--chaski-muted);
-  text-decoration: none;
-  font-size: 0.85rem;
+  font-family: inherit;
+  font-size: 0.875rem;
   font-weight: 600;
-  transition: background 160ms ease-out, color 160ms ease-out;
+  cursor: pointer;
+  transition: background 150ms ease-out, color 150ms ease-out,
+    border-color 150ms ease-out;
 }
 
-.chaski-section-nav a:hover {
+.chaski-tab:hover {
   background: var(--chaski-surface-subtle);
   color: var(--chaski-text);
 }
 
-.chaski-section-nav a:focus-visible {
+.chaski-tab[aria-selected='true'] {
+  background: var(--chaski-accent-soft);
+  border-color: var(--chaski-accent);
+  color: var(--chaski-text);
+}
+
+.chaski-tab:focus-visible {
   outline: 2px solid var(--chaski-focus);
   outline-offset: 2px;
 }
 
-.chaski-section-nav-spacer {
-  flex: 1 1 auto;
+/* Sub-tabs inside Remediation & Ops */
+.chaski-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--chaski-border);
+  padding-bottom: 12px;
+}
+
+.chaski-subtab {
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: var(--chaski-radius-sm);
+  border: 1px solid var(--chaski-border);
+  background: var(--chaski-surface-subtle);
+  color: var(--chaski-muted);
+  font-family: inherit;
+  font-size: 0.835rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chaski-subtab[aria-selected='true'] {
+  background: var(--chaski-primary);
+  color: var(--chaski-primary-fg);
+  border-color: transparent;
+}
+
+.chaski-subtab:focus-visible {
+  outline: 2px solid var(--chaski-focus);
+  outline-offset: 2px;
+}
+
+/* Stepped workflow helpers */
+.chaski-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.chaski-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  background: var(--chaski-surface-subtle);
+  border: 1px solid var(--chaski-border);
+  border-radius: var(--chaski-radius);
+}
+
+.chaski-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.chaski-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--chaski-accent-soft);
+  color: var(--chaski-text);
+  border: 1px solid var(--chaski-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.chaski-step-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.chaski-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chaski-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--chaski-bg);
+  border: 1px solid var(--chaski-border);
+  border-radius: var(--chaski-radius-sm);
+  font-size: 0.85rem;
 }
 
 /* Unified Section Panel */
@@ -1150,7 +1329,8 @@ body {
 
 @media (max-width: 720px) {
   .chaski-panel,
-  .chaski-topbar {
+  .chaski-topbar,
+  .chaski-signin-card {
     padding: 16px;
   }
   .chaski-btn,
@@ -1158,7 +1338,8 @@ body {
   .chaski-select,
   .chaski-checkbox,
   .chaski-filter-btn,
-  .chaski-section-nav a {
+  .chaski-tab,
+  .chaski-subtab {
     min-height: 44px;
   }
   .chaski-table-wrap {
