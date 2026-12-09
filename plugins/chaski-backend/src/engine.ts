@@ -511,10 +511,12 @@ export async function engineOverview(
     .orderBy('received_at', 'desc')
     .orderBy('id')
     .limit(30);
-  const jobs = await database('engine_job')
-    .whereIn('repository_id', scope())
-    .orderBy('created_at', 'desc')
-    .orderBy('id')
+  const jobs = await database('engine_job as j')
+    .join('bootstrap_operation as b', 'b.id', 'j.repository_id')
+    .whereIn('j.repository_id', scope())
+    .select('j.*', 'b.owner as repository_owner', 'b.name as repository_name')
+    .orderBy('j.created_at', 'desc')
+    .orderBy('j.id')
     .limit(30);
   const deliveries = await database('outbox_delivery')
     .whereIn(

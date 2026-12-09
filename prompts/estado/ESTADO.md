@@ -4,6 +4,18 @@
 
 **Próxima continuación.** Fusionar el PR de `feat/h09-dast-promocion-real` a `main` y entregar el paquete ZIP reproducible (`chaski:evidence:package`).
 
+## Extensión de interfaz posterior a H14 · 2026-12-09
+
+En curso por solicitud del usuario: priorizar una vista de revisión de PR con título,
+commits, archivos/diff, estado del runner y logs; la evidencia REAL_LOCAL y herramientas
+existentes siguen disponibles. D022 define que Ollama local propone primero y requiere
+confirmación humana antes de abrir un PR borrador, sin merge. El panel del catálogo,
+simulaciones y operaciones pasa a una sección plegada.
+
+**Estado:** código implementado localmente en `main`; faltan typecheck/build y validar
+la aplicación reconstruida en Docker. Ollama requiere configuración local explícita;
+la nueva interfaz no lo habilita por sí misma.
+
 ## Tablero de hitos
 
 | Hito | Estado | Evidencia / siguiente paso |

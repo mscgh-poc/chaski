@@ -191,6 +191,331 @@ body {
   font-size: 12px;
   color: var(--chaski-muted);
 }
+.chaski-review-intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin: 20px 0 18px;
+  padding: 22px 26px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 18px;
+  background: linear-gradient(115deg, #173b46, #236c65);
+  color: #fff5e8;
+}
+.chaski-review-intro .chaski-eyebrow {
+  color: #a6e4d6;
+}
+.chaski-review-intro h1 {
+  margin: 8px 0;
+  font-size: clamp(24px, 3vw, 36px);
+  letter-spacing: -1px;
+}
+.chaski-review-intro p {
+  margin: 0;
+  color: #d3e3df;
+}
+.chaski-local-badge {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  border: 1px solid #a6e4d677;
+  border-radius: 999px;
+  color: #b9f1df;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+}
+.chaski-pr-review {
+  margin: 18px 0 32px;
+  padding: clamp(16px, 2.5vw, 28px);
+  border: 1px solid var(--chaski-border);
+  border-radius: 20px;
+  background: var(--chaski-card);
+  color: var(--chaski-text);
+  box-shadow: 0 12px 36px #132b370d;
+}
+.chaski-pr-header,
+.chaski-pr-detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.chaski-pr-header h2 {
+  margin: 6px 0;
+}
+.chaski-pr-header p,
+.chaski-pr-detail-header p {
+  margin: 0;
+  color: var(--chaski-muted);
+}
+.chaski-pr-header .chaski-eyebrow,
+.chaski-ai-review .chaski-eyebrow {
+  color: var(--chaski-accent);
+}
+.chaski-pr-review button,
+.chaski-tools > summary {
+  cursor: pointer;
+}
+.chaski-pr-review button {
+  padding: 9px 13px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 9px;
+  background: var(--chaski-bg, var(--chaski-card));
+  color: var(--chaski-text);
+  font: inherit;
+  font-weight: 700;
+}
+.chaski-pr-review button:hover:not(:disabled) {
+  border-color: var(--chaski-accent);
+}
+.chaski-pr-review button:focus-visible,
+.chaski-pr-list-item:focus-visible,
+.chaski-pr-review a:focus-visible {
+  outline: 3px solid var(--chaski-accent);
+  outline-offset: 3px;
+}
+.chaski-pr-review button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+.chaski-pr-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.34fr) minmax(0, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+}
+.chaski-pr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 760px;
+  overflow: auto;
+}
+.chaski-pr-list-item {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--chaski-text);
+  text-align: left;
+  cursor: pointer;
+}
+.chaski-pr-list-item strong {
+  overflow-wrap: anywhere;
+}
+.chaski-pr-list-item > span:not(.chaski-state),
+.chaski-pr-list-item code {
+  color: var(--chaski-muted);
+  font-size: 12px;
+}
+.chaski-pr-list-item.is-selected {
+  border-color: var(--chaski-accent);
+  background: color-mix(in srgb, var(--chaski-accent) 9%, transparent);
+  box-shadow: inset 3px 0 var(--chaski-accent);
+}
+.chaski-state {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #e8f4ed;
+  color: #17653f;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.chaski-state-failed,
+.chaski-state-fail {
+  background: #fde9e6;
+  color: #a72d1b;
+}
+.chaski-state-error {
+  background: #fff1d2;
+  color: #79500a;
+}
+.chaski-state-running,
+.chaski-state-queued {
+  background: #e7effb;
+  color: #305a98;
+}
+.chaski-state-superseded {
+  background: #eeeaf5;
+  color: #65517d;
+}
+.chaski-pr-detail {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--chaski-border);
+  border-radius: 14px;
+  background: var(--bui-bg-neutral-1, var(--chaski-card));
+}
+.chaski-pr-repo {
+  color: var(--chaski-accent);
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+}
+.chaski-pr-detail-header h3 {
+  margin: 8px 0;
+  font-size: clamp(20px, 2.5vw, 30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.chaski-pr-detail-header p {
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.chaski-pr-detail code {
+  overflow-wrap: anywhere;
+}
+.chaski-pr-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 20px 0;
+}
+.chaski-pr-summary > div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bui-bg-neutral-2, #f5f0e9);
+}
+.chaski-pr-summary span,
+.chaski-pr-summary code {
+  color: var(--chaski-muted);
+  font-size: 12px;
+}
+.chaski-failure-callout {
+  margin: 16px 0;
+  padding: 15px 17px;
+  border-left: 4px solid #bf3927;
+  border-radius: 8px;
+  background: color-mix(in srgb, #bf3927 8%, transparent);
+}
+.chaski-failure-callout p {
+  margin: 5px 0;
+}
+.chaski-failure-callout span {
+  display: inline-block;
+  margin: 5px 14px 0 0;
+  color: var(--chaski-muted);
+  font-size: 13px;
+}
+.chaski-pr-section {
+  margin: 18px 0;
+}
+.chaski-pr-section h4 {
+  margin: 14px 0 8px;
+}
+.chaski-pr-changes > summary,
+.chaski-output > summary,
+.chaski-file-diff > summary,
+.chaski-engine-technical > summary,
+.chaski-tools > summary {
+  color: var(--chaski-text);
+  font-weight: 750;
+  cursor: pointer;
+}
+.chaski-commit-list {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  list-style: none;
+}
+.chaski-commit-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 8px;
+}
+.chaski-commit-list li span {
+  overflow-wrap: anywhere;
+}
+.chaski-commit-list small {
+  color: var(--chaski-muted);
+}
+.chaski-file-diff,
+.chaski-output {
+  margin: 7px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 9px;
+}
+.chaski-file-diff summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.chaski-file-diff pre,
+.chaski-output pre,
+.chaski-ai-review pre {
+  max-height: 360px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bui-bg-neutral-2, #f5f0e9);
+  color: var(--chaski-text);
+  font: 12px/1.55 Consolas, 'Courier New', monospace;
+  tab-size: 2;
+  white-space: pre;
+}
+.chaski-pr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 0;
+}
+.chaski-pr-actions a {
+  margin-right: auto;
+}
+.chaski-ai-review {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid
+    color-mix(in srgb, var(--chaski-accent) 38%, var(--chaski-border));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--chaski-accent) 7%, transparent);
+}
+.chaski-ai-review h4,
+.chaski-ai-review p {
+  margin: 5px 0;
+}
+.chaski-ai-review > p {
+  color: var(--chaski-muted);
+}
+.chaski-engine-technical,
+.chaski-tools {
+  margin: 14px 0;
+  padding: 13px 16px;
+  border: 1px solid var(--chaski-border);
+  border-radius: 12px;
+  background: var(--chaski-card);
+}
+.chaski-engine-technical[open],
+.chaski-tools[open] {
+  padding-bottom: 20px;
+}
+.chaski-empty {
+  margin: 18px 0 0;
+  padding: 18px;
+  border: 1px dashed var(--chaski-border);
+  border-radius: 12px;
+  color: var(--chaski-muted);
+}
 @keyframes chaski-enter {
   from {
     opacity: 0;
@@ -222,10 +547,30 @@ body {
   .chaski-welcome {
     margin-top: 16px;
   }
+  .chaski-pr-layout {
+    grid-template-columns: 1fr;
+  }
+  .chaski-pr-list {
+    max-height: 300px;
+  }
 }
 @media (max-width: 600px) {
   .chaski-status-grid {
     grid-template-columns: 1fr;
+  }
+  .chaski-review-intro,
+  .chaski-pr-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .chaski-pr-summary {
+    grid-template-columns: 1fr;
+  }
+  .chaski-commit-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .chaski-commit-list small {
+    grid-column: 2;
   }
   .chaski-welcome h1 {
     letter-spacing: -1px;

@@ -35,7 +35,11 @@ import {
 } from './qaPromotion';
 import { readDevHealth } from './devHealth';
 import { githubPreflight, GithubSettings } from './github';
-import { listRepositories, repositoryProtection } from './repositories';
+import {
+  listRepositories,
+  pullRequestReview,
+  repositoryProtection,
+} from './repositories';
 import { engineOverview, retryDelivery } from './engine';
 import { acceptWebhook } from './webhook';
 import {
@@ -678,6 +682,18 @@ export async function createRouter({
         await identify(req),
         req.params.id,
         github,
+      ),
+    ),
+  );
+  router.get(
+    '/pull-requests/:repositoryId/:number',
+    respond(async req =>
+      pullRequestReview(
+        database,
+        await identify(req),
+        githubSettings.enabled ? githubSettings : github,
+        req.params.repositoryId,
+        Number(req.params.number),
       ),
     ),
   );

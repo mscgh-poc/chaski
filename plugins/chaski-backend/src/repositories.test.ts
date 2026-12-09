@@ -1,6 +1,10 @@
 import knex, { Knex } from 'knex';
 import path from 'node:path';
-import { listRepositories, repositoryProtection } from './repositories';
+import {
+  listRepositories,
+  pullRequestReview,
+  repositoryProtection,
+} from './repositories';
 import { reserveBootstrap } from './bootstrap';
 import { GithubClient } from './publish';
 
@@ -66,6 +70,79 @@ describe('repository visibility and live protection (GitHub fixtures)', () => {
         call,
       } as unknown as GithubClient),
     ).toMatchObject({ status: 'VERIFIED', qualityGate: 'NOT_REQUIRED' });
+  });
+  it('returns PR title, commits, changed files, and patch only for accessible managed repositories', async () => {
+    const call = jest
+      .fn()
+      .mockResolvedValueOnce({
+        number: 7,
+        title: 'Fix the failing check',
+        body: 'Review this change',
+        state: 'open',
+        user: { login: 'developer' },
+        created_at: '2026-12-09T12:00:00Z',
+        updated_at: '2026-12-09T12:30:00Z',
+        head: { ref: 'fix/check', sha: 'a'.repeat(40), repo: { id: 1 } },
+        base: { ref: 'main', sha: 'b'.repeat(40), repo: { id: 1 } },
+        commits: 1,
+      })
+      .mockResolvedValueOnce([
+        {
+          sha: 'a'.repeat(40),
+          commit: {
+            message: 'Fix failing check',
+            author: { name: 'Developer' },
+          },
+          author: { login: 'developer' },
+        },
+      ])
+      .mockResolvedValueOnce([
+        {
+          filename: 'src/app.ts',
+          status: 'modified',
+          additions: 2,
+          deletions: 1,
+          patch: '@@ -1 +1 @@\n-old\n+new',
+        },
+      ]);
+    const result = await pullRequestReview(
+      database,
+      identity,
+      settings,
+      id,
+      7,
+      { call } as unknown as GithubClient,
+    );
+    expect(result).toMatchObject({
+      number: 7,
+      title: 'Fix the failing check',
+      head: { ref: 'fix/check', sha: 'a'.repeat(40) },
+      base: { ref: 'main' },
+      sameRepository: true,
+      commits: [{ message: 'Fix failing check' }],
+      files: [
+        {
+          name: 'src/app.ts',
+          patch: '@@ -1 +1 @@\n-old\n+new',
+          patchTruncated: false,
+        },
+      ],
+    });
+    expect(call).toHaveBeenCalledTimes(3);
+  });
+  it('does not query GitHub for a repository outside the user access scope', async () => {
+    const call = jest.fn();
+    await expect(
+      pullRequestReview(
+        database,
+        { userEntityRef: 'user:default/viewer', ownershipEntityRefs: [] },
+        settings,
+        id,
+        7,
+        { call } as unknown as GithubClient,
+      ),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(call).not.toHaveBeenCalled();
   });
   it('reports absent protection pending and network failure unavailable', async () => {
     const call = jest
