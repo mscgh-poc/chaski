@@ -200,6 +200,13 @@ body {
   gap: 18px !important;
 }
 
+/* Hide internal Backstage Scaffolder admin tabs (404 Template Editor / Templating Extensions) */
+a[href$='/create/edit'],
+a[href$='/create/templating-extensions'],
+a[href$='/create/actions'] {
+  display: none !important;
+}
+
 /* Main Chaski Workspace Layout */
 .chaski-home {
   color: var(--chaski-text);

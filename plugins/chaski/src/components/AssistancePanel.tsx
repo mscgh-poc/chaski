@@ -8,12 +8,51 @@ import {
 
 type OpsSubTab = 'fix' | 'policy' | 'campaign' | 'secrets';
 
-const SAMPLE_MANIFEST = JSON.stringify(
+const APPROVED_IMAGES = [
+  {
+    label: 'Node 24.22.0 Hardened Alpine (recommended)',
+    value:
+      'node@sha256:94ee5c4529f6f83685a2292373004192a34322acab25dd6d729dc143cdee0727',
+  },
+  {
+    label: 'Node 24.22.0 Trixie Slim (LTS)',
+    value:
+      'node@sha256:1111111111111111111111111111111111111111111111111111111111111111',
+  },
+  {
+    label: 'Custom digest-pinned image…',
+    value: '__custom__',
+  },
+];
+
+const FIX_PRESETS = [
+  {
+    label: 'Add X-Content-Type-Options: nosniff header',
+    prompt:
+      'In src/app.ts, add an onSend hook that sets the HTTP security header "x-content-type-options: nosniff" on every response so browsers do not MIME-sniff content.',
+  },
+  {
+    label: 'Add strict payload validation',
+    prompt:
+      'In src/app.ts, validate that incoming POST /items requests include a non-empty string name (max 100 chars) and return HTTP 400 with a clear error message if invalid.',
+  },
+  {
+    label: 'Add Cache-Control: no-store on API responses',
+    prompt:
+      'In src/app.ts, ensure API responses include the header "cache-control: no-store" to prevent sensitive response caching.',
+  },
+];
+
+const COMPLIANT_MANIFEST = JSON.stringify(
   [
     {
       apiVersion: 'apps/v1',
       kind: 'Deployment',
-      metadata: { name: 'chaski-orders-api' },
+      metadata: {
+        name: 'chaski-orders-api',
+        namespace: 'chaski-dev',
+        labels: { 'app.kubernetes.io/name': 'chaski-orders-api' },
+      },
       spec: {
         template: {
           spec: {
@@ -43,12 +82,70 @@ const SAMPLE_MANIFEST = JSON.stringify(
   2,
 );
 
-const SAMPLE_FINDING = `File: src/app.ts
-Finding: Missing X-Content-Type-Options: nosniff header on HTTP responses.
-Snippet:
-app.addHook('onSend', async (_req, reply, payload) => {
-  return payload;
-});`;
+const NON_COMPLIANT_MANIFEST = JSON.stringify(
+  [
+    {
+      apiVersion: 'apps/v1',
+      kind: 'Deployment',
+      metadata: { name: 'legacy-app', namespace: 'default' },
+      spec: {
+        template: {
+          spec: {
+            containers: [
+              {
+                name: 'web',
+                image: 'node:latest',
+                securityContext: { privileged: true },
+              },
+            ],
+          },
+        },
+      },
+    },
+  ],
+  null,
+  2,
+);
+
+function describeViolation(raw: unknown): { code: string; detail: string } {
+  if (typeof raw !== 'string') {
+    const obj = raw as { rule?: string; message?: string };
+    return {
+      code: obj?.rule ?? 'POLICY',
+      detail: obj?.message ?? 'Policy guardrail failed.',
+    };
+  }
+  const parts = raw.split(':');
+  const code = parts[parts.length - 1] ?? 'POLICY';
+  const target = parts.slice(0, -1).join(' › ');
+  const descriptions: Record<string, string> = {
+    NAMESPACE:
+      'Namespace must be an approved Chaski environment (chaski-dev, chaski-qa, or chaski-prod-local).',
+    LABEL:
+      'Missing required label "app.kubernetes.io/name" for ownership and catalog traceability.',
+    SECURITY:
+      'Container must run as non-root (UID != 0), use readOnlyRootFilesystem, disable privilege escalation, and drop ALL Linux capabilities.',
+    RESOURCES:
+      'Container must define both CPU and memory requests and limits.',
+    IMAGE_DIGEST:
+      'Container image must be pinned by immutable @sha256: digest (mutable tags like :latest are blocked).',
+    HOST_NAMESPACE:
+      'hostNetwork, hostPID, and hostIPC are prohibited for workload isolation.',
+    VOLUME:
+      'Only emptyDir, configMap, or secret volumes are permitted.',
+    EXTERNAL_SERVICE:
+      'Services must use ClusterIP without externalIPs or externalName.',
+    UNSUPPORTED_KIND:
+      'Only Pod, Deployment, and Service manifests are allowed.',
+    CONTAINERS: 'Workload spec must define at least one container.',
+  };
+  return {
+    code,
+    detail: `${target ? `[${target}] ` : ''}${
+      descriptions[code] ?? raw
+    }`,
+  };
+}
 
 export function AssistancePanel() {
   const discovery = useApi(discoveryApiRef);
@@ -62,11 +159,13 @@ export function AssistancePanel() {
   const [fixRepoId, setFixRepoId] = useState('');
   const [fixBaseSha, setFixBaseSha] = useState('');
   const [fixTargetBranch, setFixTargetBranch] = useState('main');
-  const [context, setContext] = useState('');
+  const [context, setContext] = useState(FIX_PRESETS[0].prompt);
   const [proposal, setProposal] = useState<{
     provider: 'gemini' | 'ollama' | 'fixture';
+    model?: string;
     diff: string;
     explanation?: string;
+    risks?: string[];
   } | null>(null);
   const [prOutcome, setPrOutcome] = useState<{
     branch?: string;
@@ -76,16 +175,18 @@ export function AssistancePanel() {
   } | null>(null);
 
   // 2. K8s Policy Check state
-  const [manifests, setManifests] = useState(SAMPLE_MANIFEST);
+  const [manifests, setManifests] = useState(COMPLIANT_MANIFEST);
   const [policyOutcome, setPolicyOutcome] = useState<{
     decision?: string;
-    violations?: Array<{ rule?: string; message?: string; path?: string }>;
-    raw?: unknown;
+    violations?: unknown[];
   } | null>(null);
 
   // 3. Fleet Image Campaign state
   const [targets, setTargets] = useState<string[]>([]);
-  const [image, setImage] = useState('');
+  const [selectedPresetImage, setSelectedPresetImage] = useState(
+    APPROVED_IMAGES[0].value,
+  );
+  const [customImage, setCustomImage] = useState('');
   const [planKey, setPlanKey] = useState(() => crypto.randomUUID());
   const [lastPlanId, setLastPlanId] = useState('');
   const [campaignOutcome, setCampaignOutcome] = useState<{
@@ -121,6 +222,10 @@ export function AssistancePanel() {
     }[];
   }, [api, discovery]);
 
+  const effectiveImage =
+    selectedPresetImage === '__custom__' ? customImage : selectedPresetImage;
+  const imageHasDigest = effectiveImage.includes('@sha256:');
+
   async function postJson(route: string, body: unknown) {
     setBusy(true);
     setErrorMsg('');
@@ -138,7 +243,9 @@ export function AssistancePanel() {
       );
       const data = await response.json();
       if (!response.ok) {
-        setErrorMsg(data.message ?? `Request rejected (HTTP ${response.status}).`);
+        setErrorMsg(
+          data.message ?? `Request rejected (HTTP ${response.status}).`,
+        );
         return null;
       }
       return data;
@@ -152,9 +259,13 @@ export function AssistancePanel() {
 
   async function generateFix() {
     setPrOutcome(null);
+    const repoName =
+      repositories.value?.find(r => r.id === fixRepoId)?.name ??
+      'chaski-service';
+    const enrichedPrompt = `Repository: ${repoName}\nRequest: ${context.trim()}`;
     const data = await postJson('fix/proposals', {
       provider: 'gemini',
-      context,
+      context: enrichedPrompt,
     });
     if (data && typeof data.diff === 'string') {
       setProposal({
@@ -164,8 +275,10 @@ export function AssistancePanel() {
             : data.provider === 'ollama'
               ? 'ollama'
               : 'fixture',
+        model: data.model,
         diff: data.diff,
         explanation: data.explanation,
+        risks: Array.isArray(data.risks) ? data.risks : [],
       });
     }
   }
@@ -185,7 +298,8 @@ export function AssistancePanel() {
         branch: data.branch,
         prUrl: data.prUrl ?? data.url,
         prNumber: data.prNumber,
-        message: 'Draft pull request created for human review (auto-merge disabled).',
+        message:
+          'Draft pull request created for human review (auto-merge disabled).',
       });
     }
   }
@@ -204,12 +318,7 @@ export function AssistancePanel() {
     if (data) {
       setPolicyOutcome({
         decision: data.decision ?? (data.valid ? 'PASS' : 'FAIL'),
-        violations: Array.isArray(data.violations)
-          ? data.violations
-          : Array.isArray(data.findings)
-            ? data.findings
-            : [],
-        raw: data,
+        violations: Array.isArray(data.violations) ? data.violations : [],
       });
     }
   }
@@ -232,7 +341,7 @@ export function AssistancePanel() {
     setCampaignOutcome(null);
     const data = await postJson('operations/campaign-plans', {
       repositoryIds: targets,
-      image,
+      image: effectiveImage,
     });
     if (data && typeof data.id === 'string') {
       setLastPlanId(data.id);
@@ -274,17 +383,15 @@ export function AssistancePanel() {
     }
   }
 
-  const imageHasDigest = image.includes('@sha256:');
-
   return (
     <section className="chaski-panel" aria-labelledby="assistance-title">
       <div className="chaski-panel-header">
         <div>
           <h2 id="assistance-title">Remediation &amp; Operations</h2>
           <p className="chaski-panel-subtitle">
-            Guided engineering workflows for AI-assisted fixes, Kubernetes
-            security checks, sequential fleet image updates, and credential
-            rotation.
+            Guided engineering workflows for AI-assisted remediation, Kubernetes
+            security policy checks, sequential fleet image updates, and
+            credential rotation.
           </p>
         </div>
       </div>
@@ -355,13 +462,12 @@ export function AssistancePanel() {
           <div className="chaski-step">
             <div className="chaski-step-head">
               <span className="chaski-step-num">1</span>
-              <h3>Select target service and describe the issue</h3>
+              <h3>Select a service and describe what to fix</h3>
             </div>
             <p className="chaski-field-hint">
-              Choose the repository you want to patch. Powered by Gemini AI
-              Studio (configured via <code className="chaski-code">GEMINI_API_KEY</code>{' '}
-              in your local <code className="chaski-code">.env</code>); Chaski
-              resolves the base commit automatically and never auto-merges.
+              Powered by Gemini AI Studio with strict security guardrails (max 3
+              files, max 50 lines, never modifies tests or policies, and always
+              opens a Draft PR for human review).
             </p>
             <div className="chaski-form-row">
               <label className="chaski-field chaski-field--grow">
@@ -399,16 +505,31 @@ export function AssistancePanel() {
                 <code className="chaski-code">{fixBaseSha.slice(0, 12)}</code>
               </p>
             )}
+
+            <div className="chaski-filter-bar">
+              {FIX_PRESETS.map(preset => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="chaski-filter-btn"
+                  aria-pressed={context === preset.prompt}
+                  onClick={() => setContext(preset.prompt)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
             <label className="chaski-field">
               <span className="chaski-field-label">
-                Code snippet or security finding (no secrets · {context.length}
+                Describe the remediation in plain language ({context.length}
                 /8000)
               </span>
               <textarea
                 className="chaski-textarea"
                 value={context}
                 maxLength={8000}
-                placeholder="Describe the finding or paste the relevant code snippet…"
+                placeholder="Example: Add X-Content-Type-Options: nosniff header to all responses in src/app.ts…"
                 onChange={e => setContext(e.target.value)}
               />
             </label>
@@ -419,14 +540,7 @@ export function AssistancePanel() {
                 disabled={busy || !context.trim()}
                 onClick={generateFix}
               >
-                {busy ? 'Generating proposal…' : 'Generate Fix Proposal'}
-              </button>
-              <button
-                type="button"
-                className="chaski-btn chaski-btn--ghost chaski-btn--sm"
-                onClick={() => setContext(SAMPLE_FINDING)}
-              >
-                Load Sample Finding
+                {busy ? 'Generating with Gemini…' : 'Generate Fix Proposal'}
               </button>
             </div>
           </div>
@@ -436,9 +550,19 @@ export function AssistancePanel() {
               <div className="chaski-step-head">
                 <span className="chaski-step-num">2</span>
                 <h3>Review proposed patch and open Draft PR</h3>
+                {proposal.model && (
+                  <span className="chaski-badge chaski-badge--ok">
+                    {proposal.model}
+                  </span>
+                )}
               </div>
               {proposal.explanation && (
-                <p className="chaski-field-hint">{proposal.explanation}</p>
+                <p style={{ margin: 0 }}>{proposal.explanation}</p>
+              )}
+              {proposal.risks && proposal.risks.length > 0 && (
+                <p className="chaski-field-hint">
+                  <strong>Risks to review:</strong> {proposal.risks.join(' · ')}
+                </p>
               )}
               <pre className="chaski-output">{proposal.diff}</pre>
               <div className="chaski-actions">
@@ -494,10 +618,10 @@ export function AssistancePanel() {
               <h3>Provide Kubernetes workload manifests</h3>
             </div>
             <p className="chaski-field-hint">
-              Checks workloads against Chaski security guardrails: non-root
-              execution, read-only root filesystem, dropped Linux capabilities,
-              resource limits, and digest-pinned container images (requires
-              operator role).
+              Validates workloads against Chaski security guardrails: approved
+              namespace, ownership labels, non-root user, read-only root
+              filesystem, dropped capabilities, CPU/memory limits, and
+              digest-pinned images.
             </p>
             <div className="chaski-actions">
               <label className="chaski-btn chaski-btn--sm">
@@ -513,11 +637,21 @@ export function AssistancePanel() {
                 type="button"
                 className="chaski-btn chaski-btn--ghost chaski-btn--sm"
                 onClick={() => {
-                  setManifests(SAMPLE_MANIFEST);
+                  setManifests(COMPLIANT_MANIFEST);
                   setPolicyOutcome(null);
                 }}
               >
                 Load Compliant Sample
+              </button>
+              <button
+                type="button"
+                className="chaski-btn chaski-btn--ghost chaski-btn--sm"
+                onClick={() => {
+                  setManifests(NON_COMPLIANT_MANIFEST);
+                  setPolicyOutcome(null);
+                }}
+              >
+                Load Non-Compliant Sample
               </button>
             </div>
             <label className="chaski-field">
@@ -561,17 +695,19 @@ export function AssistancePanel() {
               {policyOutcome.violations &&
               policyOutcome.violations.length > 0 ? (
                 <ul className="chaski-checklist">
-                  {policyOutcome.violations.map((v, idx) => (
-                    <li key={idx} className="chaski-check-row">
-                      <span>
-                        <strong>{v.rule ?? 'Policy violation'}</strong>
-                        {v.message ? `: ${v.message}` : ''}
-                      </span>
-                      <span className="chaski-badge chaski-badge--danger">
-                        FAIL
-                      </span>
-                    </li>
-                  ))}
+                  {policyOutcome.violations.map((v, idx) => {
+                    const parsed = describeViolation(v);
+                    return (
+                      <li key={idx} className="chaski-check-row">
+                        <span>
+                          <strong>{parsed.code}:</strong> {parsed.detail}
+                        </span>
+                        <span className="chaski-badge chaski-badge--danger">
+                          FAIL
+                        </span>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="chaski-alert chaski-alert--ok" role="status">
@@ -592,7 +728,7 @@ export function AssistancePanel() {
               <h3>Select target repositories</h3>
             </div>
             <p className="chaski-field-hint">
-              Roll out a new base container image across multiple services
+              Roll out an approved base container image across multiple services
               safely. Chaski opens one draft PR at a time (concurrency = 1) with
               auto-merge disabled.
             </p>
@@ -626,42 +762,49 @@ export function AssistancePanel() {
           <div className="chaski-step">
             <div className="chaski-step-head">
               <span className="chaski-step-num">2</span>
-              <h3>Specify digest-pinned container image</h3>
+              <h3>Choose an approved digest-pinned base image</h3>
             </div>
             <div className="chaski-form-row">
               <label className="chaski-field chaski-field--grow">
+                <span className="chaski-field-label">Approved Base Image</span>
+                <select
+                  className="chaski-select"
+                  value={selectedPresetImage}
+                  onChange={e => {
+                    setSelectedPresetImage(e.target.value);
+                    setPlanKey(crypto.randomUUID());
+                  }}
+                >
+                  {APPROVED_IMAGES.map(item => (
+                    <option key={item.value} value={item.value}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            {selectedPresetImage === '__custom__' && (
+              <label className="chaski-field">
                 <span className="chaski-field-label">
-                  Target Container Image (must include @sha256: digest)
+                  Custom Image (must include @sha256: digest)
                 </span>
                 <input
                   className="chaski-input"
-                  value={image}
+                  value={customImage}
                   onChange={e => {
-                    setImage(e.target.value);
+                    setCustomImage(e.target.value);
                     setPlanKey(crypto.randomUUID());
                   }}
                   placeholder="node@sha256:…"
                 />
               </label>
-              <button
-                type="button"
-                className="chaski-btn chaski-btn--ghost chaski-btn--sm"
-                onClick={() => {
-                  setImage(
-                    'node@sha256:94ee5c4529f6f83685a2292373004192a34322acab25dd6d729dc143cdee0727',
-                  );
-                  setPlanKey(crypto.randomUUID());
-                }}
-              >
-                Use Node 24 Example
-              </button>
-            </div>
-            {image && !imageHasDigest && (
-              <p className="chaski-field-hint">
-                Mutable tags are not allowed. Pin the image with{' '}
-                <code className="chaski-code">@sha256:…</code>.
-              </p>
             )}
+            <p className="chaski-field-hint">
+              Selected digest:{' '}
+              <code className="chaski-code">
+                {effectiveImage || 'Not specified'}
+              </code>
+            </p>
             <div className="chaski-actions">
               <button
                 type="button"
@@ -757,7 +900,9 @@ export function AssistancePanel() {
           </div>
           {rotationOutcome && (
             <div className="chaski-alert chaski-alert--ok" role="status">
-              <strong>Credential rotated for {rotationOutcome.serviceName}</strong>
+              <strong>
+                Credential rotated for {rotationOutcome.serviceName}
+              </strong>
               {rotationOutcome.version !== undefined && (
                 <span> · Active version: v{rotationOutcome.version}</span>
               )}

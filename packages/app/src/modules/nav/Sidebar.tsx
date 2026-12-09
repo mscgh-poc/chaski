@@ -50,6 +50,7 @@ export const SidebarContent = NavContentBlueprint.make({
       nav.take('page:home');
       nav.take('page:catalog-import'); // Blocked by Chaski governance policy; use /create templates
       nav.take('page:catalog-graph'); // Rendered below with pre-populated root system
+      nav.take('page:app-visualizer'); // Internal Backstage plugin graph debugger, hidden from IDP users
 
       return (
         <Sidebar>
@@ -81,7 +82,6 @@ export const SidebarContent = NavContentBlueprint.make({
             icon={<UserSettingsSignInAvatar />}
             to="/settings"
           >
-            {nav.take('page:app-visualizer')}
             {nav.take('page:user-settings')}
           </SidebarGroup>
           <SignOutSidebarItem />
