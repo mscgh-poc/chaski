@@ -1347,6 +1347,7 @@ body {
   }
   .chaski-subgrid {
     grid-template-columns: 1fr;
+  }
   .chaski-pr-layout {
     grid-template-columns: 1fr;
   }
