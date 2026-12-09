@@ -29,7 +29,17 @@ function protectionBadgeClass(status: string): string {
   return 'chaski-badge--danger';
 }
 
-export function RepositoriesPanel() {
+export function RepositoriesPanel({
+  selectedRepositoryId,
+  onSelectRepository,
+}: {
+  selectedRepositoryId?: string;
+  onSelectRepository?: (repo: {
+    id: string;
+    name: string;
+    remoteUrl: string;
+  }) => void;
+} = {}) {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
   const [cursor, setCursor] = useState<string>();
@@ -140,6 +150,25 @@ export function RepositoriesPanel() {
                   </span>
                 </p>
                 <div className="chaski-actions">
+                  {onSelectRepository && (
+                    <button
+                      type="button"
+                      className={`chaski-btn chaski-btn--sm ${
+                        selectedRepositoryId === repo.id
+                          ? 'chaski-btn--primary'
+                          : 'chaski-btn--primary'
+                      }`}
+                      onClick={() =>
+                        onSelectRepository({
+                          id: repo.id,
+                          name: repo.name,
+                          remoteUrl: repo.remoteUrl,
+                        })
+                      }
+                    >
+                      Open Repository →
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="chaski-btn chaski-btn--sm"

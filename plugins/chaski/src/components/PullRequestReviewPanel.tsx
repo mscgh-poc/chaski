@@ -119,7 +119,12 @@ function buildFixContext(review: PullRequestReview, job: PipelineJob) {
     .slice(0, 7900);
 }
 
-export function PullRequestReviewPanel() {
+export function PullRequestReviewPanel({
+  repositoryId,
+}: {
+  repositoryId?: string;
+  repositoryName?: string;
+} = {}) {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
   const [revision, setRevision] = useState(0);
@@ -146,8 +151,10 @@ export function PullRequestReviewPanel() {
     return (await response.json()) as EvidenceResponse;
   }, [api, discovery, revision]);
 
-  const jobs = (engine.value?.jobs ?? []).filter(job =>
-    ['pipeline.pr', 'pipeline.merge'].includes(job.type),
+  const jobs = (engine.value?.jobs ?? []).filter(
+    job =>
+      ['pipeline.pr', 'pipeline.merge'].includes(job.type) &&
+      (!repositoryId || job.repository_id === repositoryId),
   );
   const selectedJob = jobs.find(job => job.id === selectedJobId) ?? jobs[0];
   const review = useAsync(async () => {
@@ -539,14 +546,15 @@ export function PullRequestReviewPanel() {
                   <section className="chaski-ai-review">
                     <div>
                       <span className="chaski-eyebrow">
-                        AI CODE FIX · GEMINI AI STUDIO
+                        CHASKI FIX · GEMINI AI STUDIO
                       </span>
-                      <h4>Let AI propose a fix for this failing PR?</h4>
+                      <h4>Propose a fix for this failing PR with Chaski Fix?</h4>
                       <p>
-                        Gemini analyzes the failed pipeline output and code
-                        changes in this pull request automatically. Review the
-                        bounded diff before opening a Draft PR. Guardrails block
-                        edits to tests, policies, or CI and never auto-merge.
+                        Chaski Fix analyzes the failed pipeline output and code
+                        changes in this pull request automatically. Nothing is
+                        applied automatically: review the proposed diff first,
+                        and if you accept it, click the button to open a new
+                        Draft PR with the fix.
                       </p>
                     </div>
                     {!proposal && (
@@ -557,8 +565,8 @@ export function PullRequestReviewPanel() {
                         onClick={requestProposal}
                       >
                         {busy
-                          ? 'Analyzing PR with Gemini…'
-                          : 'Fix with AI (Gemini)'}
+                          ? 'Analyzing PR with Chaski Fix…'
+                          : 'Propose Fix with Chaski Fix'}
                       </button>
                     )}
                     {proposal && (
@@ -585,7 +593,7 @@ export function PullRequestReviewPanel() {
                             disabled={busy}
                             onClick={applyProposal}
                           >
-                            Confirm &amp; Open Draft PR
+                            Accept &amp; Open Fix Draft PR
                           </button>
                         )}
                       </>

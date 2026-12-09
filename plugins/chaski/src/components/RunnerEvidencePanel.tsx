@@ -8,6 +8,7 @@ import useAsync from 'react-use/esm/useAsync';
 
 type Evidence = {
   job_id: string;
+  repository_id?: string;
   sha: string;
   origin: 'REAL_LOCAL';
   outcome: string;
@@ -15,7 +16,13 @@ type Evidence = {
   created_at: number;
 };
 
-export function RunnerEvidencePanel() {
+export function RunnerEvidencePanel({
+  repositoryId,
+  repositoryName,
+}: {
+  repositoryId?: string;
+  repositoryName?: string;
+} = {}) {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
   const [message, setMessage] = useState('');
@@ -51,11 +58,21 @@ export function RunnerEvidencePanel() {
     }
   }
 
+  const scopedRuns = value
+    ? repositoryId
+      ? value.filter(run => run.repository_id === repositoryId)
+      : value
+    : [];
+
   return (
     <section className="chaski-panel" aria-labelledby="runner-evidence-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="runner-evidence-title">Quality &amp; Security Evidence</h2>
+          <h2 id="runner-evidence-title">
+            {repositoryName
+              ? `${repositoryName} · Quality & Security Evidence`
+              : 'Quality & Security Evidence'}
+          </h2>
           <p className="chaski-panel-subtitle">
             Tamper-evident audit bundles from completed pipelines (unit tests,
             coverage, Semgrep, Trivy, Gitleaks, and SBOM). Every download is
@@ -76,9 +93,9 @@ export function RunnerEvidencePanel() {
         </p>
       )}
 
-      {Boolean(value?.length) && (
+      {Boolean(scopedRuns.length) && (
         <ul className="chaski-list">
-          {value?.map(run => (
+          {scopedRuns.map(run => (
             <li key={run.job_id} className="chaski-list-item">
               <div className="chaski-list-main">
                 <span
@@ -119,7 +136,7 @@ export function RunnerEvidencePanel() {
         </ul>
       )}
 
-      {!error && !value?.length && (
+      {!error && !scopedRuns.length && (
         <p className="chaski-empty">
           No sealed evidence bundles are available yet. Run a pull request
           pipeline to generate your first audit bundle.

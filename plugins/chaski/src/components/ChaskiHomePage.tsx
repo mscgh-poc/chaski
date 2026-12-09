@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Progress } from '@backstage/core-components';
-import { discoveryApiRef, useApi } from '@backstage/frontend-plugin-api';
+import {
+  discoveryApiRef,
+  fetchApiRef,
+  useApi,
+} from '@backstage/frontend-plugin-api';
 import { Container } from '@backstage/ui';
 import useAsync from 'react-use/esm/useAsync';
 import { RepositoriesPanel } from './RepositoriesPanel';
@@ -15,6 +19,12 @@ type Capabilities = {
   mode: string;
   database: 'ready';
   status: 'ready';
+};
+
+type RepoSummary = {
+  id: string;
+  name: string;
+  remoteUrl: string;
 };
 
 type WorkspaceTab =
@@ -36,11 +46,15 @@ const TABS: Array<{ id: WorkspaceTab; label: string }> = [
 
 export const ChaskiHomePage = () => {
   const discoveryApi = useApi(discoveryApiRef);
+  const fetchApi = useApi(fetchApiRef);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('repositories');
+  const [selectedRepo, setSelectedRepo] = useState<RepoSummary | null>(null);
 
   useEffect(() => {
-    document.title = 'Chaski · Internal Developer Platform';
-  }, []);
+    document.title = selectedRepo
+      ? `${selectedRepo.name} · Chaski`
+      : 'Chaski · Internal Developer Platform';
+  }, [selectedRepo]);
 
   const { value, loading, error } = useAsync(async () => {
     const baseUrl = await discoveryApi.getBaseUrl('chaski');
@@ -48,6 +62,23 @@ export const ChaskiHomePage = () => {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return (await response.json()) as Capabilities;
   }, [discoveryApi]);
+
+  const repoList = useAsync(async () => {
+    try {
+      const baseUrl = await discoveryApi.getBaseUrl('chaski');
+      const response = await fetchApi.fetch(`${baseUrl}/repositories`);
+      if (!response.ok) return [];
+      const data = await response.json();
+      return (data.items ?? []) as RepoSummary[];
+    } catch {
+      return [];
+    }
+  }, [discoveryApi, fetchApi]);
+
+  function openRepository(repo: RepoSummary) {
+    setSelectedRepo(repo);
+    setActiveTab('reviews');
+  }
 
   return (
     <div className="chaski-home">
@@ -58,14 +89,30 @@ export const ChaskiHomePage = () => {
             aria-labelledby="chaski-welcome-title"
           >
             <div className="chaski-topbar-copy">
-              <h1 id="chaski-welcome-title">Chaski · Operations Workspace</h1>
+              <h1 id="chaski-welcome-title">
+                {selectedRepo
+                  ? `${selectedRepo.name} · Repository Workspace`
+                  : 'Chaski · Operations Workspace'}
+              </h1>
               <p>
-                Manage repositories, review pull requests, track pipelines and
-                deployments, download verified security evidence, and run guided
-                operations from one portal.
+                {selectedRepo
+                  ? 'Viewing pull requests, pipelines, deployments, and verified security evidence scoped exclusively to this repository.'
+                  : 'Select a repository to inspect its pull requests, deployments, and quality evidence, or browse platform-wide operations.'}
               </p>
             </div>
             <div className="chaski-topbar-actions">
+              {selectedRepo && (
+                <button
+                  type="button"
+                  className="chaski-btn"
+                  onClick={() => {
+                    setSelectedRepo(null);
+                    setActiveTab('repositories');
+                  }}
+                >
+                  All Repositories
+                </button>
+              )}
               <a className="chaski-btn chaski-btn--primary" href="/create">
                 Create Service
               </a>
@@ -123,6 +170,40 @@ export const ChaskiHomePage = () => {
                 </div>
               </dl>
             )}
+            {Boolean(repoList.value?.length) && (
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: '0.825rem',
+                  fontWeight: 600,
+                }}
+              >
+                <span>Repository Scope:</span>
+                <select
+                  className="chaski-select"
+                  style={{ width: 'auto', minHeight: 34, padding: '4px 10px' }}
+                  value={selectedRepo?.id ?? ''}
+                  onChange={e => {
+                    const id = e.target.value;
+                    if (!id) {
+                      setSelectedRepo(null);
+                    } else {
+                      const found = repoList.value?.find(r => r.id === id);
+                      if (found) setSelectedRepo(found);
+                    }
+                  }}
+                >
+                  <option value="">All Repositories</option>
+                  {repoList.value?.map(repo => (
+                    <option key={repo.id} value={repo.id}>
+                      {repo.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </section>
 
           <div
@@ -151,10 +232,30 @@ export const ChaskiHomePage = () => {
             id={`chaski-panel-${activeTab}`}
             aria-labelledby={`chaski-tab-${activeTab}`}
           >
-            {activeTab === 'repositories' && <RepositoriesPanel />}
-            {activeTab === 'reviews' && <PullRequestReviewPanel />}
-            {activeTab === 'activity' && <EnginePanel />}
-            {activeTab === 'evidence' && <RunnerEvidencePanel />}
+            {activeTab === 'repositories' && (
+              <RepositoriesPanel
+                selectedRepositoryId={selectedRepo?.id}
+                onSelectRepository={openRepository}
+              />
+            )}
+            {activeTab === 'reviews' && (
+              <PullRequestReviewPanel
+                repositoryId={selectedRepo?.id}
+                repositoryName={selectedRepo?.name}
+              />
+            )}
+            {activeTab === 'activity' && (
+              <EnginePanel
+                repositoryId={selectedRepo?.id}
+                repositoryName={selectedRepo?.name}
+              />
+            )}
+            {activeTab === 'evidence' && (
+              <RunnerEvidencePanel
+                repositoryId={selectedRepo?.id}
+                repositoryName={selectedRepo?.name}
+              />
+            )}
             {activeTab === 'metrics' && <MetricsPanel />}
             {activeTab === 'operations' && <AssistancePanel />}
           </div>

@@ -9,12 +9,14 @@ import useAsync from 'react-use/esm/useAsync';
 type Engine = {
   events: {
     id: string;
+    repository_id?: string;
     type: string;
     correlation_id: string;
     payload: { number: number; subjectSha: string };
   }[];
   jobs: {
     id: string;
+    repository_id?: string;
     type: string;
     state: string;
     head_sha: string;
@@ -87,7 +89,13 @@ function stateBadgeClass(state: string): string {
   return '';
 }
 
-export function EnginePanel() {
+export function EnginePanel({
+  repositoryId,
+  repositoryName,
+}: {
+  repositoryId?: string;
+  repositoryName?: string;
+} = {}) {
   const discovery = useApi(discoveryApiRef);
   const api = useApi(fetchApiRef);
   const [revision, setRevision] = useState(0);
@@ -119,20 +127,42 @@ export function EnginePanel() {
     }
   }
 
-  const uniqueStates = value
-    ? Array.from(new Set(value.jobs.map(j => j.state)))
+  const scopedJobs = value
+    ? repositoryId
+      ? value.jobs.filter(j => j.repository_id === repositoryId)
+      : value.jobs
     : [];
-  const filteredJobs = value
-    ? stateFilter === 'ALL'
-      ? value.jobs
-      : value.jobs.filter(j => j.state === stateFilter)
+  const scopedJobIds = new Set(scopedJobs.map(j => j.id));
+  const scopedEvents = value
+    ? repositoryId
+      ? value.events.filter(e => e.repository_id === repositoryId)
+      : value.events
     : [];
+  const scopedCursors = value
+    ? repositoryId
+      ? value.cursors.filter(c => c.repository_id === repositoryId)
+      : value.cursors
+    : [];
+  const scopedDeployments = value?.deployments
+    ? repositoryId
+      ? value.deployments.filter(d => scopedJobIds.has(d.job_id))
+      : value.deployments
+    : [];
+  const uniqueStates = Array.from(new Set(scopedJobs.map(j => j.state)));
+  const filteredJobs =
+    stateFilter === 'ALL'
+      ? scopedJobs
+      : scopedJobs.filter(j => j.state === stateFilter);
 
   return (
     <section className="chaski-panel" aria-labelledby="chaski-engine-title">
       <div className="chaski-panel-header">
         <div>
-          <h2 id="chaski-engine-title">Activity &amp; Deployments</h2>
+          <h2 id="chaski-engine-title">
+            {repositoryName
+              ? `${repositoryName} · Activity & Deployments`
+              : 'Activity & Deployments'}
+          </h2>
           <p className="chaski-panel-subtitle">
             Recent pipeline executions, development deployments, and automated
             health recovery incidents.
@@ -163,10 +193,10 @@ export function EnginePanel() {
         <>
           <div className="chaski-meta">
             <span>
-              <strong>{value.events.length}</strong> recent events ·{' '}
-              <strong>{value.jobs.length}</strong> pipeline jobs (last 30)
+              <strong>{scopedEvents.length}</strong> recent events ·{' '}
+              <strong>{scopedJobs.length}</strong> pipeline jobs
             </span>
-            {value.cursors.map(c => (
+            {scopedCursors.map(c => (
               <span key={c.repository_id} className="chaski-badge">
                 Sync {c.repository_id.slice(0, 8)}: {c.status}
                 {c.last_error ? ` · ${c.last_error}` : ''}
@@ -186,10 +216,10 @@ export function EnginePanel() {
                 aria-pressed={stateFilter === 'ALL'}
                 onClick={() => setStateFilter('ALL')}
               >
-                All ({value.jobs.length})
+                All ({scopedJobs.length})
               </button>
               {uniqueStates.map(st => {
-                const count = value.jobs.filter(j => j.state === st).length;
+                const count = scopedJobs.filter(j => j.state === st).length;
                 return (
                   <button
                     key={st}
@@ -252,11 +282,11 @@ export function EnginePanel() {
             </p>
           )}
 
-          {value.deployments?.length ? (
+          {scopedDeployments.length ? (
             <div>
               <h3>Development Deployments</h3>
               <ul className="chaski-list" style={{ marginTop: 8 }}>
-                {value.deployments.map((deployment, index) => (
+                {scopedDeployments.map((deployment, index) => (
                   <li key={deployment.job_id} className="chaski-list-item">
                     <div className="chaski-list-main">
                       <strong
@@ -352,9 +382,9 @@ export function EnginePanel() {
           ) : null}
 
           <details className="chaski-details">
-            <summary>View Raw Events ({value.events.length})</summary>
+            <summary>View Raw Events ({scopedEvents.length})</summary>
             <ul className="chaski-list" style={{ marginTop: 10 }}>
-              {value.events.map(e => (
+              {scopedEvents.map(e => (
                 <li key={e.id} className="chaski-list-item">
                   <span>
                     {e.type} · PR #{e.payload.number} ·{' '}
