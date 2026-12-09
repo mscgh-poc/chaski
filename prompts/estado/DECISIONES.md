@@ -6,6 +6,14 @@ Aplicación de D020/D021 en S025: mínimos de BusyBox 1.37.0-r32 y bibliotecas O
 
 Las decisiones iniciales D001–D009 están definidas por este plan. La implementación debe confirmar compatibilidad y registrar cualquier cambio con evidencia. No reemplazar decisiones anteriores sin historial.
 
+### D022 · Vista de revisión de PR y asistencia IA con aprobación humana
+
+- 2026-12-09, a solicitud del usuario: la portada debe mostrar la PR, sus cambios y fallos en vez de exponer primero el tablero técnico.
+- La vista consulta título, commits y archivos/diffs bajo autorización para repositorios registrados y accesibles. Muestra el resultado REAL_LOCAL y permite descargar su evidencia.
+- La asistencia usa exclusivamente Ollama local y solo propone un diff. La persona lo revisa y confirma antes de crear un PR borrador basado en el head original y dirigido a la rama original. No modifica la PR original ni hace merge/autodespliegue.
+- Se conservan los guardrails H10: no modificar tests, políticas ni CI; hasta 3 archivos y 50 líneas en `src/*.ts`. Las herramientas operativas existentes siguen accesibles en una sección plegada.
+- Validación: pruebas dirigidas y compilación pendientes para esta extensión.
+
 ### D021 · Integración de líneas paralelas (main `dd2420e` + rama `chaski/s010-h04-h05`)
 
 - 2026-12-01. Dos integrantes trabajaron en paralelo desde `8f81d93` sin sincronizar. Se integra con *merge* de `origin/main` en la rama local, sin reescribir historia publicada; se conserva el código de ambos.

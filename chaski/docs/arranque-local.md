@@ -45,6 +45,10 @@ El perfil actual usa OIDC y RBAC: guest está deshabilitado. Scaffolder genera s
 
 Si `doctor` informa que un puerto está ocupado, cambia `CHASKI_FRONTEND_PORT`, `CHASKI_BACKEND_PORT` o `POSTGRES_PORT` en `.env`, vuelve a ejecutar el doctor y continúa. Los scripts no detienen los procesos que ya usan esos puertos.
 
+## CMD · Windows launcher
+
+Con Docker Desktop activo, `.env` configurado y dependencias ya instaladas, ejecuta `iniciar-chaski.bat` desde la raíz del repositorio. El launcher determina la raíz desde la ubicación del propio archivo, por lo que puede iniciarse desde cualquier directorio siempre que permanezca junto a `.env` y a la carpeta `chaski`.
+
 ## Bash · WSL2
 
 Ejecuta desde la raíz del repositorio en WSL2, con Docker Desktop integrado:

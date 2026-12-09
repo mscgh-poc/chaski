@@ -16,6 +16,26 @@ de renombre, binarios ni instrucciones de supresión comunes. Conteos de hunks v
 El parser es conservador: no admite todos los formatos Git. No sustituye revisión
 semántica ni `git apply --check`. Ninguna propuesta se aplica o ejecuta automáticamente.
 
+## Revisión de PR desde la portada
+
+La portada prioriza una vista de revisión por ejecución real: título y enlace de GitHub,
+rama y SHA, commits, archivos/diffs, resultado del gate y salida de los pasos fallidos.
+La información del PR se recupera bajo autorización desde repositorios registrados y
+accesibles por Chaski. ZIP y recibo REAL_LOCAL se descargan desde el mismo panel.
+
+En un pipeline fallido se puede pedir una propuesta a Ollama local. Se envían el
+contexto del PR, los diffs disponibles y la salida de los pasos fallidos; no se llama a
+un proveedor cloud. La propuesta se presenta como diff para revisión. Solo al pulsar
+«Confirmar y abrir PR borrador» se crea una rama basada en el SHA de la PR y un PR
+borrador hacia la rama original de la PR. No modifica esa rama, no hace merge ni
+autoriza despliegues; el nuevo SHA requiere su propio pipeline.
+
+Se conservan los guardrails de H10: hasta 3 archivos y 50 líneas, solo `src/*.ts`;
+no se editan tests, políticas ni CI. Por tanto, una falla que requiera modificar esos
+archivos no se corrige automáticamente con este flujo. Ollama debe estar instalado y
+habilitado en el backend como se indica arriba; si no está disponible, la interfaz
+muestra el error y no sustituye la llamada con una simulación.
+
 `POST /api/chaski/operations/validate-manifests`, solo operador, acepta `{manifests:[]}`
 con 1–20 objetos Kubernetes JSON. Valida Pod/Deployment/Service, namespaces Chaski,
 labels, imagen por digest, recursos, no root, filesystem read-only, capacidades,

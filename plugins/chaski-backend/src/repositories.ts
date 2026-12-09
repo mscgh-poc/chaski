@@ -46,6 +46,120 @@ export async function listRepositories(
   };
 }
 
+export async function pullRequestReview(
+  database: Knex,
+  identity: BootstrapIdentity,
+  settings: GithubSettings,
+  repositoryId: string,
+  number: number,
+  client?: GithubClient,
+) {
+  if (
+    !/^[a-f0-9-]{36}$/.test(repositoryId) ||
+    !Number.isSafeInteger(number) ||
+    number < 1
+  )
+    throw new BootstrapError(
+      400,
+      'INVALID_PULL_REQUEST',
+      'Pull request inválido.',
+    );
+  const repository = await accessibleRepositories(database, identity)
+    .where({ id: repositoryId })
+    .first();
+  if (!repository)
+    throw new BootstrapError(404, 'NOT_FOUND', 'Pull request no encontrado.');
+  if (!settings.enabled || !settings.token)
+    throw new BootstrapError(
+      503,
+      'GITHUB_DISABLED',
+      'GitHub no está habilitado.',
+    );
+  if (
+    repository.owner !== settings.owner?.toLowerCase() ||
+    !settings.repoPrefix ||
+    !repository.name.startsWith(settings.repoPrefix)
+  )
+    throw new BootstrapError(404, 'NOT_FOUND', 'Pull request no encontrado.');
+
+  const github = client ?? new GithubClient(settings.token);
+  const route = `/repos/${encodeURIComponent(
+    repository.owner,
+  )}/${encodeURIComponent(repository.name)}`;
+  const pull = await github.call('GET', `${route}/pulls/${number}`);
+  if (
+    String(pull.base?.repo?.id) !== String(repository.repo_id) ||
+    pull.number !== number ||
+    !/^[a-f0-9]{40}$/.test(String(pull.head?.sha ?? ''))
+  )
+    throw new BootstrapError(404, 'NOT_FOUND', 'Pull request no encontrado.');
+
+  const [commits, files] = await Promise.all([
+    github.call('GET', `${route}/pulls/${number}/commits?per_page=100`),
+    github.call('GET', `${route}/pulls/${number}/files?per_page=100`),
+  ]);
+  if (!Array.isArray(commits) || !Array.isArray(files))
+    throw new BootstrapError(
+      502,
+      'INVALID_GITHUB_RESPONSE',
+      'GitHub devolvió datos de PR inválidos.',
+    );
+
+  const headRepositoryId = pull.head?.repo?.id
+    ? String(pull.head.repo.id)
+    : null;
+  const changedFiles = files.slice(0, 30);
+  return {
+    number: pull.number,
+    title: String(pull.title ?? '').slice(0, 300),
+    body: String(pull.body ?? '').slice(0, 4000),
+    url: `https://github.com/${encodeURIComponent(
+      repository.owner,
+    )}/${encodeURIComponent(repository.name)}/pull/${number}`,
+    state: pull.state === 'open' ? 'open' : 'closed',
+    author: String(pull.user?.login ?? '').slice(0, 80),
+    repository: {
+      name: repository.name,
+      owner: repository.owner,
+      url: `https://github.com/${encodeURIComponent(
+        repository.owner,
+      )}/${encodeURIComponent(repository.name)}`,
+    },
+    createdAt: pull.created_at,
+    updatedAt: pull.updated_at,
+    head: {
+      ref: String(pull.head?.ref ?? '').slice(0, 250),
+      sha: String(pull.head?.sha ?? ''),
+      repositoryId: headRepositoryId,
+    },
+    base: {
+      ref: String(pull.base?.ref ?? '').slice(0, 250),
+      sha: String(pull.base?.sha ?? ''),
+    },
+    sameRepository: headRepositoryId === String(repository.repo_id),
+    commitCount: Number(pull.commits) || commits.length,
+    commits: commits.slice(0, 100).map((commit: any) => ({
+      sha: String(commit.sha ?? ''),
+      message: String(commit.commit?.message ?? '').slice(0, 500),
+      author: String(
+        commit.author?.login ?? commit.commit?.author?.name ?? '',
+      ).slice(0, 100),
+    })),
+    commitsTruncated: commits.length > 100,
+    changedFiles: files.length,
+    files: changedFiles.map((file: any) => ({
+      name: String(file.filename ?? '').slice(0, 500),
+      status: String(file.status ?? '').slice(0, 30),
+      additions: Number(file.additions) || 0,
+      deletions: Number(file.deletions) || 0,
+      patchTruncated:
+        typeof file.patch === 'string' && file.patch.length > 1200,
+      patch: typeof file.patch === 'string' ? file.patch.slice(0, 1200) : '',
+    })),
+    filesTruncated: files.length > changedFiles.length,
+  };
+}
+
 export function verifiedReviewProtection(protection: any) {
   return (
     protection?.required_pull_request_reviews
