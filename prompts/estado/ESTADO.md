@@ -12,13 +12,12 @@ existentes siguen disponibles. D022 define que Ollama local propone primero y re
 confirmación humana antes de abrir un PR borrador, sin merge. El panel del catálogo,
 simulaciones y operaciones pasa a una sección plegada.
 
-**Estado (2026-12-09):** implementación disponible en `main`; las actualizaciones de
-estado quedan locales. Pasan 9 pruebas backend de la vista, 9 de `assistance.test.ts`,
-3 frontend dirigidas y builds de ambos plugins y de la app. La imagen Docker se
-reconstruirá con el ajuste S041; Backstage está saludable con la versión anterior hasta
-que termine esa operación. El flujo de Ollama con el contexto real de una PR y la
-experiencia con sesión autenticada siguen sin validarse. El lint frontend pasa; el
-backend conserva fallos preexistentes.
+**Estado (2026-12-09):** implementación disponible en `main`. Pasan 9 pruebas backend
+de la vista, 9 de `assistance.test.ts`, 3 frontend dirigidas y builds de ambos plugins y
+de la app. La imagen Docker se reconstruyó con el ajuste S041; Backstage está `healthy`
+y `/` responde HTTP 200. Ollama devolvió un diff no vacío con un prompt sintético; falta
+validar una propuesta con contexto de una PR real y una sesión autenticada. El lint
+frontend pasa; el backend conserva fallos preexistentes.
 
 ## Tablero de hitos
 

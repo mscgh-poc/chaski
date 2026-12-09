@@ -4,7 +4,7 @@
 
 - Se reprodujo el mensaje genérico sin usar credenciales: Ollama y `llama3.2:latest` estaban disponibles desde el contenedor, pero una solicitud JSON libre produjo un `diff` vacío.
 - Se reforzó el formato de salida con esquema JSON, diff obligatorio no vacío y ejemplo válido. Los errores ahora distinguen servicio/modelo, respuesta inválida y rechazo por límites; los guardrails permanecen iguales.
-- **Validación:** 9 pruebas `assistance.test.ts`, build backend y formato pasan. Se probó el formato nuevo con Ollama local y se obtuvo una propuesta estructurada con diff no vacío dentro del límite.
+- **Validación:** 9 pruebas `assistance.test.ts`, build backend y formato pasan. Se probó el formato nuevo con Ollama local y un prompt sintético; produjo un diff no vacío dentro del límite. Imagen reconstruida, Backstage `healthy` y `/` HTTP 200. Falta validarlo con una PR real y sesión autenticada.
 
 ### S040 · 2026-12-09 · Launcher local y revisión de PR en portada
 
