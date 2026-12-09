@@ -12,7 +12,8 @@ Las decisiones iniciales D001–D009 están definidas por este plan. La implemen
 - La vista consulta título, commits y archivos/diffs bajo autorización para repositorios registrados y accesibles. Muestra el resultado REAL_LOCAL y permite descargar su evidencia.
 - La asistencia usa exclusivamente Ollama local y solo propone un diff. La persona lo revisa y confirma antes de crear un PR borrador basado en el head original y dirigido a la rama original. No modifica la PR original ni hace merge/autodespliegue.
 - Se conservan los guardrails H10: no modificar tests, políticas ni CI; hasta 3 archivos y 50 líneas en `src/*.ts`. Las herramientas operativas existentes siguen accesibles en una sección plegada.
-- Validación: pruebas dirigidas y compilación pendientes para esta extensión.
+- Validación (2026-12-09): 9 pruebas backend de la vista, 9 de `assistance.test.ts` y 3 frontend dirigidas pasan; builds de los dos plugins y de la app pasan. La imagen local se reconstruyó y Backstage volvió a `healthy`; `/` responde HTTP 200. No se validó una sesión autenticada del navegador.
+- Incidencia S041: `llama3.2:latest` respondió con un campo `diff` vacío al usar solo formato JSON libre. Se añadió un esquema con `diff` obligatorio no vacío y un ejemplo de diff; ahora los errores indican si falla la conexión, el formato o los guardrails. No se rebajaron límites ni se aplica una propuesta sin confirmación.
 
 ### D021 · Integración de líneas paralelas (main `dd2420e` + rama `chaski/s010-h04-h05`)
 

@@ -15,6 +15,9 @@ Solo archivos directos `src/*.ts`, sin rutas de auth/config/políticas/tests, ca
 de renombre, binarios ni instrucciones de supresión comunes. Conteos de hunks verificados.
 El parser es conservador: no admite todos los formatos Git. No sustituye revisión
 semántica ni `git apply --check`. Ninguna propuesta se aplica o ejecuta automáticamente.
+La salida Ollama usa un esquema JSON que exige un diff no vacío y un ejemplo de formato;
+los rechazos distinguen servicio/modelo no disponible, respuesta inválida y límites del
+diff. Los guardrails no se relajan para obtener una propuesta.
 
 ## Revisión de PR desde la portada
 
@@ -34,7 +37,7 @@ Se conservan los guardrails de H10: hasta 3 archivos y 50 líneas, solo `src/*.t
 no se editan tests, políticas ni CI. Por tanto, una falla que requiera modificar esos
 archivos no se corrige automáticamente con este flujo. Ollama debe estar instalado y
 habilitado en el backend como se indica arriba; si no está disponible, la interfaz
-muestra el error y no sustituye la llamada con una simulación.
+muestra el error específico y no sustituye la llamada con una simulación.
 
 `POST /api/chaski/operations/validate-manifests`, solo operador, acepta `{manifests:[]}`
 con 1–20 objetos Kubernetes JSON. Valida Pod/Deployment/Service, namespaces Chaski,

@@ -1,5 +1,19 @@
 # Historial de sesiones de implementación
 
+### S041 · 2026-12-09 · Salida estructurada y errores de Ollama
+
+- Se reprodujo el mensaje genérico sin usar credenciales: Ollama y `llama3.2:latest` estaban disponibles desde el contenedor, pero una solicitud JSON libre produjo un `diff` vacío.
+- Se reforzó el formato de salida con esquema JSON, diff obligatorio no vacío y ejemplo válido. Los errores ahora distinguen servicio/modelo, respuesta inválida y rechazo por límites; los guardrails permanecen iguales.
+- **Validación:** 9 pruebas `assistance.test.ts`, build backend y formato pasan. Se probó el formato nuevo con Ollama local y se obtuvo una propuesta estructurada con diff no vacío dentro del límite.
+
+### S040 · 2026-12-09 · Launcher local y revisión de PR en portada
+
+- `iniciar-chaski.bat` resuelve la raíz del proyecto desde su propia ubicación; se documentó el arranque desde CMD.
+- La portada prioriza una revisión de PR real: título, commits, archivos/diffs, resultado del runner, logs y evidencia descargable. El resto de herramientas queda plegado.
+- El backend entrega detalles solo de repositorios registrados y accesibles. Ollama local propone un diff; requiere revisión y confirmación humana antes de abrir un PR borrador, sin modificar la PR original ni hacer merge.
+- **Validación:** 9 pruebas backend y 3 frontend dirigidas; builds de los dos plugins y la app; lint del frontend y formato pasan. Se reconstruyó y reinició Backstage en Docker; servicio `healthy`, `/` responde HTTP 200.
+- El flujo de Ollama y la interfaz con sesión autenticada no se validaron. El lint del backend conserva fallos preexistentes.
+
 ### S039 · 2026-12-07 · Cierre integral H08, H09, H13 y H14 con `kind` y OWASP ZAP reales
 
 - **Implementación H09.1, H09.2 y enlace H13:**

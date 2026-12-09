@@ -48,6 +48,95 @@ describe('Fix proposal bounds and provider isolation', () => {
       ),
     ).rejects.toMatchObject({ status: 403 });
   });
+
+  it('requests a structured non-empty diff and validates the local proposal', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          response: JSON.stringify({
+            explanation: 'Correct the implementation.',
+            risks: [],
+            diff: patch,
+          }),
+        }),
+        { status: 200 },
+      ),
+    );
+    try {
+      await expect(
+        proposeFix(
+          dev,
+          { provider: 'ollama', context: 'A source fix is needed.' },
+          { enabled: true, model: 'llama3.2:latest' },
+        ),
+      ).resolves.toMatchObject({
+        origin: 'REAL_LOCAL',
+        diff: patch,
+        changedLines: 2,
+        requiresReview: true,
+      });
+      const request = fetchMock.mock.calls[0][1] as RequestInit;
+      const body = JSON.parse(String(request.body));
+      expect(body.format.properties.diff.minLength).toBe(1);
+      expect(body.system).toContain('Valid diff example:');
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it('returns a specific guardrail error for an empty model diff', async () => {
+    const fetchMock = jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          response: JSON.stringify({
+            explanation: 'No change.',
+            risks: [],
+            diff: '',
+          }),
+        }),
+        { status: 200 },
+      ),
+    );
+    try {
+      const rejection = await proposeFix(
+        dev,
+        { provider: 'ollama', context: 'A source fix is needed.' },
+        { enabled: true, model: 'llama3.2:latest' },
+      ).then(
+        () => undefined,
+        (error: unknown) => error,
+      );
+      expect(rejection).toMatchObject({
+        status: 422,
+        code: 'FIX_GUARDRAILS',
+      });
+      expect(rejection instanceof Error ? rejection.message : '').toContain(
+        'Ruta o cabecera no permitida',
+      );
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it('reports an unavailable local Ollama endpoint separately', async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, 'fetch')
+      .mockRejectedValue(new Error('connection refused'));
+    try {
+      await expect(
+        proposeFix(
+          dev,
+          { provider: 'ollama', context: 'A source fix is needed.' },
+          { enabled: true, model: 'llama3.2:latest' },
+        ),
+      ).rejects.toMatchObject({
+        status: 502,
+        code: 'OLLAMA_UNAVAILABLE',
+      });
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
 });
 describe('local manifest policy (not admission)', () => {
   const manifest = () => ({
