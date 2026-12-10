@@ -1243,6 +1243,9 @@ a[href$='/create/actions'] {
 .chaski-file-diff pre,
 .chaski-output pre,
 .chaski-ai-review pre {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   max-height: 360px;
   overflow: auto;
   padding: 12px;
@@ -1251,7 +1254,8 @@ a[href$='/create/actions'] {
   color: var(--chaski-text);
   font: 12px/1.55 Consolas, 'Courier New', monospace;
   tab-size: 2;
-  white-space: pre;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .chaski-pr-actions {
   display: flex;
@@ -1265,14 +1269,30 @@ a[href$='/create/actions'] {
 }
 .chaski-ai-review {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
   margin-top: 20px;
   padding: 18px;
   border: 1px solid
     color-mix(in srgb, var(--chaski-accent) 38%, var(--chaski-border));
   border-radius: 13px;
   background: color-mix(in srgb, var(--chaski-accent) 7%, transparent);
+}
+.chaski-ai-review > *,
+.chaski-ai-review details {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+.chaski-ai-review > button {
+  width: auto;
 }
 .chaski-ai-review h4,
 .chaski-ai-review p {
